@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
 import com.aritxonly.bdfun.feature.library.application.*
 import com.aritxonly.teak.common.chrome.TeakTopGlassButton
 import com.aritxonly.teak.common.chrome.teakGlassGlyphColor
@@ -47,6 +48,54 @@ fun LibraryMorphMenuContent(dismiss: (after: () -> Unit) -> Unit) {
     GlassPopupItem(
         text = "批量管理",
         onClick = { dismiss { LibraryPageBus.requestBatch() } },
+    )
+    // [本地修改] 整页听视频入口；未加载出第一条时该函数自身不画任何东西。上游合并时保留。
+    val listenTarget = com.aritxonly.bdfun.ui.LocalLibraryListenTarget.current
+    if (listenTarget != null) {
+        LibraryListenMenuContent(
+            dismiss = dismiss,
+            mode = listenTarget.mode,
+            firstBvid = listenTarget.firstBvid,
+            title = listenTarget.title,
+            folderId = listenTarget.folderId,
+        )
+    }
+}
+
+/**
+ * [本地修改] 媒体库的「整页听视频」入口；上游合并时保留这段与对应托槽。
+ *
+ * 放在省略号菜单里而不是每张卡片上：整页队列是页面级动作，
+ * 跟单条视频的「听视频」不是一回事，混进卡片菜单会让人以为只播这一条。
+ */
+@Composable
+fun LibraryListenMenuContent(
+    dismiss: (after: () -> Unit) -> Unit,
+    mode: Int,
+    firstBvid: String,
+    title: String,
+    folderId: Long,
+) {
+    if (firstBvid.isBlank()) return
+    // LocalContext 必须在组合期取：放进 onClick 里会在非 Composable 上下文读 CompositionLocal。
+    val context = LocalContext.current
+    GlassPopupItem(
+        text = if (mode == 2) "稍后再看整页听视频" else "收藏夹整页听视频",
+        onClick = {
+            dismiss {
+                com.aritxonly.bdfun.presentation.music.MusicActivity.openQueue(
+                    context = context,
+                    bvid = firstBvid,
+                    title = title,
+                    kind = if (mode == 2) {
+                        com.aritxonly.bdfun.presentation.music.MusicActivity.KIND_WATCH_LATER
+                    } else {
+                        com.aritxonly.bdfun.presentation.music.MusicActivity.KIND_FOLDER
+                    },
+                    folderId = folderId,
+                )
+            }
+        },
     )
 }
 

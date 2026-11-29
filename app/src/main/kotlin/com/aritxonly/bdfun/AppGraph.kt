@@ -84,6 +84,24 @@ object AppGraph {
     internal val cinemaPageState get() = checkNotNull(container) { "AppGraph 尚未初始化" }.cinemaPageState
     internal val cinemaRankState get() = checkNotNull(container) { "AppGraph 尚未初始化" }.cinemaRankState
 
+    // [本地修改] Music 听视频需要读现有仓储；只加转发，不改既有成员与行为。
+    internal val videoRepository get() = checkNotNull(container) { "AppGraph 尚未初始化" }.videoRepository
+    internal val videoPlaybackRepository get() = checkNotNull(container) { "AppGraph 尚未初始化" }.videoPlaybackRepository
+    internal val videoMetadataRepository get() = checkNotNull(container) { "AppGraph 尚未初始化" }.videoMetadataRepository
+    /** Music 听视频按需拿一个独立的图书馆仓储（整夹/稍后再看队列）。 */
+    internal val libraryRepository: com.aritxonly.bdfun.core.domain.LibraryRepository
+        get() = com.aritxonly.bdfun.infra.bili.BiliLibraryRepository(api)
+    internal val playbackPauses get() = checkNotNull(container) { "AppGraph 尚未初始化" }.playbackPauses
+
+    /**
+     * [本地修改] Music 听视频专用的缓冲会话存储。
+     *
+     * 与视频页共用同一份 `BufferHistoryStore` 会让音乐的「听了几秒」污染视频的
+     * 缓冲学习模型（统计口径不同）。这里给一个永远读空的桩，等于固定缓冲策略。
+     */
+    internal val musicBufferHistory: com.aritxonly.bdfun.core.domain.buffering.BufferHistoryStore
+        get() = com.aritxonly.bdfun.core.domain.buffering.EmptyBufferHistory
+
     /** 登录态：MainActivity 与 LoginActivity 共享，登录成功直接写这里。 */
     internal val mainTabRequests get() = checkNotNull(container) { "AppGraph 尚未初始化" }.mainTabRequests
     val session get() = checkNotNull(container) { "AppGraph 尚未初始化" }.session

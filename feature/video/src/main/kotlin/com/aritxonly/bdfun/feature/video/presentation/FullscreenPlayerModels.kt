@@ -198,6 +198,8 @@ class FullscreenActions(
     val onAddWatchLater get() = social.onAddWatchLater
     val onPictureInPicture get() = navigation.onPictureInPicture
     val onCast get() = navigation.onCast
+    /** [本地修改] 听视频入口是否交给 Music 页。 */
+    val onOpenMusicListen get() = navigation.onOpenMusicListen
     val onAudioOnlyChanged get() = preferences.onAudioOnlyChanged
     val onAutoPlayNextChanged get() = preferences.onAutoPlayNextChanged
     val onLoopModeChanged get() = preferences.onLoopModeChanged
@@ -220,6 +222,13 @@ data class FullscreenNavigationActions(
     val onPageSelected: (VideoPage) -> Unit,
     val onPictureInPicture: () -> Unit,
     val onCast: () -> Unit,
+    /**
+     * [本地修改] 听视频入口的 Music 分流。
+     *
+     * 返回 true 表示「已打开 Music 页，上游那套听视频不用再执行」；
+     * 默认 false，保证未接线时行为与上游完全一致。上游合并时保留此参数。
+     */
+    val onOpenMusicListen: () -> Boolean = { false },
 )
 
 data class FullscreenSocialActions(

@@ -295,6 +295,12 @@ class VideoDetailViewActions(
         host.openHome()
     }
 
+    /**
+     * [本地修改] 听视频入口：设置选了 Music 时由宿主打开独立音乐页。
+     * 返回 true 时调用方不再执行上游听视频逻辑。
+     */
+    fun openMusicListen(): Boolean = host.openMusicListen()
+
     private fun handOffIfNeeded() {
         // 从相关推荐进来、返回是回到上一个视频页时，不交棒给后台：
         // 上一页会自己续播，交棒只会造成两路声音。

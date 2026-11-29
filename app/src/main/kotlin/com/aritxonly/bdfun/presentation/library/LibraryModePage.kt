@@ -97,6 +97,18 @@ private fun LibraryGridBody(
     }
     // 稍后再看进视频时用完整列表建队列，历史/收藏仍按当前可见结果。
     val queueRows = if (layout.mode == 2 && content.allWatchLater.isNotEmpty()) content.allWatchLater else rows
+    // [本地修改] 把「当前分类 + 第一条 + 收藏夹 id」写进页面级目标槽，供省略号菜单用。
+    // 只有活跃页才能写：pager 会同时组合相邻页，非活跃页不能覆盖当前页的值。
+    val listenTarget = com.aritxonly.bdfun.ui.LocalLibraryListenTarget.current
+    if (listenTarget != null && layout.isActive) {
+        val firstBvid = rows.firstOrNull()?.bvid.orEmpty()
+        androidx.compose.runtime.SideEffect {
+            listenTarget.mode = layout.mode
+            listenTarget.firstBvid = firstBvid
+            listenTarget.title = layout.title
+            listenTarget.folderId = content.folders.getOrNull(content.folderIndex)?.id ?: 0L
+        }
+    }
     // 只对「用户手动删除」炸：切页签/收藏夹/历史分类是整页换内容，generation 一变只重置基线。
     val rowKeys = remember(rows) { rows.map { it.bvid } }
     // 删除声明在 sync 之前登记：数据真正少掉这一项的那一帧才能找到对应锚点。

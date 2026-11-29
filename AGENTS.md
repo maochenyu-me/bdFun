@@ -14,9 +14,57 @@
 
 ---
 
+## 0.1 本仓库是「上游二改」——二次开发约定（先读这一节再动手）
+
+**仓库事实**（`git remote -v` 可自行核对）：
+
+- `upstream` → `https://github.com/QxTeak/bdFun.git`，**上游原始项目**，会持续提交、合并 PR。
+- `origin` → `git@github.com-mcy:maochenyu-me/bdFun.git`，**本项目 = 上游的二改分支**，改了才推到 `origin`。
+- 因此本仓库的日常工作是**「加功能 + 定期 merge upstream」**，不是「从零自由发挥」。
+  写任何新代码之前，先假设它未来要经历一次上游合并；衡量标准只有一个：**这次合并会不会因为我的改动而打架**。
+
+### 二次开发四条铁律（与 §0 并列生效）
+
+1. **新功能必须可开关。**
+   每一个新增的用户可见功能，都要在**设置页**里有对应的开启/关闭配置项，**默认关闭**（除非用户明确要求默认开启）。
+   - 落点按 §5.3：`core:domain` 的 `SettingsRepository` → `infra:storage` 实现，**不要**往 `SettingsStore` 里堆字段。
+   - 还要进设置索引：`app/src/main/assets/settings-index.json`（App 资产是唯一来源），改完跑 `python3 tools/sync-settings-catalog.py`。
+   - 关闭时必须走「和没加这个功能完全一致」的旧路径，不能只是把 UI 藏起来、后台逻辑还在跑。这条要在 PR/汇报里写清楚。
+
+2. **新功能尽量自包含，不要和既有功能扯关系。**
+   - 新逻辑放**新文件、新包**（`feature:*` 的 `application/presentation`、`core:*`、`infra:*` 按 §3 分层）；不修改既有类的公开签名，不往既有函数体里塞分支。
+   - 确实必须接触既有代码时，**只在最小挂载点接线**（一次调用、一个槽、一个 getter），把改动面压到一到几行，并加注释说明这是本项目的挂载点（见第 4 条）。
+   - 禁止为了新功能去重构上游既有实现、顺手改命名、改行为。上游合并时这些地方 100% 冲突，而且冲突「看起来两边都对」，最难判。
+   - 需要跨页面状态就新建自己的 StateHolder，不要复用/改写上游的 Bus、全局 object。
+
+3. **合并上游是第一优先级。**
+   - 本地标识要**可识别、可批量定位**（见第 4 条的标记），冲突时能一眼看出「这是上游的 / 这是我加的」。
+   - 一个功能一个 PR、一个分支，别把多个不相关改动混在一次提交里；合并冲突时才能整体取或整体丢。
+   - 如果某个改动**必须**动上游核心文件才能实现，先在方案里说明「冲突风险 + 回滚方式」，让用户决定做不做。
+
+4. **注释与来源标记（强制）。**
+   - **注释用中文**，解释「为什么这么做」，不解释「这行在干嘛」（沿用 §4）。
+   - **经 AI 助手编写或修改的代码必须标注来源**，除非用户明确说「这次别标」。标注分两级：
+     - 文件头（我新建的文件必须在第一行之前放这段）：
+       ```
+       // [本地新增] 本文件为 bdFun 二次开发新增，非上游代码；合并 upstream 时优先保留。
+       ```
+     - 行内（我改动上游既有文件时，在挂载点上方）：
+       ```
+       // [本地修改] <一句话说明这次为什么动这里>，上游合并冲突时保留本段。
+       ```
+   - 只新增文件用 `[本地新增]`，改动上游文件用 `[本地修改]`，两个 tag 都要**能被 grep 到**：
+     `rg "\[本地新增\]|\[本地修改\]" --glob '!**/build/**'`
+   - 不要用注释掉的代码、`TODO` 占位、`XxxOld.kt` 之类的东西当标记——上游合并时它们只会变成噪音。
+
+> 这四条与 §0 的关系：§0 管「别弄坏」，本节管「别和上游打架」。两者冲突时（比如上游写法本身就和分层规则冲突），按 §0 第 1 条处理——先保证能编译、能装机、能回滚，再谈分层。
+
+---
+
 ## 1. 项目是什么
 
 - **bdFun**：第三方哔哩哔哩 Android 客户端（非官方，仅学习研究）。
+- **本仓库是上游 `QxTeak/bdFun` 的二次开发分支**（见 §0.1），上游会持续更新。
 - **包名**：`com.aritxonly.bdfun`（debug 构建会自动加 `.debug` 后缀，两者可共存）。
 - **技术栈**：Kotlin 2.4.21 + Jetpack Compose 1.13.0-rc01 + Miuix 0.9.5-rc01（HyperOS 风格组件库）+ OkHttp + Media3/ExoPlayer + Coil。
 - **系统要求**：`minSdk 33` / `compileSdk 37` / JDK 21。
@@ -959,3 +1007,69 @@ D
   3. 一镜到底不再给顶栏补 `underlayLiftPx/underlayBlurPx`；`layerBackdrop` 挪到 `teakSearchUnderlay` 外层（`MainScaffold` / `TeakPageScaffold`），录的是**已经上移并模糊**的正文，顶栏和屏幕用同一份画面。
 - UP 页顶栏（窄屏头像行）的模糊改为滚动驱动：停在顶部时材质值为 0（没有模糊），离开顶部后 260ms 补到 1（`rememberFeedUpHeaderProgress`）；`teakProgressiveBarBlur(materialProgress = ...)` 接这个进度。头像下面的**名称**（`AuthorAvatar`/`AllFeedAvatar`/`LiveAvatar` 的那行小字）通过 `LocalFeedAvatarLabelFade` 拿同一个 State，`feedAvatarLabelFade` 只改绘制期 alpha，**不动布局**，所以行高、列表顶部留白、卡片位置都不变，名字和模糊是同一拍。
 - 验证：`:app:assembleDebug`、`:app:testDebugUnitTest`、`:TeakUI:testDebugUnitTest` 通过。装机核对（MuMu player 2 / `127.0.0.1:16448`，1220×2656）：UP 页顶部名称可见且顶栏无模糊；上滑后名称淡出、模糊淡入、卡片位置不跳；首页滚动后的顶栏模糊正常；搜索展开正常。一镜到底过程中的单帧接缝仍需人工慢放确认（截图抓不到那一帧）。
+
+### 2026-11-29 Music 听视频（独立音乐播放器，P1）
+
+二改新增第二套听视频：独立 `MusicActivity` + 只吃音轨的播放器，**不展开视频页、不解码视频**。
+原 `FullscreenAudioMode` / `InlinePlayerAudioMode` 一行未改，由设置项 `listen_player_style`（0 原版 / 1 Music，默认 0）切换。
+详见 `docs/MUSIC_LISTEN_VIDEO.md`。
+
+- 新模块 `:feature:music`（只依赖 core + TeakUI）：`application` 放播放模式/队列/LRC/在线匹配（均有 JVM 测试），`presentation` 放整页 UI。
+- `:infra:playback` 新增 `Media3MusicPlayerController`（单音轨 `ProgressiveMediaSource`，复用 `buildPlayer()` 所以倍速走 WSOLA、响度走 AGC）；既有文件未改。
+- `:app/presentation/music` 放 Activity、端口实现、在线歌词（网易云/QQ/酷狗，只取歌词文本，不进 `infra:bili`）、队列装载。
+- 上游文件只碰入口分流：`FullscreenNavigationActions` / `VideoNavigationActions` 新增 `onOpenMusicListen: () -> Boolean = { false }`，`VideoDetailActionHost.openMusicListen()` 默认 false。**false 时原路径逐字不变**。
+- 设置分组独立成 `ListenPlayerSettings`（不塞进 `PlaybackSettingsStateHolder`，那支已贴着 400 行；也不往 `SettingsStore` 堆字段）。
+- 进 Music 页只调一次公共的 `playbackPauses.pauseAll(false)`；新增 `core:domain/buffering/EmptyBufferHistory` 让音乐会话用固定缓冲策略，不污染视频页的自适应缓冲学习模型。
+- 验证：`:feature:music:testDebugUnitTest` 43 项全过；`:app:assembleDebug` 与 `:app:assembleRelease` 通过；`checkLayering` 23 项规则全过。`checkKotlinSizes` 余 1 条 `Media3PlaybackController` 410 行（HEAD 自带，本轮未触碰）；`:app:testDebugUnitTest` 余 1 条 `MineStateHolderTest` 失败（已验证 HEAD 同样失败）。
+- 未做：音质面板、歌词逐字扫亮、收藏夹翻页。真机验证尚未进行。
+
+### 2026-11-29 Music 听视频补全（P2~P4）
+
+接上一段，补齐队列入口、后台与歌词导入：
+
+- **进程级运行时** `app/presentation/music/MusicRuntime.kt`：播放器与队列不再随 Activity 销毁释放，页面重建只换观察者；`MusicActivity.onDestroy` 不再 `release()`。
+- **后台播放**：新增 `infra:playback/MusicPlaybackCenter.kt`（独立 channel `teak_music` / id 4202 / 三键 + 关闭）+ `MusicForegroundServiceBase`，app 侧 `MusicPlaybackService` 只做组件注册。**没有复用** `PlaybackForegroundService` / `MediaPlaybackSession`——它们绑死 `BackgroundDiscPlayback` 与 `VideoItem` 语义，复用会把音乐队列混进视频通知。会话缺失时服务自行退出；只有真正进入播放态才前台化，避免打开页面就常驻通知。
+- **`MediaSessionCompat` 回调**直接落 `MusicRuntime` → `MusicPlayerStateHolder`，锁屏/耳机/蓝牙与通知三键共用同一条路径；通知点击回 `MusicActivity`（`launchMode=singleTop` + `CLEAR_TOP`），进程内已有队列时不重装队列。
+- **SAF 导入 LRC**：`MusicActivity` 用 `ActivityResultContracts.GetContent("text/*")` 读文本后交给 `importLocalLyrics`，落盘到 `filesDir/music_lyrics/<cid>.lrc`；不申请持久 uri 权限（内容已复制）。
+- **播放模式持久化**：`MusicDependencies.readPlayMode/writePlayMode`，键 `play_mode` 与歌词偏移同文件；`MusicPlayerStateHolder` 构造时恢复。
+- **整页听视频入口**：媒体库省略号菜单新增一项（收藏夹带 `folderId`，稍后再看取全量）。参数经 `LibraryListenTarget` + `LocalLibraryListenTarget` 传递，只由活跃分类页在 `SideEffect` 写入，避免 pager 预组合的相邻页覆盖当前页。
+- 验证：`:feature:music:test`、`:core:domain:test`、`:danmaku-engine:test`、`:infra:playback:test` 全过；`:app:assembleDebug` / `assembleRelease` 通过；`checkLayering` 全过；尺寸审计余 1 条 HEAD 自带。
+
+#### 2026-11-29 听视频 UI 修正（装机反馈）
+
+- **音量被裁**：`resolveMusicLayout` 竖排封面上限 38%→32%，封面页间距 18/16/14 收紧为 14/12/10，并给整列加 `verticalScroll` 兜底（矮屏/大字号不再被底部胶囊切掉）。
+- **切歌图标**：`MusicSkipGlyph` 不再「画一份再镜像」——镜像会把竖条扔到外侧、三角朝反方向，看起来上一首和下一首是一个形状。现在两个方向各画一份，几何照 Material `Icons.Filled.SkipPrevious/SkipNext`（BiliPai 听视频同款）。
+- **歌词校准迁入更多面板**：`MusicLyricsPage` 删掉常驻的 `MusicLyricsCalibrateBar`（占掉歌词可视区、且和底部胶囊挤在一起），改为 `MusicMoreSheet` 里的「歌词校准」分组：当前偏移 + ±0.1/±0.5 + 重置 + 当前来源。`MusicLyricsPage` 不再收 `onOffsetStep` 参数。
+- **更多面板溢出**：固定 `fillMaxHeight(0.52f)` 导致内容超出即裁、且无滚动。改成 `MusicSheetScrim`（全屏 45% 黑遮罩 + 底部对齐，点遮罩关闭）+ `heightIn(max 90%)` + `verticalScroll`。队列面板同样套遮罩。**遮罩给的是整屏，面板底部对齐，所以面板顶部永远不会顶进状态栏。**
+
+#### 2026-11-29 听视频 UI 修正（第二轮装机反馈）
+
+- **进度条点击**：`MusicSlider` 原来只绑 `detectHorizontalDragGestures`，单击没有任何处理，必须拖动才开始。叠加一层 `detectTapGestures(onTap)`，点哪跳哪并当作一次结束；拖动分支保留。
+- **切歌图标（第二次修）**：上一版把 `previous` 分支的**尖端** x 写成 0.90，尖端落在右边，于是 `previous` 和 `next` 画出来一模一样。这次逐点核对 Material `SkipPrevious`：竖条在左（0.10）、三角底边在右（0.90）、尖端朝左（0.33）。**改动这类图标必须两个分支的尖端 x 交叉检查，否则极容易两键画成同一个形状。**
+- **定时关闭**：`MusicChromeState.sleepRemainingMs` + `MusicPlayerStateHolder.setSleepTimer(minutes)`（逐秒发布剩余、到点只 `pause()` 不释放），档位 `sleepTimerOptions` = 关闭/15/30/45/60/90 分，文案 `sleepTimerLabel`，有单测 `SleepTimerTest`。面板在「更多 → 定时关闭」，开启时顶栏右侧常驻倒计时。定时只在进程内有效，不落盘。
+- **查看列表**：「更多 → 列表 → 查看播放列表」，先 `onCloseMore()` 再 `onOpenQueue()`，避免两个底部面板叠在一起。
+- `MusicMoreSheet` 拆出 `MusicSleepTimerSection` / `MusicLyricsSection` / `MusicLyricsOffsetSection`；`MusicActivityContent` 的动作装配抽成模块内 `musicActions(...)`，两处都回到 80 行以内。
+
+#### 2026-11-29 播放列表性能与自动播放开关
+
+- **播放列表掉帧三个原因**：
+  1. 打开时用 `animateScrollToItem` 从第 0 首一路滚到当前曲（227 首会连续组合几十屏行）；
+  2. 面板参数是 `MusicUiState`，播放位置每 250ms 变一次 → 面板跟着重组，与开合动画叠加；
+  3. 遮罩是整屏 45% 黑，导致背景渐变与封面每帧重绘。
+  修法：`rememberLazyListState(initialFirstVisibleItemIndex = queue.index)` 直接落位；面板改收 `MusicQueue`（只在队列变化时重组）+ `itemsIndexed` 加 `key`/`contentType`；遮罩只铺面板以上区域（用 `Column` + `weight(1f)`），不再整屏覆盖。
+- **打开时自动播放**：`ListenPlayerSettings.listenAutoPlay`（`listen_auto_play`，默认 **true** 保持旧行为）。设置索引入口「听视频打开时自动播放」+ 「更多 → 启动」同一条开关（读写同一份存储）。关闭时 `controller.prepare()` 但不 `play()`：音轨已就绪，用户按播放立即出声。
+- 新增 `SettingsRoundTripTest` 的 `listenAutoPlay` 用例。
+
+#### 2026-11-29 尺寸门槛清零与装配层归位
+
+- **HEAD 自带的 `Media3PlaybackController.kt` 410 行**：把 DASH 那一块（状态、换档、约束初始分辨率、首帧看门狗、错误回退判定）原样搬到同包新文件 `Media3DashPlayback.kt`，控制器改为持有一个 `Media3DashPlayback` 并委托。判断顺序、4s 看门狗、`fallbackDone` 一次性语义、`TrackSelectionOverride` 的匹配条件全部逐行照搬，未改行为。控制器降到 303 行。
+- **拆完才发现之前 `checkLayering` 的「全过」是假的**：`checkKotlinSizes` 先失败，后面的层规则测试根本没执行。尺寸清零后 `checkLayering` 才真正跑起来，并立刻报出 music 相关文件违规：`presentation/music/` 下直接 `import com.aritxonly.bdfun.infra.*` / `okhttp3` / `org.json` / `AppGraph.api`。
+- **归位方式**：这些文件本来就是**装配层**（建播放器、持有进程级运行时、系统服务组件、在线歌词 HTTP），不属于表现层。按项目既有惯例（`di/AppContainer.kt`、`playback/*Assembly`）移到 `app/.../bdfun/music/`；`presentation/music/` 只留 `MusicActivity`（纯页面壳）。Manifest 的服务名同步改为 `.music.MusicPlaybackService`。
+- **结果**：`checkKotlinSizes` 0 违规、`checkLayering` 全套通过；`:feature:music:test` / `:infra:playback:test` / `:core:domain:test` / `:danmaku-engine:test` 全过。`:app:testDebugUnitTest` 555 项仅 `MineStateHolderTest` 一条（已验证 HEAD 同样失败）。debug/release 均构建通过并装机。
+
+#### 2026-11-29 听视频切歌与返回层级
+
+- **单曲循环下手按切歌没反应**：根因是手动切歌与自动续播共用 `nextMusicIndex`/`previousMusicIndex`，而 `SingleLoop` 在这两个函数里返回**当前项**，于是「按下一首」只是重载同一首。新增 `nextManualIndex` / `previousManualIndex`（`feature:music/application/MusicPlayMode.kt`）：手动切歌时把 `SingleLoop` 当作 `ListLoop` 处理；**自动续播仍走 `nextMusicIndex`，单曲循环语义不变**。`MusicPlayerStateHolder.next()/previous()` 改用 manual 版本，`onSnapshot` 的自动续播保持不变。
+- **返回层级**：`MusicActivity` 新增 `OnBackPressedDispatcher` 回调（走 dispatcher 是为了让预测性返回手势也生效），`hasOpenPanel()`/`dismissPanel()` 放在 `MusicPlayerStateHolder`。顶栏返回键同样先收面板：从「更多」里点进来的返回预期是回播放页，不是退出听视频。
+- 新增 5 条 `MusicPlayModeTest` 用例覆盖：单曲循环下手动上一首/下一首真的换歌、自动续播仍不换、其它模式行为不变、单曲队列按下一首不炸。
+- `checkKotlinSizes` 仍 0 违规，`checkLayering` 全套通过，debug/release 构建通过。

@@ -2,6 +2,7 @@ package com.aritxonly.bdfun.ui
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
@@ -22,3 +23,20 @@ internal class LibraryPresentationStateHolder(chrome: PageChromePresentationStat
 
 /** 单个分类页的「回到顶部」消费进度。 */
 internal class LibraryGridPresentationStateHolder(tick: Int) { var seenScrollTop by mutableIntStateOf(tick) }
+
+/**
+ * [本地修改] 「整页听视频」目标快照；上游合并时保留。
+ *
+ * 省略号菜单画在页面壳里，拿不到分类页内部的列表，所以由分类页在组合期
+ * 把「当前分类 + 第一条 bvid + 收藏夹 id」写进来，菜单只读这一份。
+ */
+internal class LibraryListenTarget {
+    var mode by mutableIntStateOf(-1)
+    var firstBvid by mutableStateOf("")
+    var title by mutableStateOf("")
+    var folderId by mutableLongStateOf(0L)
+}
+
+/** [本地修改] 把目标交给菜单读的 CompositionLocal；未提供时菜单不显示该入口。 */
+internal val LocalLibraryListenTarget =
+    androidx.compose.runtime.compositionLocalOf<LibraryListenTarget?> { null }

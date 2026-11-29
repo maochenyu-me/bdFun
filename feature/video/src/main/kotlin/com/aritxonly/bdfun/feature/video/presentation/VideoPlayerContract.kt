@@ -37,6 +37,11 @@ class VideoInteractionActions(
 )
 class VideoNavigationActions(
     val onToggleFullscreen: () -> Unit, val onBackClick: () -> Unit, val onHomeClick: () -> Unit,
+    /**
+     * [本地修改] 听视频是否交给 Music 页；返回 true 表示已接管，上游逻辑不再执行。
+     * 默认 false，未接线时行为与上游一致；上游合并时保留此参数。
+     */
+    val onOpenMusicListen: () -> Boolean = { false },
 )
 class VideoPlayerActions(
     val transport: VideoTransportActions, val interaction: VideoInteractionActions, val navigation: VideoNavigationActions,

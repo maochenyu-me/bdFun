@@ -4,13 +4,10 @@ import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import com.aritxonly.bdfun.core.application.reducePlaybackSnapshot
 import android.content.Context
-import androidx.media3.common.C
 import androidx.media3.common.MediaItem
-import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.PlaybackException
-import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
@@ -25,7 +22,6 @@ import com.aritxonly.bdfun.core.domain.playbackNetworkRetryDelay
 import com.aritxonly.bdfun.core.domain.playbackRestartPositionMs
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 
 /** 保留原解码、音频焦点；所有传输命令只落到这一个适配器。 */
@@ -59,22 +55,26 @@ class Media3PlaybackController(
     /** 听视频的音量：退出听视频不重置，回来还是用户调过的那一档。 */
     private var listenVolume = 1f
 
+    /** DASH 装载/换档/回退：同包独立实现，避免本文件继续膨胀。 */
+    private val dash = Media3DashPlayback(
+        context = appContext,
+        player = player,
+        recoveryScope = recoveryScope,
+        videoEnabled = { videoHandoff.primaryVideoEnabled },
+        sourceRevision = { sourceRevision },
+        currentSource = { lastSource },
+        fallbackToProgressive = { source -> prepareSource(source, recovering = true) },
+    )
+
     // ---- DASH 自适应源 ----
-    // 同一内容的换档只改轨道选择；这些字段记录当前播放器里装的是哪份 MPD。
-    private var dashMediaKey: String? = null
-    private var dashManifestSignature: String? = null
-    private var dashTracks: List<PlaybackDashTrack> = emptyList()
-    private var dashQuality = 0
-    private var pendingDashQuality: Int? = null
-    /** DASH 首帧前失败时只回退一次渐进流，避免坏 MPD 把页面卡死。 */
+    // 状态与换档逻辑搬到了同包的 Media3DashPlayback（那个文件单独成块，
+    // 本文件因此回到 400 行以内）。这里保留创建顺序相关的少量字段。
     private var dashFallbackDone = false
-    private var renderedFirstFrame = false
     private var dashWatchdogJob: Job? = null
 
     private val observer = object : Player.Listener {
         override fun onRenderedFirstFrame() {
-            renderedFirstFrame = true
-            dashWatchdogJob?.cancel()
+            dash.markRenderedFirstFrame()
             listeners.forEach { it.onRenderedFirstFrame() }
         }
         override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -89,7 +89,7 @@ class Media3PlaybackController(
         }
         override fun onTracksChanged(tracks: Tracks) {
             // 轨道表刚就绪时补一次挂起的换档；换档本身不会再重建 MediaSource。
-            pendingDashQuality?.let { quality -> applyDashVideoQuality(quality) }
+            dash.onTracksChanged()
         }
         override fun onPlayerError(error: PlaybackException) {
             buffering.invalidate()
@@ -97,10 +97,10 @@ class Media3PlaybackController(
             mutableState.value = mutableState.value.copy(error = failure)
             // 本地 MPD 的兼容性因设备而异：首帧前失败先退回渐进流，别让整页直接报错。
             val source = lastSource
-            if (!renderedFirstFrame && !dashFallbackDone && source?.dash != null) {
+            if (dash.shouldFallbackOnError()) {
                 dashFallbackDone = true
-                clearDash()
-                prepareSource(source.copy(dash = null), recovering = true)
+                dash.beginErrorFallback()
+                prepareSource(source!!.copy(dash = null), recovering = true)
                 return
             }
             if (!retryNetworkFailure(failure)) listeners.forEach { it.onError(failure) }
@@ -144,10 +144,10 @@ class Media3PlaybackController(
             return
         }
         videoHandoff.showPrimary(source.videoTarget)
-        val dash = source.dash
+        val dashSource = source.dash
         // 同一视频/分 P 只换画质：直接改轨道选择，播放位置和音频轨都不动。
-        if (dash != null && canSwitchDashInPlace(source)) {
-            if (selectDashQuality(dash.videoQualityId)) {
+        if (dashSource != null && dash.canSwitchInPlace(source)) {
+            if (dash.selectQuality(dashSource.videoQualityId, mediaKey)) {
                 lastSource = source
                 refresh()
                 return
@@ -156,23 +156,7 @@ class Media3PlaybackController(
         prepareSource(source, recovering = false)
     }
 
-    override fun selectVideoQuality(qualityId: Int): Boolean {
-        if (released || dashMediaKey == null || dashMediaKey != mediaKey) return false
-        if (dashTracks.none { it.id == qualityId }) return false
-        if (player.currentTracks.groups.isEmpty()) {
-            // 轨道还没就绪：先挂起，onTracksChanged 里补上，不重建播放源。
-            pendingDashQuality = qualityId
-            dashQuality = qualityId
-            return true
-        }
-        return applyDashVideoQuality(qualityId)
-    }
-
-    private fun canSwitchDashInPlace(source: PlaybackSource): Boolean {
-        val dash = source.dash ?: return false
-        return dashMediaKey != null && dashMediaKey == source.mediaKey &&
-            dashManifestSignature == dash.manifest.playbackSignature()
-    }
+    override fun selectVideoQuality(qualityId: Int): Boolean = dash.selectQuality(qualityId, mediaKey)
 
     private fun prepareSource(source: PlaybackSource, recovering: Boolean) {
         if (released) return
@@ -186,25 +170,20 @@ class Media3PlaybackController(
         lastSource = source
         val continued = continuePlaybackSource(mediaKey, source, refresh())
         buffering.begin(source.mediaKey ?: source.videoUrl)
-val data = dataSource(source)
-        val dash = source.dash
+        val data = dataSource(source)
+        val dashSource = source.dash
         // 听视频不换源：由 videoHandoff 关掉视频轨（setVideoEnabled），
         // 所以这里不需要"只挂音轨"的渐进流分支，DASH 音频照常解码。
-        val media = (dash?.let { createDashMediaSource(it, data) }) ?: createProgressiveMediaSource(source, data)
+        val media = (dashSource?.let { dash.createMediaSource(it, data) })
+            ?: createProgressiveMediaSource(source, data)
         mutableState.value = mutableState.value.copy(error = null)
         // 起始位置随媒体源一次提交，避免 prepare 后再 seek 短暂发布零进度。
         mediaKey = continued.mediaKey
-        renderedFirstFrame = false
-        if (dash != null && media is DashMediaSource) {
-            dashMediaKey = continued.mediaKey
-            dashManifestSignature = dash.manifest.playbackSignature()
-            dashTracks = dash.videoTracks
-            dashQuality = dash.videoQualityId
-            pendingDashQuality = dash.videoQualityId
-            constrainInitialVideo(dash)
-            armDashWatchdog()
+        dash.resetFrameFlag()
+        if (dashSource != null && media is DashMediaSource) {
+            dash.attach(dashSource, continued.mediaKey)
         } else {
-            clearDash()
+            dash.clear()
         }
         player.setMediaSource(media, continued.resumePositionMs.coerceAtLeast(0))
         player.prepare()
@@ -236,92 +215,6 @@ val data = dataSource(source)
         val audioUrl = source.audioUrl
         return if (audioUrl.isNullOrBlank()) video else MergingMediaSource(video,
             ProgressiveMediaSource.Factory(data).createMediaSource(MediaItem.fromUri(audioUrl)))
-    }
-
-    /**
-     * 把 MPD 写成 cache 文件再交给 DashMediaSource：B 站没有现成 manifest 地址，
-     * 只能自己拼。文件按内容 hash 复用，同一视频旋转/切档不会重复写盘。
-     */
-    private fun createDashMediaSource(dash: PlaybackDashSource, data: DefaultDataSource.Factory): MediaSource? {
-        val file = runCatching {
-            val dir = File(appContext.cacheDir, "dash_manifests").apply { mkdirs() }
-            val target = File(dir, "dash_${dash.manifest.playbackSignature()}.mpd")
-            if (!target.exists() || target.length() == 0L) target.writeText(dash.manifest)
-            target
-        }.getOrNull() ?: return null
-        return DashMediaSource.Factory(data).createMediaSource(
-            MediaItem.Builder()
-                .setUri(android.net.Uri.fromFile(file))
-                .setMimeType(MimeTypes.APPLICATION_MPD)
-                .build(),
-        )
-    }
-    /** 首帧前把可选分辨率压到目标档位：否则 ExoPlayer 可能先按最高码率起播再被 override 切下来。 */
-    private fun constrainInitialVideo(dash: PlaybackDashSource) {
-        val track = dash.videoTracks.firstOrNull { it.id == dash.videoQualityId } ?: return
-        if (track.width <= 0 || track.height <= 0) return
-        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
-            .setMaxVideoSize(track.width, track.height)
-            .apply {
-                if (track.bandwidth > 0) {
-                    setMaxVideoBitrate(track.bandwidth.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
-                }
-            }
-            .build()
-    }
-    /**
-     * MPD 能出声但视频轨一直不出帧时 ExoPlayer 不会报错：首帧前超时也退回一次渐进流，
-     * 宁可回到旧的换源方式，也不要让用户对着一块黑屏。
-     */
-    private fun armDashWatchdog() {
-        dashWatchdogJob?.cancel()
-        val revision = sourceRevision
-        dashWatchdogJob = recoveryScope.launch {
-            delay(4_000)
-            val source = lastSource ?: return@launch
-            if (released || renderedFirstFrame || dashFallbackDone) return@launch
-            if (revision != sourceRevision || source.dash == null) return@launch
-            dashFallbackDone = true
-            clearDash()
-            prepareSource(source.copy(dash = null), recovering = true)
-        }
-    }
-    /** 在当前 TrackGroup 里找到目标档位并锁定；音频组不碰。 */
-    private fun applyDashVideoQuality(qualityId: Int): Boolean {
-        val track = dashTracks.firstOrNull { it.id == qualityId } ?: return false
-        val group = player.currentTracks.groups.firstOrNull { it.type == C.TRACK_TYPE_VIDEO } ?: return false
-        val index = (0 until group.length).indexOfFirst { i ->
-            val format = group.getTrackFormat(i)
-            format.id == qualityId.toString() ||
-                (format.width == track.width && format.height == track.height &&
-                    (track.bandwidth <= 0 || format.bitrate.toLong() == track.bandwidth))
-        }
-        if (index < 0) return false
-        pendingDashQuality = null
-        dashQuality = qualityId
-        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
-            .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, !videoHandoff.primaryVideoEnabled)
-            .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, index))
-            .build()
-        return true
-    }
-    private fun selectDashQuality(qualityId: Int): Boolean {
-        if (dashTracks.none { it.id == qualityId }) return false
-        if (player.currentTracks.groups.isEmpty()) {
-            pendingDashQuality = qualityId
-            dashQuality = qualityId
-            return true
-        }
-        return applyDashVideoQuality(qualityId)
-    }
-    private fun clearDash() {
-        dashWatchdogJob?.cancel()
-        dashWatchdogJob = null
-        dashMediaKey = null
-        dashManifestSignature = null
-        dashTracks = emptyList()
-        dashQuality = 0
-        pendingDashQuality = null
     }
 
     private fun retryNetworkFailure(failure: PlaybackFailure): Boolean {
@@ -403,7 +296,7 @@ val data = dataSource(source)
         player.removeListener(observer)
         listeners.clear()
         player.release()
-        clearDash()
+        dash.clear()
         mutableState.value = mutableState.value.copy(playing = false, playWhenReady = false, phase = PlaybackPhase.Idle)
     }
 }

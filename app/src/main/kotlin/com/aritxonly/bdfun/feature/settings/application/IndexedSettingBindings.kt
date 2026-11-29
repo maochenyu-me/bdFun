@@ -88,6 +88,12 @@ private fun playbackBindings(repository: SettingsRepository) = mapOf(
         { repository.playback.cdnService = (it as SettingValue.Text).value }),
     "auto_rotate" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.autoRotate) },
         { repository.playback.autoRotate = (it as SettingValue.Flag).value }),
+    // [本地修改] 听视频界面选择；上游合并时保留这一行。
+    "listen_player_style" to IndexedSettingBinding({ SettingValue.Number(repository.listenPlayer.listenPlayerStyle) },
+        { repository.listenPlayer.listenPlayerStyle = (it as SettingValue.Number).value }),
+    // [本地修改] 进入 Music 页是否自动播放；上游合并时保留。
+    "listen_auto_play" to IndexedSettingBinding({ SettingValue.Flag(repository.listenPlayer.listenAutoPlay) },
+        { repository.listenPlayer.listenAutoPlay = (it as SettingValue.Flag).value }),
     "auto_play" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.autoPlay) },
         { repository.playback.autoPlay = (it as SettingValue.Flag).value }),
     "loudness_eq" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.loudnessEq) },

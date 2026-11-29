@@ -355,6 +355,24 @@
             "type": "switch",
             "title": "自动旋转",
             "default": true
+          },
+          {
+            "pref_name": "listen_player_style",
+            "type": "dropdown",
+            "title": "听视频界面",
+            "subtitle": "选择点「听视频」时打开的播放器",
+            "default": 0,
+            "options": [
+              { "title": "项目原版", "value": 0 },
+              { "title": "Music（新）", "value": 1 }
+            ]
+          },
+          {
+            "pref_name": "listen_auto_play",
+            "type": "switch",
+            "title": "听视频打开时自动播放",
+            "subtitle": "关闭后进入 Music 页面先暂停，等你按播放",
+            "default": true
           }
         ]
       },

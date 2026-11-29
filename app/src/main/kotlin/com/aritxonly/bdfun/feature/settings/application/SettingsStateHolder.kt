@@ -6,12 +6,15 @@ import kotlinx.coroutines.CoroutineScope
 internal class SettingsStateHolder private constructor(private val groups: SettingsGroups) : SettingsRepository,
     AppearanceSettings by groups.appearance,
     PlaybackSettings by groups.playback,
+    // [本地修改] 听视频界面选择（0 原版 / 1 Music）；上游合并时保留这一行与对应成员。
+    ListenPlayerSettings by groups.listenPlayer,
     DanmakuSettings by groups.danmaku,
     MessageSettings by groups.message,
     GeneralSettings by groups.general {
     val state get() = groups.values.state
     override val appearance: AppearanceSettings get() = groups.appearance
     override val playback: PlaybackSettings get() = groups.playback
+    override val listenPlayer: ListenPlayerSettings get() = groups.listenPlayer
     override val danmaku: DanmakuSettings get() = groups.danmaku
     override val message: MessageSettings get() = groups.message
     override val general: GeneralSettings get() = groups.general
@@ -32,6 +35,7 @@ internal class SettingsStateHolder private constructor(private val groups: Setti
                 values, floats,
                 AppearanceSettingsStateHolder(prefs, values, floats, codec),
                 PlaybackSettingsStateHolder(prefs, values, floats, codec),
+                ListenPlayerSettingsStateHolder(prefs, values, floats, codec),
                 DanmakuSettingsStateHolder(prefs, values, floats, codec),
                 MessageSettingsStateHolder(prefs, values, floats, codec),
                 GeneralSettingsStateHolder(prefs, values, floats, codec),
@@ -45,6 +49,7 @@ private class SettingsGroups(
     val floats: FloatSettingsWriter,
     val appearance: AppearanceSettingsStateHolder,
     val playback: PlaybackSettingsStateHolder,
+    val listenPlayer: ListenPlayerSettingsStateHolder,
     val danmaku: DanmakuSettingsStateHolder,
     val message: MessageSettingsStateHolder,
     val general: GeneralSettingsStateHolder,

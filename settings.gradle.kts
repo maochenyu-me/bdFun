@@ -76,3 +76,6 @@ include(":feature:home")
 include(":tools:kotlin-audit")
 
 include(":feature:video")
+
+// [本地新增] Music 听视频独立播放器模块；上游合并时保留。
+include(":feature:music")

@@ -15,6 +15,8 @@ open class SettingsBindings internal constructor(
     val repository: SettingsRepository get() = controller
     override val appearance: com.aritxonly.bdfun.core.domain.AppearanceSettings get() = this
     override val playback: com.aritxonly.bdfun.core.domain.PlaybackSettings get() = this
+    // [本地修改] 听视频界面选择的独立分组投影；上游合并时保留。
+    override val listenPlayer: com.aritxonly.bdfun.core.domain.ListenPlayerSettings get() = this
     override val danmaku: com.aritxonly.bdfun.core.domain.DanmakuSettings get() = this
     override val message: com.aritxonly.bdfun.core.domain.MessageSettings get() = this
     override val general: com.aritxonly.bdfun.core.domain.GeneralSettings get() = this
@@ -144,6 +146,17 @@ override var searchHotFirst: Boolean by projection.property("searchHotFirstState
     override var decoderMode: Int by projection.property("decoderState", { controller.decoderMode }, { controller.decoderMode = it })
     override var codecPreference: String by projection.property("codecPreferenceState", { controller.codecPreference }, { controller.codecPreference = it })
     override var cdnService: String by projection.property("cdnServiceState", { controller.cdnService }, { controller.cdnService = it })
+    override var listenPlayerStyle: Int by projection.property(
+        "listenPlayerStyleState",
+        { controller.listenPlayerStyle },
+        { controller.listenPlayerStyle = it },
+    )
+    // [本地修改] 进入 Music 页是否自动播放；上游合并时保留。
+    override var listenAutoPlay: Boolean by projection.property(
+        "listenAutoPlayState",
+        { controller.listenAutoPlay },
+        { controller.listenAutoPlay = it },
+    )
     override val searchHistory: List<String> by projection.readOnly("searchHistory") { controller.searchHistory }
     override fun isScrollTopPageEnabled(page: String): Boolean = controller.isScrollTopPageEnabled(page)
     override fun setScrollTopPageEnabled(page: String, enabled: Boolean) { controller.setScrollTopPageEnabled(page, enabled); projection.refresh() }
