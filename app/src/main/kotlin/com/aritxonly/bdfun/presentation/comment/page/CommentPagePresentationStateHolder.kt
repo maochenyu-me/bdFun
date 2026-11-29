@@ -16,7 +16,7 @@ internal class CommentPagePresentationStateHolder {
 
     /**
      * 主评论区「折叠回复」的总开关：默认展开，保持原来的浏览习惯。
-     * 折叠后每条一级评论只留一行「共 N 条回复」，点一下就地展开，不弹楼中楼。
+     * 折叠后每条一级评论只留回复入口和就地展开操作。
      */
     var repliesCollapsed by mutableStateOf(false)
         private set

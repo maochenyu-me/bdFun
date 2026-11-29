@@ -1,5 +1,14 @@
 package com.aritxonly.bdfun.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -8,17 +17,27 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.core.model.comment.CommentItem
+import com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings
+import com.aritxonly.teak.common.interaction.blockTouches
 import com.aritxonly.teak.common.theme.LocalTeakContentColors
+
+private const val CommentReplyFoldDurationMs = 240
 
 @Composable
 internal fun ReplyBlock(item: CommentItem, actions: CommentPreviewActions) {
     if (item.replyCount <= 0) return
+    val animate = LocalSettingsBindings.current.animationsEnabled
+    val transition = updateTransition(!actions.repliesCollapsed, label = "comment-reply-preview")
+    val progress = transition.animateFloat(
+        transitionSpec = { if (animate) tween(CommentReplyFoldDurationMs) else snap() },
+        label = "comment-reply-fold-progress",
+    ) { if (it) 1f else 0f }
     val replyBackground = LocalTeakContentColors.current.groupedBackground
-    val preview = item.previewReplies.take(2)
     Spacer(Modifier.height(8.dp))
     Column(
         modifier = Modifier
@@ -28,23 +47,21 @@ internal fun ReplyBlock(item: CommentItem, actions: CommentPreviewActions) {
             .background(replyBackground)
             .padding(horizontal = 10.dp, vertical = 8.dp),
     ) {
-        if (actions.repliesCollapsed) {
-            // 折叠态只留一行，点一下就地展开；想进楼中楼再点展开后的「共 N 条回复」。
-            CommentPreviewCollapsedRow(item, actions.onToggleReplies)
-            return@Column
-        }
-        preview.forEachIndexed { replyIndex, reply ->
-            CommentPreviewRow(reply, actions)
-            // 折叠回复之间多留 2dp，避免两条挤在一起。
-            if (replyIndex != preview.lastIndex) {
-                Spacer(Modifier.height(2.dp))
+        if (item.previewReplies.isNotEmpty()) {
+            transition.AnimatedVisibility(
+                visible = { it },
+                modifier = Modifier.blockTouches(actions.repliesCollapsed),
+                enter = if (animate) expandVertically(tween(CommentReplyFoldDurationMs), expandFrom = Alignment.Top) else EnterTransition.None,
+                exit = if (animate) shrinkVertically(tween(CommentReplyFoldDurationMs), shrinkTowards = Alignment.Top) else ExitTransition.None,
+            ) {
+                Column {
+                    item.previewReplies.take(2).forEachIndexed { index, reply ->
+                        if (index > 0) Spacer(Modifier.height(2.dp))
+                        CommentPreviewRow(reply, actions)
+                    }
+                }
             }
         }
-
-        // 只有确实还有没展示的回复时才需要「展开」；1、2 条全部露出时不再多余地显示。
-        if (item.replyCount > preview.size) {
-            CommentPreviewOpenLink(item, actions.onOpen)
-        }
-        CommentPreviewCollapseLink(actions.onToggleReplies)
+        CommentPreviewLinks(item.replyCount, actions) { progress.value }
     }
 }

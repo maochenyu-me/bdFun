@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextOverflow
@@ -73,17 +74,21 @@ internal fun VideoMetadataIdentifier(
                     ) { description.toggle() },
                 contentAlignment = Alignment.Center,
             ) {
-                // 换成 Miuix 自带的箭头（向右的 ChevronForward 转 90° 就是向下），
-                // 展开时再转 180°；外面 34×24 的点击区域不变，图标本体和原来的小三角差不多大。
-                AppGlyph(
-                    MiuixIcons.ChevronForward,
-                    tint = colors.onBackgroundVariant,
-                    modifier = Modifier.graphicsLayer { rotationZ = 90f + 180f * descProgress },
-                    size = 15.dp,
-                )
+                VideoDescriptionChevron(colors.onBackgroundVariant) { descProgress }
             }
         }
     }
+}
+
+/** 同一枚 Miuix 展开箭头也用于收起图片查看器里的动态信息。 */
+@Composable
+fun VideoDescriptionChevron(tint: Color, progress: () -> Float) {
+    AppGlyph(
+        MiuixIcons.ChevronForward,
+        tint = tint,
+        modifier = Modifier.graphicsLayer { rotationZ = 90f + 180f * progress() },
+        size = 15.dp,
+    )
 }
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)

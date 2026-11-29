@@ -1,6 +1,5 @@
 package com.aritxonly.bdfun.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -17,8 +16,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,7 +30,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -44,7 +40,6 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Close
 import top.yukonga.miuix.kmp.icon.extended.RotateLeft
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 图片层 + 黑底 + 上方 chrome。
@@ -57,6 +52,7 @@ internal fun PhotoViewerOverlay(
     request: PhotoViewerRequest,
     view: PhotoViewerTransitionState,
     onDismiss: () -> Unit,
+    primary: coil.compose.AsyncImagePainter?,
     onPageChanged: (Int) -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
@@ -82,10 +78,6 @@ internal fun PhotoViewerOverlay(
         }
     }
 
-    // 返回键在这里拦：覆盖层在内容之后组合，BackHandler 后注册才优先，
-    // 否则会被页面自己的返回处理器抢走，直接退出 Activity。
-    BackHandler { onDismiss() }
-
     Box(Modifier.fillMaxSize().photoViewerDragGestures(view, scope, onDismiss)) {
         // 底色随进度淡入、拖动时同步变透明；在绘制阶段读取，入场动画不重组整层。
         Box(Modifier.fillMaxSize().drawBehind {
@@ -93,13 +85,12 @@ internal fun PhotoViewerOverlay(
             val dismiss = photoDismissProgress(view.dragY, view.size.height.toFloat())
             drawRect(Color.Black.copy(alpha = (progress * (1f - dismiss)).coerceIn(0f, 1f)))
         })
-        PhotoViewerPager(request, view, onDismiss, onPageChanged) { url, offset ->
+        PhotoViewerPager(request, view, primary, onDismiss, onPageChanged) { url, offset ->
             // 和长按评论完全同一套：菜单锚在手指按下的那个点上，位置交给共用菜单自己收边。
             menuUrl = url
             menuAnchor = Rect(offset.x, offset.y, offset.x, offset.y)
             view.menuVisible = true
         }
-        PhotoViewerChrome(request, view, onDismiss)
     }
 
     val images = request.images
@@ -220,28 +211,16 @@ private fun PhotoImageMenu(
 
 /** Telegram 的顶部只有一个关闭按钮，底部是发起方提供的操作区，两者一起淡入淡出。 */
 @Composable
-private fun PhotoViewerChrome(
+internal fun PhotoViewerChrome(
     request: PhotoViewerRequest,
     view: PhotoViewerTransitionState,
     onDismiss: () -> Unit,
 ) {
-    // 只有跨过“该显示/该隐藏”的阈值才重组一次；alpha 在绘制阶段读取。
-    val chromeShown by remember {
-        androidx.compose.runtime.derivedStateOf {
-            view.chromeVisible && ((view.progress.value - 0.6f) / 0.4f) > 0.01f
-        }
-    }
-    // 不可见时不组合：否则看不见的关闭键仍然占据左上角的点击区域。
-    if (!chromeShown) return
-    Box(Modifier.fillMaxSize().graphicsLayer {
-        this.alpha = if (view.chromeVisible) {
-            ((view.progress.value - 0.6f) / 0.4f).coerceIn(0f, 1f)
-        } else {
-            0f
-        }
-    }) {
-        Box(Modifier.align(Alignment.TopCenter).fillMaxWidth()) {
-            PhotoViewerTopBar(onDismiss)
+    Box(Modifier.fillMaxSize()) {
+        if (view.informationVisible) {
+            Box(Modifier.align(Alignment.TopCenter).fillMaxWidth()) {
+                PhotoViewerTopBar(onDismiss)
+            }
         }
         // 底部中间是手动旋转键（Miuix 图标），下面接发起方自己的操作区。
         Column(
@@ -251,11 +230,9 @@ private fun PhotoViewerChrome(
                 .then(if (request.footer == null) Modifier.navigationBarsPadding() else Modifier),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            PhotoViewerRotateButton(onClick = {
-                view.rotationQuarter = (view.rotationQuarter + 1) % 4
-            })
+            if (view.informationVisible) PhotoViewerRotateButton { view.rotationQuarter++ }
             request.footer?.let { footer ->
-                Box(Modifier.fillMaxWidth()) { footer(onDismiss) }
+                footer(view.informationVisible, view.animationsEnabled) { view.informationVisible = !view.informationVisible }
             }
         }
     }
@@ -311,6 +288,7 @@ private fun PhotoViewerTopBar(onDismiss: () -> Unit) {
 private fun PhotoViewerPager(
     request: PhotoViewerRequest,
     view: PhotoViewerTransitionState,
+    primary: coil.compose.AsyncImagePainter?,
     onDismiss: () -> Unit,
     onPageChanged: (Int) -> Unit,
     onLongPress: (String, androidx.compose.ui.geometry.Offset) -> Unit,
@@ -323,14 +301,12 @@ private fun PhotoViewerPager(
         snapshotFlow { pager.currentPage }.collect { onPageChanged(it) }
     }
     HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
-        // 每一页用自己的缩略图矩形收拢：滑到第二张再退出，就落到第二张的位置。
-        val origin = request.originFor(page)
         PhotoViewerPage(
             url = request.images[page],
             request = request,
             view = view,
-            origin = origin,
-            originRadiusPx = if (origin != null) request.originRadiusPx else 0f,
+            index = page,
+            primary = primary,
             onDismiss = onDismiss,
             onLongPress = onLongPress,
         )

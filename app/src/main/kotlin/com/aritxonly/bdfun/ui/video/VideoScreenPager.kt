@@ -43,6 +43,8 @@ private fun VideoScreenComments(pane: VideoCommentPane, scrollTop: Boolean) {
     // PGC 评论挂在 epId 上；换集后 bvid/aid/oid 都会变，显式换 key，评论列表、滚动位置、楼中楼全部从新集重建。
     val target = com.aritxonly.bdfun.core.domain.videoCommentTarget(d)
     key(d.bvid, d.aid, target.oid, target.type) {
+// [合并] 保留本地 CommentTimestampJumpHost + CommentInsetPolicy 封装，
+// 接入上游新增的 showCommentCount（评论 tab 不显示「评论 N」大标题）。
         // 评论 tab / 横屏分栏：播放器一直在画面上，跳转后不用收任何东西。
         CommentTimestampJumpHost(onJump = { positionMs -> page.requestSeek(positionMs) }) {
             CommentScreen(
@@ -51,6 +53,7 @@ private fun VideoScreenComments(pane: VideoCommentPane, scrollTop: Boolean) {
                     commentOid = target.oid, commentType = target.type,
                     focusRootRpid = pane.root, focusTargetRpid = pane.target),
                 onBack = {},
+                showCommentCount = false,
                 layout = CommentScreenLayout(bare = true, flatList = true, topInset = pane.topInset,
                     trackBackProgress = pane.trackBackProgress, threadPlayerBottom = pane.threadPlayerBottom,
                     threadPaneWidth = pane.threadPaneWidth, playerFullscreen = pane.fullscreen,

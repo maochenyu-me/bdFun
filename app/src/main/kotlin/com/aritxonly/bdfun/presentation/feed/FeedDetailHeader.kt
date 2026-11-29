@@ -41,5 +41,4 @@ internal fun LazyListScope.dynamicDetailHeader(snapshot: FeedDetailUiState, acti
             )
         }
     }
-    // 评论标题/排序行由 CommentScreen 自己的「共 N 条评论」承载，页面不再单独写一套。
 }

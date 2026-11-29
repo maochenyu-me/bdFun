@@ -35,6 +35,7 @@ internal fun FeedDetailScreen(dynamic: FeedItem, onBack: () -> Unit) {
                 commentType = detail.commentType,
             ),
             onBack = onBack,
+            showCommentCount = false,
             // 和视频页评论区完全同一套：平铺、无圆角卡片、同样的间距和骨架屏。
             layout = CommentScreenLayout(
                 bare = true,
