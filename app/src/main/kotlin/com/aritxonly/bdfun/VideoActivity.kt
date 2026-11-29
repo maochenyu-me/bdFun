@@ -58,6 +58,9 @@ class VideoActivity : OneTakeExitActivity() {
 
     override fun onResume() {
         super.onResume()
+        // [本地修改] 从音乐页返回时把系统媒体面板收回：音乐占用期间视频会话是静默的，
+        // 不解除拦截的话视频卡片会一直不再出现。上游合并冲突时保留本段。
+        com.aritxonly.bdfun.infra.playback.MusicPlaybackCenter.releaseMusicTakeover()
         // 从后台/相关推荐返回：只有此前是自动暂停的才续播，用户手动暂停不会被恢复。
         VideoPageBus.resumeIfPending()
         com.aritxonly.bdfun.ui.BackgroundPlayback.stopKeepAlive()

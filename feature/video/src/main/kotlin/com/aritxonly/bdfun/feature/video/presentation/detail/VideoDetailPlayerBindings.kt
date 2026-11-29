@@ -53,6 +53,8 @@ class VideoDetailPlayerActionBindings(
             }
         },
         onHomeClick = { actions.openHome() },
+        // [本地修改] 听视频的 Music 分流；host 未接线时返回 false，走上游原路径。
+        onOpenMusicListen = { actions.openMusicListen() },
     ),
 )
 }

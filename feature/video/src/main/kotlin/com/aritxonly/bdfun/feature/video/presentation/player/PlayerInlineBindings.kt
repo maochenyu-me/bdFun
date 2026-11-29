@@ -156,12 +156,16 @@ private fun inlineChromeActions(
         },
         onListen = {
             touch()
-            // 点「听视频」就是为了后台听：顺手把后台播放打开，
-            // 不用再进「更多」里单独开一次「后台听视频」。
-            fsActions.onBackgroundPlayChanged(true)
-            // 走统一动作而不是直接写状态：播放器与详情页都靠同一个口子。
-            // 上游语义：半屏点听视频就地切成音频模式，不强制进全屏。
-            fsActions.onAudioOnlyChanged(true)
+            // [本地修改] 设置选了 Music 时交给独立音乐页；否则保持上游就地切音频模式。
+            // 上游合并时保留这个分支：onOpenMusicListen() 返回 false 时行为完全不变。
+            if (!actions.navigation.onOpenMusicListen()) {
+                // 点「听视频」就是为了后台听：顺手把后台播放打开，
+                // 不用再进「更多」里单独开一次「后台听视频」。
+                fsActions.onBackgroundPlayChanged(true)
+                // 走统一动作而不是直接写状态：播放器与详情页都靠同一个口子。
+                // 上游语义：半屏点听视频就地切成音频模式，不强制进全屏。
+                fsActions.onAudioOnlyChanged(true)
+            }
         },
         onCast = { touch(); fsActions.onCast() },
         onMore = { touch(); halfMoreOpen = true },

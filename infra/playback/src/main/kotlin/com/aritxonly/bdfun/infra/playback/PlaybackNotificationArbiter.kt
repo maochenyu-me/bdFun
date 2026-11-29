@@ -18,6 +18,17 @@ internal object PlaybackNotificationArbiter {
     private var startPending = false
     private var service: PlaybackForegroundService? = null
 
+    /**
+     * 另一套播放器（音乐页）正在占用系统媒体面板时为 true。
+     *
+     * 视频页即使退到后台，`PlayerProgressEffects` 仍会每秒回调 `onPlayerState`，
+     * 所以「撤掉一次通知」会被下一秒的状态发布重新挂回来。必须在发布侧拦住，
+     * 而不是只在撤通知那一侧处理。
+     */
+    private var suppressedByMusic = false
+
+    val isSuppressedByMusic: Boolean get() = suppressedByMusic
+
     fun session(context: Context): MediaSessionCompat =
         session ?: MediaSessionCompat(context.applicationContext, "TeakBili").also { session = it }
 
@@ -93,5 +104,23 @@ internal object PlaybackNotificationArbiter {
         artwork = null
         current.release()
         notificationManager(context).cancel(NOTIFICATION_ID)
+    }
+
+    /**
+     * 让位给另一套播放器（音乐页）：会话置为非活动、撤掉通知，并**停止后续发布**。
+     *
+     * 为什么还要拦发布：视频页退到后台后 `PlayerProgressEffects` 仍每秒调
+     * `onPlayerState`，只撤一次通知会在下一秒被重新挂回来。
+     */
+    fun beginMusicTakeover(context: Context) {
+        if (suppressedByMusic) return
+        suppressedByMusic = true
+        session?.isActive = false
+        runCatching { notificationManager(context).cancel(NOTIFICATION_ID) }
+    }
+
+    /** 音乐会话结束：解除拦截，之后的视频状态发布会重新建立自己的卡片。 */
+    fun endMusicTakeover() {
+        suppressedByMusic = false
     }
 }

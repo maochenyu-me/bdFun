@@ -34,3 +34,21 @@ internal fun photoRotationFitScale(
     if (imageWidth <= 0f || imageHeight <= 0f || screenWidth <= 0f || screenHeight <= 0f) return 1f
     return min(min(screenWidth / imageHeight, screenHeight / imageWidth), 1f)
 }
+
+/** 任意角度的包围盒，保证转动中也留在屏幕内。 */
+internal fun photoRotationFitScaleAt(
+    degrees: Float,
+    imageWidth: Float,
+    imageHeight: Float,
+    screenWidth: Float,
+    screenHeight: Float,
+): Float {
+    if (degrees % 90f == 0f) return photoRotationFitScale((degrees / 90f).toInt(),
+        imageWidth, imageHeight, screenWidth, screenHeight)
+    val angle = degrees * (kotlin.math.PI / 180.0)
+    val cos = kotlin.math.abs(kotlin.math.cos(angle)).toFloat()
+    val sin = kotlin.math.abs(kotlin.math.sin(angle)).toFloat()
+    val width = imageWidth * cos + imageHeight * sin
+    val height = imageWidth * sin + imageHeight * cos
+    return minOf(screenWidth / width, screenHeight / height, 1f)
+}

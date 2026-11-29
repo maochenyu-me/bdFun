@@ -93,6 +93,19 @@ interface PlaybackSettings : SponsorSkipSettings {
     var cdnService: String
 }
 
+/**
+ * 听视频界面选择。
+ *
+ * [本地修改] 二改新增的接口分组：单独成接口是为了不动 `PlaybackSettings` 的既有成员
+ * （承载它的 StateHolder 已贴着行数门槛）。上游合并时保留这一段。
+ */
+interface ListenPlayerSettings {
+    /** 0 项目原版 / 1 Music 新播放器。 */
+    var listenPlayerStyle: Int
+    /** [本地修改] 进入 Music 页后是否立即开始播放；默认 true（与上一版一致）。 */
+    var listenAutoPlay: Boolean
+}
+
 interface DanmakuSettings {
     var danmakuEnabled: Boolean
     var danmakuScale: Float
@@ -182,9 +195,11 @@ interface GeneralSettings {
     fun clearSearchHistory(scope: String)
 }
 
-interface SettingsRepository : AppearanceSettings, PlaybackSettings, DanmakuSettings, MessageSettings, GeneralSettings {
+interface SettingsRepository : AppearanceSettings, PlaybackSettings, ListenPlayerSettings, DanmakuSettings, MessageSettings, GeneralSettings {
     val appearance: AppearanceSettings
     val playback: PlaybackSettings
+    // [本地修改] 听视频界面选择；上游合并时保留。
+    val listenPlayer: ListenPlayerSettings
     val danmaku: DanmakuSettings
     val message: MessageSettings
     val general: GeneralSettings

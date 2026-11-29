@@ -48,9 +48,13 @@ private fun FullscreenMoreQuickActions(actions: FullscreenActions, onClose: () -
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         QuickAction("听视频", Modifier.weight(1f), { HeadphoneGlyph() }) {
-            // 和半屏的听视频按钮一致：进入听视频时顺便打开后台播放。
-            actions.onBackgroundPlayChanged(true)
-            actions.onAudioOnlyChanged(true)
+            // [本地修改] 先询问宿主是否由 Music 页接管（设置开启时由 app 注入）；
+            // 未接管时保持上游原路径完全不变。上游合并时保留这个分支。
+            if (!actions.onOpenMusicListen()) {
+                // 和半屏的听视频按钮一致：进入听视频时顺便打开后台播放。
+                actions.onBackgroundPlayChanged(true)
+                actions.onAudioOnlyChanged(true)
+            }
             onClose()
         }
         QuickAction("稍后再看", Modifier.weight(1f), { androidx.compose.material3.Icon(MiuixIcons.SearchDevice, null, Modifier.size(24.dp), tint = Color.White) }) {

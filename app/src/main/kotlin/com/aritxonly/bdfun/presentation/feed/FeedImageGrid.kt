@@ -8,9 +8,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
@@ -34,18 +36,27 @@ internal fun FeedImageGrid(
     val singleRadiusPx = with(density) { 12.dp.toPx() }
     val gridRadiusPx = with(density) { 10.dp.toPx() }
     // 点击时从坐标对象取实时边界，无需监听所有祖先的位置变化。
-    val coords = remember { mutableMapOf<String, androidx.compose.ui.layout.LayoutCoordinates>() }
+    val coords = remember(images) { mutableMapOf<String, androidx.compose.ui.layout.LayoutCoordinates>() }
     if (images.size == 1) {
         val url = images.first()
+        val originalRatio = imageAspectRatios[url]
+        var measuredRatio by remember(url) { mutableFloatStateOf(0f) }
+        val aspect = feedSingleImageAspect(originalRatio ?: measuredRatio.toDouble())
         AsyncImage(
             // 列表里只要一张裁好的缩略图；交给查看器的是原始 url（不裁切）。
             model = rememberImageRequest(biliImageGridUrl(url)),
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            onSuccess = { PhotoThumbCache.put(url, it.result.drawable.toPhotoBitmapOrNull()) },
+            onSuccess = { result ->
+                val drawable = result.result.drawable
+                PhotoThumbCache.put(url, drawable.toPhotoBitmapOrNull())
+                if (originalRatio == null && drawable.intrinsicHeight > 0) {
+                    measuredRatio = drawable.intrinsicWidth.toFloat() / drawable.intrinsicHeight
+                }
+            },
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(16f / 9f)
+                .aspectRatio(aspect)
                 .clip(ContinuousCornerShape(12.dp))
                 .background(colors.surfaceContainerHigh)
                 .onPlaced { coords[url] = it }
@@ -95,7 +106,6 @@ internal fun FeedImageGrid(
     }
 }
 
-/** 主动态和转发动态共用同一套大卡视频布局。 */
 
 /**
  * 缩略图请求：按显示宽度缩小的**未裁切**原图。
@@ -107,3 +117,8 @@ internal fun FeedImageGrid(
 private fun biliImageGridUrl(url: String): String =
     com.aritxonly.bdfun.core.common.biliImageThumbUrl(url, 720)
 
+
+internal fun feedSingleImageAspect(ratio: Double): Float {
+    val maxRatio = 16f / 9f
+    return if (ratio.isFinite() && ratio > 0) ratio.toFloat().coerceIn(1f / maxRatio, maxRatio) else maxRatio
+}

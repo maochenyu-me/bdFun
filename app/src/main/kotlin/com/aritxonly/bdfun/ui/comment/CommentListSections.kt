@@ -2,7 +2,6 @@ package com.aritxonly.bdfun.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,6 +24,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.data.CommentItem
+import com.aritxonly.teak.common.theme.TeakUiStyle
 import com.kyant.shapes.Capsule
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -59,65 +58,61 @@ internal fun CommentListTitle(bare: Boolean, title: String, total: Int) {
     }
 }
 
+internal fun commentListHorizontalPadding(flatList: Boolean) = when {
+    flatList -> if (TeakUiStyle.isClassic) 10.dp else 4.dp
+    TeakUiStyle.isClassic -> 2.dp
+    else -> 12.dp
+}
+
 @Composable
 internal fun CommentSortRow(
-    total: Int,
+    total: Int?,
     sortHot: Boolean,
     onSort: () -> Unit,
-    /** 视频详情竖屏主评论区：上下留白各收一点，避免「共 N 条评论」孤零零悬在中间。 */
+    flatList: Boolean,
     compactSpacing: Boolean = false,
-    /** 主评论区显示「折叠/展开回复」；楼中楼复用本行时不显示。 */
     repliesCollapsed: Boolean = false,
-    showRepliesToggle: Boolean = false,
-    onToggleReplies: () -> Unit = {},
+    onToggleReplies: (() -> Unit)? = null,
 ) {
     val colors = MiuixTheme.colorScheme
+    // 外层列表留白因样式而异。平铺时两侧文字都从列表容器边缘留 24dp。
+    val rowPadding = if (flatList) 16.dp - commentListHorizontalPadding(true) else 4.dp
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(
-                start = 4.dp,
-                end = 4.dp,
-                top = if (compactSpacing) 0.dp else 2.dp,
-                bottom = if (compactSpacing) 4.dp else 8.dp,
-            ),
+        modifier = Modifier.fillMaxWidth().padding(
+            horizontal = rowPadding,
+        ).padding(
+            top = if (compactSpacing) 0.dp else 2.dp,
+            bottom = if (compactSpacing) 4.dp else 8.dp,
+        ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = "共 ${formatCount(total.toLong())} 条评论",
-            color = colors.onBackgroundVariant,
-            fontSize = 11.sp,
-        )
-        if (showRepliesToggle) {
+        if (total != null) {
             Text(
-                text = if (repliesCollapsed) "展开回复" else "折叠回复",
+                text = "共 ${formatCount(total.toLong())} 条评论",
                 color = colors.onBackgroundVariant,
                 fontSize = 11.sp,
-                modifier = Modifier
-                    .clip(Capsule())
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                    ) { onToggleReplies() }
-                    .padding(horizontal = 8.dp, vertical = 3.dp),
+                modifier = Modifier.padding(horizontal = 8.dp),
             )
-            Spacer(Modifier.width(2.dp))
+        }
+        if (onToggleReplies != null) {
+            CommentSortControl(if (repliesCollapsed) "折叠回复" else "展开回复", onToggleReplies)
         }
         Spacer(Modifier.weight(1f))
-        Text(
-            text = if (sortHot) "按热度" else "按时间",
-            color = colors.onBackgroundVariant,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Normal,
-            modifier = Modifier
-                .clip(Capsule())
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                ) { onSort() }
-                .padding(horizontal = 8.dp, vertical = 3.dp),
-        )
+        CommentSortControl(if (sortHot) "按热度" else "按时间", onSort)
     }
+}
+
+@Composable
+private fun CommentSortControl(text: String, onClick: () -> Unit) {
+    Text(
+        text = text,
+        color = MiuixTheme.colorScheme.onBackgroundVariant,
+        fontSize = 11.sp,
+        modifier = Modifier
+            .clip(Capsule())
+            .clickable(interactionSource = null, indication = null, onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+    )
 }
 
 @Composable

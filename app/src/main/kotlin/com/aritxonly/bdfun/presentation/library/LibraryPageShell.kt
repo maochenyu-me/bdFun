@@ -46,7 +46,12 @@ internal fun LibraryPageShell(
 ) {
     val menuState = remember { TeakMorphMenuState() }
     val searchHost = remember { LibrarySearchOverlayHost() }
+    // [本地修改] 整页听视频的目标槽；由当前分类页写入、省略号菜单读取。上游合并时保留。
+    val listenTarget = remember { LibraryListenTarget() }
     val (search, overlayVisible) = rememberLibrarySearchTransition(searchHost.searching)
+    androidx.compose.runtime.CompositionLocalProvider(
+        com.aritxonly.bdfun.ui.LocalLibraryListenTarget provides listenTarget,
+    ) {
     TeakActivityScaffold(
         settings = settings,
         onBack = onBack,
@@ -94,6 +99,7 @@ internal fun LibraryPageShell(
         ),
     ) {
         LibraryScreenRoute(context, fixedMode, title, searchOverlayHost = searchHost)
+    }
     }
 }
 

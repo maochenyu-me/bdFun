@@ -23,6 +23,7 @@ internal class PhotoMorphView(context: Context) : View(context) {
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
     private val clipPath = Path()
     private val imageRect = RectF()
+    private val clipRect = RectF()
     private val srcRect = Rect()
 
     private var bitmap: Bitmap? = null
@@ -93,8 +94,8 @@ internal class PhotoMorphView(context: Context) : View(context) {
                             progress = target
                             onProgress?.invoke(progress)
                             invalidate()
+                            onFinished?.invoke()
                         }
-                        onFinished?.invoke()
                     }
                 })
                 start()
@@ -119,7 +120,7 @@ internal class PhotoMorphView(context: Context) : View(context) {
     }
 
     /** 原图已经画出来后，淡出盖层再交给 Compose，避免中间闪一帧空。 */
-    fun fadeOut(durationMs: Long = 120L, onEnd: () -> Unit) {
+    fun fadeOut(durationMs: Long = 84L, onEnd: () -> Unit) {
         if (fadeEndAction != null) return
         fadeEndAction = onEnd
         animate()
@@ -133,9 +134,18 @@ internal class PhotoMorphView(context: Context) : View(context) {
             .start()
     }
 
+    fun clearImage() {
+        pendingStart = null
+        bitmap = null
+        invalidate()
+    }
+
     fun cancel() {
         animator?.cancel()
         animator = null
+        animate().cancel()
+        fadeEndAction = null
+        clearImage()
     }
 
     override fun onDetachedFromWindow() {
@@ -167,13 +177,10 @@ internal class PhotoMorphView(context: Context) : View(context) {
         clipPath.reset()
         // 关闭动画从手指拖到的位置开始：位移随进度线性收回，末帧正好落回缩略图。
         val dragOffset = startOffsetY * progress.coerceIn(0f, 1f)
+        clipRect.set(morph.clipLeft, morph.clipTop + dragOffset,
+            morph.clipLeft + morph.clipWidth, morph.clipTop + morph.clipHeight + dragOffset)
         clipPath.addRoundRect(
-            RectF(
-                morph.clipLeft,
-                morph.clipTop + dragOffset,
-                morph.clipLeft + morph.clipWidth,
-                morph.clipTop + morph.clipHeight + dragOffset,
-            ),
+            clipRect,
             morph.cornerRadius,
             morph.cornerRadius,
             Path.Direction.CW,

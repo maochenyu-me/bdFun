@@ -164,6 +164,8 @@ kotlin {
 dependencies {
     implementation(project(":feature:home"))
     implementation(project(":feature:video"))
+    // [本地修改] Music 听视频独立模块；上游合并时保留这一行。
+    implementation(project(":feature:music"))
     implementation(project(":infra:storage"))
     implementation(project(":infra:playback"))
     implementation(project(":infra:bili"))
@@ -186,6 +188,7 @@ dependencies {
     implementation(libs.miuix.nav)
     implementation(libs.miuix.blur)
     implementation(libs.miuix.icons)
+    implementation(libs.miuix.glass.icons)
 
     implementation(libs.kyant.shapes)
 

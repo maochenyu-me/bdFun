@@ -23,7 +23,8 @@ internal data class PhotoViewerRequest(
     /** 每张图自己的缩略图矩形（与 images 同序）；缺省的那张没有共享元素起点。 */
     val origins: List<Rect?> = emptyList(),
     /** 底部的操作区由发起方提供，宿主不需要知道这里是动态还是评论。 */
-    val footer: (@Composable (dismiss: () -> Unit) -> Unit)? = null,
+    val footer: (@Composable (expanded: Boolean, animationsEnabled: Boolean, toggle: () -> Unit) -> Unit)? = null,
+    val imageAspectRatios: Map<String, Double?> = emptyMap(),
 ) {
     /** 当前页的收拢目标：优先用它自己的缩略图，没有才退回点开那张的起点。 */
     fun originFor(page: Int): Rect? =
@@ -46,7 +47,8 @@ internal class PhotoViewerStateHolder {
         origin: Rect? = null,
         originRadiusPx: Float = 0f,
         origins: List<Rect?> = emptyList(),
-        footer: (@Composable (dismiss: () -> Unit) -> Unit)? = null,
+        footer: (@Composable (expanded: Boolean, animationsEnabled: Boolean, toggle: () -> Unit) -> Unit)? = null,
+        imageAspectRatios: Map<String, Double?> = emptyMap(),
     ) {
         if (images.isEmpty()) return
         request = PhotoViewerRequest(
@@ -56,6 +58,7 @@ internal class PhotoViewerStateHolder {
             originRadiusPx = originRadiusPx,
             origins = origins,
             footer = footer,
+            imageAspectRatios = imageAspectRatios,
         )
     }
 

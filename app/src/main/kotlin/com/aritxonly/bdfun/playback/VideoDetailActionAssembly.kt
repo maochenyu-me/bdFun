@@ -35,6 +35,17 @@ private class AndroidVideoDetailActionHost(
         // 从外部直接拉起的视频页下面可能没有主界面；补一次 finish，避免返回又回到视频。
         (context as? android.app.Activity)?.finish()
     }
+
+    /**
+     * [本地修改] 听视频交给独立 Music 页：设置未开启时返回 false，
+     * 调用方继续走上游的 FullscreenAudioMode / InlinePlayerAudioMode。
+     */
+    override fun openMusicListen(): Boolean {
+        if (AppGraph.settings.listenPlayerStyle != 1) return false
+        val bvid = page.currentBvid.takeIf { it.isNotBlank() } ?: return false
+        com.aritxonly.bdfun.presentation.music.MusicActivity.openFromVideo(context, bvid, page.cid)
+        return true
+    }
 }
 
 @Composable

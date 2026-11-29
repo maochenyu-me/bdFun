@@ -129,6 +129,12 @@
         <activity
             android:name=".HistoryActivity"
             android:exported="false" />
+        <!-- [本地修改] Music 听视频独立页面；跟随设备方向，自行处理配置变更。 -->
+        <activity
+            android:name=".presentation.music.MusicActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|smallestScreenSize|density" />
         <activity
             android:name=".WatchLaterActivity"
             android:exported="false" />
@@ -142,6 +148,11 @@
             android:foregroundServiceType="dataSync" />
         <service
             android:name=".ui.BackgroundPlaybackService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+        <!-- [本地修改] Music 听视频的前台服务；上游合并时保留。 -->
+        <service
+            android:name=".music.MusicPlaybackService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
         <provider

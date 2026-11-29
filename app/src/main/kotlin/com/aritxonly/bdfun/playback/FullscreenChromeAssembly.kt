@@ -41,6 +41,8 @@ internal fun rememberFullscreenChromeAssembly(): FullscreenChromeAssembly {
                 androidx.compose.runtime.key(comments.aid, comments.bvid) {
                     // 面板只有四百多 dp 宽，评论页的「评论 N」大标题和 96dp 底部留白在这儿只会挤掉正文。
                     androidx.compose.foundation.layout.Box(modifier) {
+// [合并] 本地保留了 CommentTimestampJumpHost 与 CommentInsetPolicy 封装，
+// 上游在这里新增了 showCommentCount：两者都保留（窄侧栏不显示「评论 N」大标题）。
                         // 全屏面板是侧栏，播放器一直在画面里：跳完不收起面板。
                         CommentTimestampJumpHost(onJump = { positionMs -> page.requestSeek(positionMs) }) {
                             CommentScreen(
@@ -53,6 +55,7 @@ internal fun rememberFullscreenChromeAssembly(): FullscreenChromeAssembly {
                                     commentType = 1,
                                 ),
                                 onBack = {},
+                                showCommentCount = false,
                                 layout = CommentScreenLayout(
                                     bare = true, topInset = 6.dp, bottomPadding = 20.dp,
                                     flatList = true,

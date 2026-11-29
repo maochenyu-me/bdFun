@@ -134,6 +134,10 @@ SettingCase("searchHotFirst", true, false, { it.searchHotFirst }, { s, v -> s.se
             SettingCase("decoderMode", 0, 1, { it.decoderMode }, { s, v -> s.decoderMode = v }),
             SettingCase("codecPreference", "auto", "avc", { it.codecPreference }, { s, v -> s.codecPreference = v }),
             SettingCase("cdnService", "base", "auto", { it.cdnService }, { s, v -> s.cdnService = v }),
+            // [本地修改] 听视频界面选择：0 项目原版 / 1 Music；走独立分组但仍在同一份设置里往返。
+            SettingCase("listenPlayerStyle", 0, 1, { it.listenPlayer.listenPlayerStyle }, { s, v -> s.listenPlayer.listenPlayerStyle = v }),
+            // [本地修改] 听视频打开时是否自动播放；默认 true，往返后仍可读回。
+            SettingCase("listenAutoPlay", true, false, { it.listenPlayer.listenAutoPlay }, { s, v -> s.listenPlayer.listenAutoPlay = v }),
             )
             val setters = SettingsRepository::class.java.methods
                 .filter { it.name.startsWith("set") && it.parameterCount == 1 }

@@ -96,6 +96,8 @@ internal fun VideoActivityBody(
             pager = pager,
         )
     }, comments = { c, onBack ->
+// [合并] 保留本地 PortraitCommentSlot：它带时间戳跳转、inset 策略与面板收起逻辑，
+// 功能是上游那段内联 CommentScreen 的超集（上游此处只加了 showCommentCount=false）。
         PortraitCommentSlot(c, onBack, portraitComments, collapseOnJump = portraitComments && !pageFullscreen)
     })
 }
@@ -127,6 +129,9 @@ private fun PortraitCommentSlot(
                     commentOid = target.oid, commentType = target.type,
                 ),
                 onBack = onBack,
+                // [合并] 上游在整页评论形态下不显示「评论 N」大标题；
+                // 竖屏面板是整页铺满的评论区，同样跟随上游传 false。
+                showCommentCount = false,
                 // 竖屏面板顶部不再让状态栏留白，留白由面板自己的把手顶上。
                 layout = CommentScreenLayout(
                     flatList = true,

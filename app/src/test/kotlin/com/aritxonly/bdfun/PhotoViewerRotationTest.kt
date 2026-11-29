@@ -49,4 +49,24 @@ class PhotoViewerRotationTest {
     @Test fun fitScaleStaysPositiveForUnknownSizes() {
         assertTrue(photoRotationFitScale(3, 0f, 0f, 0f, 0f) == 1f)
     }
+    @Test fun diagonalRotationFitsWithinTheViewport() {
+        val scale = photoRotationFitScaleAt(45f, 800f, 1200f, 800f, 1400f)
+        assertTrue(scale < 1f)
+        assertEquals(800f, (800f + 1200f) / kotlin.math.sqrt(2f) * scale, 0.01f)
+        assertEquals(photoRotationFitScaleAt(0f, 800f, 1200f, 800f, 1400f),
+            photoRotationFitScaleAt(360f, 800f, 1200f, 800f, 1400f), 0.0001f)
+    }
+
+    @Test fun feedSingleImageKeepsNormalRatiosAndCropsExtremes() {
+        assertEquals(1f, feedSingleImageAspect(1.0), 0f)
+        assertEquals(9f / 16f, feedSingleImageAspect(0.25), 0f)
+        assertEquals(16f / 9f, feedSingleImageAspect(4.0), 0f)
+    }
+
+    @Test fun detailRequestUsesLessBandwidthForNarrowImages() {
+        val viewport = androidx.compose.ui.unit.IntSize(1080, 2400)
+        assertEquals(960, photoDetailWidth(0.3, viewport))
+        assertEquals(1920, photoDetailWidth(1.0, viewport))
+        assertEquals(1920, photoDetailWidth(null, viewport))
+    }
 }
