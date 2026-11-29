@@ -17,9 +17,10 @@ import com.aritxonly.bdfun.feature.settings.application.*
 internal fun SettingsBrowser(controller: IndexedSettingsStateHolder, runtime: SettingsPageRuntime, loggedIn: Boolean, browser: SettingsBrowserStateHolder) {
     val navigation by browser.state.collectAsState()
     val settings by controller.state.collectAsState()
-    val visible = visibleSettingsIndex(controller.index, settings.values, loggedIn, BuildConfig.DEBUG, runtime.extensions.keys)
-    val categories = visible.filter { it.layout != "root_footer" }
-    val footers = visible.filter { it.layout == "root_footer" }
+    val (categories, footers) = remember(controller.index, settings.values, loggedIn, runtime.extensions.keys) {
+        visibleSettingsIndex(controller.index, settings.values, loggedIn, BuildConfig.DEBUG, runtime.extensions.keys)
+            .partition { it.layout != "root_footer" }
+    }
     val configuration = LocalConfiguration.current
     val wide = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE && configuration.screenWidthDp >= 600
     val selected = categories.firstOrNull { it.route == navigation.route } ?: categories.firstOrNull().takeIf { wide }

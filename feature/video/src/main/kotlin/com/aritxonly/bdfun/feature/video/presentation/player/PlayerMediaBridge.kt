@@ -6,6 +6,7 @@ import android.app.Activity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -32,14 +33,19 @@ fun BindPlayerMediaBridge(
     val onPageSelected = actions.transport.onPageSelected
     var mediaSession by ui.mediaSession
     val latestPages by rememberUpdatedState(fullscreenInfo.pages)
-    DisposableEffect(title, author) {
+    val latestOnPageSelected by rememberUpdatedState(onPageSelected)
+    val shareUrl = remember(media.bvid) {
+        media.bvid.takeIf { it.isNotBlank() }?.let { "https://www.bilibili.com/video/$it" }.orEmpty()
+    }
+    DisposableEffect(playback, context) {
         val session = playback.createMediaSession(
             context = context,
             title = title,
             artist = author,
             artworkUrl = cover,
+            shareUrl = shareUrl,
             onQueueSelected = { index ->
-                latestPages.getOrNull(index)?.let(onPageSelected)
+                latestPages.getOrNull(index)?.let(latestOnPageSelected)
             },
         )
         mediaSession = session
@@ -47,6 +53,10 @@ fun BindPlayerMediaBridge(
             session.release()
             if (mediaSession === session) mediaSession = null
         }
+    }
+
+    SideEffect {
+        mediaSession?.updateMedia(title, author, cover, shareUrl)
     }
 
     // 系统媒体控件的进度条/选集：队列和当前索引随分 P 切换更新。

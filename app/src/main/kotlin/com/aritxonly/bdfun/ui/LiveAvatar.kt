@@ -81,10 +81,11 @@ internal fun LiveAvatar(
                 modifier = Modifier
                     .size(46.dp)
                     .graphicsLayer {
-                        val scale = 1f + 0.55f * pulse
+                        val progress = pulse.floatValue
+                        val scale = 1f + 0.55f * progress
                         scaleX = scale
                         scaleY = scale
-                        alpha = (1f - pulse).coerceIn(0f, 1f) * 0.7f
+                        alpha = (1f - progress).coerceIn(0f, 1f) * 0.7f
                     }
                     .border(1.dp, colors.primary, CircleShape),
             )
@@ -150,13 +151,13 @@ private fun androidx.compose.foundation.layout.BoxScope.LiveBadge() {
 
 /** 0 → 1 循环推进，一个周期 1.8s；`delay` 驱动，不依赖 frame clock。 */
 @Composable
-private fun rememberLivePulse(): Float {
-    var pulse by remember { mutableFloatStateOf(0f) }
+private fun rememberLivePulse(): androidx.compose.runtime.FloatState {
+    val pulse = remember { mutableFloatStateOf(0f) }
     LaunchedEffect(Unit) {
         val periodMs = 1800f
         val startNanos = System.nanoTime()
         while (true) {
-            pulse = ((System.nanoTime() - startNanos) / 1_000_000f % periodMs) / periodMs
+            pulse.floatValue = ((System.nanoTime() - startNanos) / 1_000_000f % periodMs) / periodMs
             delay(16)
         }
     }

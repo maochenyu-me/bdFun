@@ -10,8 +10,9 @@ interface SystemMediaControls {
 
 /** 前台系统会话端口；队列与状态更新不依赖 Android 媒体实现。 */
 interface ForegroundMediaSession : SystemMediaControls {
+    fun updateMedia(title: String, artist: String, artworkUrl: String?, shareUrl: String)
     fun updateQueue(entries: List<MediaQueueEntry>, currentIndex: Int)
-    fun onPlayerState(playing: Boolean, buffering: Boolean, positionMs: Long, durationMs: Long, speed: Float)
+    fun onPlayerState(snapshot: PlaybackSnapshot)
     fun release()
 }
 

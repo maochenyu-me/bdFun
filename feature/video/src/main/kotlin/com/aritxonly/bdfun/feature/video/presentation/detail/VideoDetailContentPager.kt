@@ -33,7 +33,9 @@ fun androidx.compose.foundation.layout.BoxScope.VideoDetailContentPager(
         pager, collapseConnection,
         metadata = { VideoScreenMetadata(content, pageUi, description, actions.metadata, slots) },
         tail = {
-            val maxSheetHeight = (screenHeight - playerBlockHeight).coerceAtLeast(240.dp)
+            // 24dp 拖拽条 + 8dp 间隙也要扣掉，分P 的 body 顶边才会落在播放器下沿以内，
+            // 和收藏/更多用同一条基准。
+            val maxSheetHeight = (screenHeight - playerBlockHeight - 32.dp).coerceAtLeast(200.dp)
             videoScreenTail(content, metaReady, colors.onBackgroundVariant, actions, tailSlots, maxSheetHeight)
         },
         comments = { paneWidth ->

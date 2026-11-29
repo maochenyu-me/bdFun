@@ -8,7 +8,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -29,8 +30,10 @@ internal fun SentHistoryHeader() {
                 .graphicsLayer {
                     val p = (pageChrome.collapse / 0.65f).coerceIn(0f, 1f)
                     alpha = 1f - p
-                }
-                .blur((12f * (pageChrome.collapse / 0.65f).coerceIn(0f, 1f)).dp),
+                    clip = true
+                    val radius = 12.dp.toPx() * p
+                    renderEffect = if (p > 0f && p < 1f) BlurEffect(radius, radius, TileMode.Clamp) else null
+                },
             color = colors.onBackground,
             fontSize = 30.sp,
             fontWeight = FontWeight.Normal,

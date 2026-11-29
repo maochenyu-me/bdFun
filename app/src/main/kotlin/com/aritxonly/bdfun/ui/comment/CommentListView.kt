@@ -62,6 +62,11 @@ internal class CommentListViewActions(
     val onReply: (CommentItem) -> Unit,
     val onMenu: (CommentItem, com.aritxonly.teak.common.navigation.TeakMorphMenuState, androidx.compose.ui.geometry.Offset?) -> Unit,
     val onOpenReplies: (CommentItem, Long) -> Unit,
+    /** 折叠回复总开关：默认展开；行级状态由页面状态容器按 rpid 覆盖。 */
+    val repliesCollapsed: () -> Boolean = { false },
+    val onToggleAllReplies: () -> Unit = {},
+    val isRepliesCollapsed: (Long) -> Boolean = { false },
+    val onToggleReplies: (Long) -> Unit = {},
 )
 
 @Composable
@@ -123,7 +128,9 @@ internal fun CommentListView(
                     Box(Modifier.padding(horizontal = if (layout.flatList) {
                         if (com.aritxonly.teak.common.theme.TeakUiStyle.isClassic) 2.dp else 8.dp
                     } else 0.dp)) {
-                        CommentSortRow(total, sortHot, actions.onSort, layout.compactHeaderSpacing)
+                        CommentSortRow(total, sortHot, actions.onSort, layout.compactHeaderSpacing,
+                            repliesCollapsed = actions.repliesCollapsed(), showRepliesToggle = true,
+                            onToggleReplies = actions.onToggleAllReplies)
                     }
                 }
 

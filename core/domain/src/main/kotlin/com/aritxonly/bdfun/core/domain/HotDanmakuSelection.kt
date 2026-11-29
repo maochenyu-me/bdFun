@@ -16,9 +16,13 @@ data class HotDanmakuWindow(
     val upcoming: List<DanmakuItem> = emptyList(),
 )
 
+private val EmptyHotDanmakuWindow = HotDanmakuWindow()
+
 /** 一次索引候选；播放时只扫描当前和预留所覆盖的时间段。 */
 class HotDanmakuTimeline(items: List<DanmakuItem>) {
     private val ordered = items.filter(::isHotDanmakuCandidate).sortedBy { it.timeMs }
+
+    val isEmpty: Boolean get() = ordered.isEmpty()
 
     fun windowAt(positionMs: Long, leadMs: Long): HotDanmakuWindow {
         val now = positionMs.coerceAtLeast(0L)
@@ -26,10 +30,11 @@ class HotDanmakuTimeline(items: List<DanmakuItem>) {
         val currentStart = lowerBound((now - 15_000L).coerceAtLeast(0L))
         val upcomingStart = upperBound(now)
         val upcomingEnd = upperBound(now + lead)
-        return HotDanmakuWindow(
-            rankedHotDanmaku(ordered.subList(currentStart, upcomingStart).asSequence(), Int.MAX_VALUE),
-            ordered.subList(upcomingStart, upcomingEnd),
-        )
+        if (currentStart == upcomingEnd) return EmptyHotDanmakuWindow
+        val visible = if (currentStart == upcomingStart) emptyList() else
+            rankedHotDanmaku(ordered.subList(currentStart, upcomingStart).asSequence(), Int.MAX_VALUE)
+        val upcoming = if (upcomingStart == upcomingEnd) emptyList() else ordered.subList(upcomingStart, upcomingEnd)
+        return HotDanmakuWindow(visible, upcoming)
     }
 
     private fun lowerBound(timeMs: Long): Int = bound(timeMs, inclusive = false)

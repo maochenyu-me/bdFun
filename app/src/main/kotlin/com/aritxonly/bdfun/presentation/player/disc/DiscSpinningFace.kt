@@ -10,7 +10,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -71,6 +74,8 @@ private fun androidx.compose.foundation.layout.BoxScope.DiscCover(runtime: DiscR
             .background(colors.surfaceContainerHigh),
     ) {
         if (cover.isNotBlank()) {
+            val ui = runtime.ui
+            val blurVisible by remember(ui) { derivedStateOf { ui.coverBlur > 0f } }
             AsyncImage(
                 model = coverRequest,
                 contentDescription = "正在播放",
@@ -78,10 +83,10 @@ private fun androidx.compose.foundation.layout.BoxScope.DiscCover(runtime: DiscR
                 // 换封面保持原来的单独模糊（8dp、Unbounded）。
                 modifier = Modifier
                     .fillMaxSize()
-                    .blur(
-                        (runtime.ui.coverBlur * 8f).dp,
-                        edgeTreatment = BlurredEdgeTreatment.Unbounded,
-                    ),
+                    .then(if (blurVisible) Modifier.graphicsLayer {
+                        val radius = ui.coverBlur * 8.dp.toPx()
+                        renderEffect = if (radius > 0f) BlurEffect(radius, radius, TileMode.Decal) else null
+                    } else Modifier),
             )
         }
     }

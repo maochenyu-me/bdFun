@@ -29,6 +29,11 @@ class HotDanmakuSelectionTest {
         assertEquals(HotDanmakuWindow(upcoming = listOf(first)), timeline.windowAt(19_999L, 10_000L))
     }
 
+    @Test fun timelineIsEmptyOnlyWhenItHasNoEligibleCandidates() {
+        assertEquals(true, HotDanmakuTimeline(listOf(item(1, "low", 9))).isEmpty)
+        assertEquals(false, HotDanmakuTimeline(listOf(item(1, "eligible", 10))).isEmpty)
+    }
+
     @Test fun reservationAllowsTheSlowestActiveTrackToFinishAtPlaybackSpeed() {
         assertEquals(9_500L, hotDanmakuReservationLeadMs(8_500L, 4_000L, 1f))
         assertEquals(13_000L, hotDanmakuReservationLeadMs(2_833L, 4_000L, 3f))

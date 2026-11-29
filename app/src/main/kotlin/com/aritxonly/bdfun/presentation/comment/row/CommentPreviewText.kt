@@ -69,6 +69,12 @@ internal fun androidx.compose.foundation.layout.RowScope.CommentPreviewText(
             trailingContent = {
             CommentPreviewLike(liked, likeCount) { actions.onPreviewLike(reply) }
         },
+            // 折叠预览里作者名也是入口：点名字直接进主页，和主评论行一致。
+            onPrefixClick = if (reply.mid > 0L) {
+                { navigateToSpace(context, reply.mid) }
+            } else {
+                null
+            },
         ),
         onMentionClick = { mid ->
             if (mid > 0L) {

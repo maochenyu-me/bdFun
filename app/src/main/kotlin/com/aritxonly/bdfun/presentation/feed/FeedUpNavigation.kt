@@ -36,10 +36,11 @@ internal fun tabEmptyText(tabKey: String): String? = when (tabKey) {
  * 否则从直播头像点进来时这一页会找不到自己，滑一下就跳到别人。
  */
 internal fun feedUpMids(state: FeedState, selfMid: Long?): List<Long> {
-    val live = state.liveUsers.map { it.mid }
-    val me = selfMid?.takeIf { it !in live }
-    val authors = state.authors.map { it.mid }.filterNot { it in live }
-    return (live + listOfNotNull(me) + authors).distinct()
+    val mids = LinkedHashSet<Long>()
+    state.liveUsers.forEach { mids.add(it.mid) }
+    if (selfMid != null) mids.add(selfMid)
+    state.authors.forEach { mids.add(it.mid) }
+    return mids.toList()
 }
 
 /** 退出 UP 模式：回到这一页自己的分类（全部/视频/番剧），而不是一律切成「全部」。 */

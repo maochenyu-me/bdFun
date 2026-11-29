@@ -83,15 +83,14 @@ internal fun SettingsBrowserPane(session: SettingsBrowserSession, values: Map<St
                 ),
                 // 搜索的退让由 SettingsPaneBody 只作用在列表上（底部搜索框和结果面板都得留在原地），
                 // 外壳这里只接标题交叉淡出；把 progress 也交给外壳会把整页内容一起抬走。
-                searchTitle = search.title,
-                searchTitleProgress = search.titleProgress,
+                motion = search,
             ) {
                 if (detail != null) {
                     // 宽屏右栏可能远宽于 680dp；详情页仍按阅读宽度居中，和独立 Activity 保持一致。
                     Box(Modifier.fillMaxSize().centeredListWidth(maxWidth = 680.dp)) {
                         SettingsDetailContent(detail, back)
                     }
-                } else SettingsPaneBody(local, values, localRuntime, controller, categories, search.progress, search.alpha)
+                } else SettingsPaneBody(local, values, localRuntime, controller, categories, search)
                 if (categories) SettingsLogoutDialog(session.browser, runtime.navigation.onLogout)
             }
         }
@@ -99,41 +98,35 @@ internal fun SettingsBrowserPane(session: SettingsBrowserSession, values: Map<St
 }
 
 /** 设置页搜索的一条时间线：列表、吸顶大标题和顶栏 chrome 共用。 */
-private data class SettingsSearchMotion(
-    val progress: Float,
-    val alpha: Float,
-    /** 非 null 代表"搜索页自己的 chrome 要淡入"；搜索页没有标题，用空串占位。 */
-    val title: String?,
-    /** 宽屏顶栏常驻，只能等进场动画落定再换文案。 */
-    val titleProgress: Float,
-)
+private class SettingsSearchMotion(
+    val progress: State<Float>,
+    val alpha: State<Float>,
+    val searching: Boolean,
+) {
+    val hasSearchTitle by derivedStateOf { searching || alpha.value > 0.001f }
+    val titleProgress by derivedStateOf {
+        if (!searching) progress.value else if (progress.value >= 0.999f) 1f else 0f
+    }
+}
 
 @Composable
 private fun rememberSettingsSearchMotion(searching: Boolean, animationsEnabled: Boolean): SettingsSearchMotion {
-    val progress by animateFloatAsState(if (searching) 1f else 0f,
+    val progress = animateFloatAsState(if (searching) 1f else 0f,
         if (animationsEnabled) TeakSearchTransitionDefaults.spec() else tween(0),
         label = "settingsSearchMotion")
-    val alpha by animateFloatAsState(if (searching) 0f else 1f,
+    val alpha = animateFloatAsState(if (searching) 0f else 1f,
         tween(if (animationsEnabled) TeakSearchTransitionDefaults.UnderlayAlphaMs else 0),
         label = "settingsSearchAlpha")
-    val layer = searching || alpha > 0.001f
-    return SettingsSearchMotion(
-        progress = progress,
-        alpha = alpha,
-        title = if (layer) "" else null,
-        titleProgress = if (searching) {
-            if (progress >= 0.999f) 1f else 0f
-        } else {
-            progress
-        },
-    )
+    return remember(progress, alpha, searching) { SettingsSearchMotion(progress, alpha, searching) }
 }
 
 @Composable
 private fun SettingsPaneScaffold(runtime: SettingsPageRuntime, pane: SettingsPane, title: String,
     back: () -> Unit, detail: Boolean, fullWidth: Boolean, search: (() -> Unit)?,
-    disc: ActivityDiscOptions, searchTitle: String?, searchTitleProgress: Float,
+    disc: ActivityDiscOptions, motion: SettingsSearchMotion,
     content: @Composable () -> Unit) {
+    val searchTitle = if (motion.hasSearchTitle) "" else null
+    val searchTitleProgress = motion.titleProgress
     if (pane == SettingsPane.Single) {
         TeakActivityScaffold(runtime.settings, back,
             options = ActivityPageOptions(title = title, limitContentWidth = !fullWidth,
@@ -156,14 +149,14 @@ private fun SettingsPaneScaffold(runtime: SettingsPageRuntime, pane: SettingsPan
 
 @Composable
 private fun SettingsPaneBody(session: SettingsBrowserSession, values: Map<String, SettingValue>, runtime: SettingsPageRuntime,
-    controller: IndexedSettingsStateHolder, categories: Boolean, searchProgress: Float, searchAlpha: Float) {
+    controller: IndexedSettingsStateHolder, categories: Boolean, motion: SettingsSearchMotion) {
     val background = MiuixTheme.colorScheme.surface
     val backdrop = rememberLayerBackdrop { drawRect(background); drawContent() }
     CompositionLocalProvider(LocalTeakBackdrop provides backdrop) {
         Scaffold(containerColor = Color.Transparent, contentWindowInsets = WindowInsets(0, 0, 0, 0)) {
             Box(Modifier.fillMaxSize().background(background)) {
                 Box(Modifier.fillMaxSize().layerBackdrop(backdrop)) {
-                    Box(Modifier.fillMaxSize().settingsUnderlay(session.navigation.searching, searchProgress, searchAlpha)) {
+                    Box(Modifier.fillMaxSize().settingsUnderlay(session.navigation.searching, motion)) {
                         if (categories) SettingsCategoryList(session, Modifier.fillMaxSize(), runtime)
                         else SettingsCategoryContent(session, values, runtime, controller, Modifier.fillMaxSize())
                     }
@@ -179,7 +172,10 @@ private fun SettingsPaneBody(session: SettingsBrowserSession, values: Map<String
                         }, label = "settingsSearchPanel") { snapshot ->
                         if (snapshot != null) {
                             val search = session.copy(navigation = snapshot.copy(searching = session.navigation.searching))
-                            val hits = searchSettingsCategories(session.categories + session.footers, snapshot.query, snapshot.searchRoute)
+                            val entries = remember(session.categories, session.footers) { session.categories + session.footers }
+                            val hits = remember(controller.index, entries, snapshot.query, snapshot.searchRoute) {
+                                controller.index.search(snapshot.query, snapshot.searchRoute, entries)
+                            }
                             SettingsSearchResults(search, hits, Modifier.fillMaxSize().blockTouches(!session.navigation.searching), runtime)
                         } else Box(Modifier.fillMaxSize())
                     }
@@ -191,9 +187,14 @@ private fun SettingsPaneBody(session: SettingsBrowserSession, values: Map<String
 }
 
 @Composable
-private fun Modifier.settingsUnderlay(hidden: Boolean, progress: Float, alpha: Float): Modifier {
+private fun Modifier.settingsUnderlay(hidden: Boolean, motion: SettingsSearchMotion): Modifier {
     // 底部搜索框和搜索面板都不在退让层里，吸顶大标题却画在页面顶栏前景：
     // 这里把同一份退让参数登记给页面外壳，标题才会和列表一起上移 / 淡出 / 模糊。
-    TeakLargeTitleSearchUnderlay(progress = progress, alpha = alpha, blur = progress)
-    return blockTouches(hidden).then(if (hidden) Modifier.clearAndSetSemantics { } else Modifier).teakSearchUnderlay(progress, alpha)
+    RegisterSettingsTitleMotion(motion)
+    return blockTouches(hidden).then(if (hidden) Modifier.clearAndSetSemantics { } else Modifier).teakSearchUnderlay({ motion.progress.value }, { motion.alpha.value })
+}
+
+@Composable
+private fun RegisterSettingsTitleMotion(motion: SettingsSearchMotion) {
+    TeakLargeTitleSearchUnderlay(motion.progress.value, motion.alpha.value, motion.progress.value)
 }

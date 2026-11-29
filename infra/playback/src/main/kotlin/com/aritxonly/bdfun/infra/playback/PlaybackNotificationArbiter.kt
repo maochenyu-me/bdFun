@@ -1,53 +1,97 @@
 package com.aritxonly.bdfun.infra.playback
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
+import android.support.v4.media.session.MediaSessionCompat
 import java.lang.ref.WeakReference
 
-/**
- * 进程内媒体通知仲裁。
- *
- * 视频页存活时，那条 5 键媒体通知由页面会话 [MediaPlaybackSession] 拥有；
- * 后台保活服务 [PlaybackForegroundService] 只是把自己挂在同一个 id 上当前台服务，
- * 不再另发一条 3 键通知——否则离开 App 后通知栏会出现两条控制栏。
- * 页面会话释放（上交播放器后退出视频页）时，通知立刻交回服务。
- *
- * 会话持有 Activity context，所以这里只存弱引用：页面没走正常释放流程时，
- * 也不能让进程级单例把它一直吊住。
- */
+/** 主线程上管理通知所有者。页面交给保活服务时，系统继续看到同一条通知和同一个会话。 */
 internal object PlaybackNotificationArbiter {
-    private var pageSessionRef: WeakReference<MediaPlaybackSession>? = null
+    const val CHANNEL_ID = "teak_playback"
+    const val NOTIFICATION_ID = 4201
 
-    /** 当前存活的页面媒体会话；非空时它拥有通知。 */
-    val pageSession: MediaPlaybackSession?
-        get() = pageSessionRef?.get()
+    private val pages = mutableListOf<WeakReference<MediaPlaybackSession>>()
+    val pageSession: MediaPlaybackSession? get() = pages.lastOrNull()?.get()
+    private var session: MediaSessionCompat? = null
+    private var artwork: Pair<String, android.graphics.Bitmap>? = null
+    private var startPending = false
+    private var service: PlaybackForegroundService? = null
 
-    /** 服务运行期间注册：通知归属发生变化时立刻重新挂前台通知。 */
-    @Volatile
-    private var onOwnerChanged: (() -> Unit)? = null
+    fun session(context: Context): MediaSessionCompat =
+        session ?: MediaSessionCompat(context.applicationContext, "TeakBili").also { session = it }
 
-    fun attachPageSession(session: MediaPlaybackSession) {
-        pageSessionRef = WeakReference(session)
-        onOwnerChanged?.invoke()
+    fun artworkFor(url: String?) = artwork?.takeIf { it.first == url }?.second
+
+    fun rememberArtwork(url: String, bitmap: android.graphics.Bitmap) {
+        artwork = url to bitmap
     }
 
-    fun registerOwnerChangedListener(action: () -> Unit) {
-        onOwnerChanged = action
+    fun notificationManager(context: Context): NotificationManager =
+        requireNotNull(context.getSystemService(NotificationManager::class.java))
+
+    fun createChannel(context: Context) {
+        val channel = NotificationChannel(CHANNEL_ID, "播放控制", NotificationManager.IMPORTANCE_LOW).apply {
+            description = "视频播放的媒体控制"
+            setShowBadge(false)
+        }
+        notificationManager(context).createNotificationChannel(channel)
     }
 
-    fun unregisterOwnerChangedListener() {
-        onOwnerChanged = null
+    fun attachPageSession(page: MediaPlaybackSession) {
+        pages.removeAll { it.get() == null || it.get() === page }
+        pages += WeakReference(page)
+        service?.onPageAttached()
+        page.takeControl()
     }
 
-    /**
-     * 页面会话释放。
-     * @return true 表示通知已经归别人（新页面会话或后台服务），调用方不要自行取消那条通知。
-     */
-    fun releasePageSession(session: MediaPlaybackSession): Boolean {
-        val current = pageSession
-        // 前后两个视频页交接时，旧会话可能晚一步释放：此时通知已经归新会话，不能跟着取消。
-        if (current !== session) return current != null
-        pageSessionRef = null
-        val listener = onOwnerChanged ?: return false
-        listener()
+    fun releasePageSession(page: MediaPlaybackSession, context: Context) {
+        val wasOwner = pageSession === page
+        pages.removeAll { it.get() == null || it.get() === page }
+        if (!wasOwner) return
+        val next = pageSession
+        when {
+            next != null -> next.takeControl()
+            service != null -> service?.onPageReleased()
+            else -> {
+                session?.setCallback(null)
+                releaseIfUnused(context)
+            }
+        }
+    }
+
+    fun reserveServiceStart(): Boolean {
+        if (startPending || service != null) return false
+        startPending = true
         return true
+    }
+
+    fun attachService(owner: PlaybackForegroundService) {
+        startPending = false
+        service = owner
+    }
+
+    /** 返回 true 表示系统仍在排队启动服务，需要撤销这个请求。 */
+    fun stopService(context: Context): Boolean {
+        val pending = startPending
+        startPending = false
+        service?.stopPlaybackForeground()
+        releaseIfUnused(context)
+        return pending
+    }
+
+    fun detachService(owner: PlaybackForegroundService) {
+        if (service !== owner) return
+        service = null
+        releaseIfUnused(owner)
+    }
+
+    private fun releaseIfUnused(context: Context) {
+        if (pageSession != null || service != null || startPending) return
+        val current = session ?: return
+        session = null
+        artwork = null
+        current.release()
+        notificationManager(context).cancel(NOTIFICATION_ID)
     }
 }

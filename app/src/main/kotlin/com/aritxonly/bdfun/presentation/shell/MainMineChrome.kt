@@ -24,9 +24,12 @@ import com.aritxonly.teak.common.chrome.ProgressiveTopBarMaterial
 
 /** 渐进模糊和按钮都位于采样树外；宽屏顶栏仅保留模糊，设置入口属于不采样的资料栏。 */
 @Composable
-internal fun BoxScope.MainMineChrome(shell: MainShellState, pageFloat: Float) {
+internal fun BoxScope.MainMineChrome(shell: MainShellState, pageFloat: () -> Float) {
     val widthDp = LocalWindowInfo.current.containerSize.width / LocalDensity.current.density
-    if (pageFloat <= 1.01f) return
+    val visible by remember(pageFloat) {
+        androidx.compose.runtime.derivedStateOf { pageFloat() > 1.01f }
+    }
+    if (!visible) return
     val context = LocalContext.current
     DisposableEffect(context) {
         val window = context.findHostActivity()?.window
@@ -50,8 +53,9 @@ internal fun BoxScope.MainMineChrome(shell: MainShellState, pageFloat: Float) {
                     },
                 )
                 .graphicsLayer {
-                    translationX = (2f - pageFloat) * size.width
-                    alpha = (pageFloat - 1f).coerceIn(0f, 1f)
+                    val page = pageFloat()
+                    translationX = (2f - page) * size.width
+                    alpha = (page - 1f).coerceIn(0f, 1f)
                 },
         ) {
             ProgressiveTopBarMaterial(

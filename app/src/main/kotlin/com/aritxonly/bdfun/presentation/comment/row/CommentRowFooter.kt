@@ -13,7 +13,7 @@ import com.aritxonly.teak.common.navigation.TeakMorphMenuState
 @Composable
 internal fun CommentRowFooter(
     item: CommentItem, disliked: Boolean, liked: Boolean, like: Int,
-    ui: CommentRowPresentationStateHolder, actions: CommentRowActions,
+    bounds: CardBoundsHolder, actions: CommentRowActions,
     menuState: TeakMorphMenuState,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -28,7 +28,7 @@ internal fun CommentRowFooter(
         Spacer(Modifier.width(10.dp))
         // 省略号：和视频卡片同一套形变菜单，从图标位置展开。
         CommentRowMore(
-            onMore = { actions.onMore(ui.bounds, menuState) },
+            onMore = { actions.onMore(bounds.value, menuState) },
             morphState = menuState,
         )
     }

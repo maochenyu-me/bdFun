@@ -49,6 +49,7 @@ internal fun ForwardedFeedBlock(
             Spacer(Modifier.height(6.dp))
             FeedImageGrid(
                 images = item.images,
+                imageAspectRatios = item.imageAspectRatios,
                 onOpen = { url, rect, radius, origins ->
                     photo.open(
                         images = item.images,

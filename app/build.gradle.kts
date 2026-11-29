@@ -54,7 +54,7 @@ val releaseVersion = providers.gradleProperty("releaseVersion").orElse(
                 workingDir(rootProject.projectDir)
                 commandLine("git", "describe", "--tags", "--abbrev=0", "--match", "v[0-9]*.[0-9]*.[0-9]*")
             }.standardOutput.asText.get().trim().removePrefix("v")
-        }.getOrNull()?.takeIf { it.isNotBlank() } ?: "1.0.5"
+        }.getOrNull()?.takeIf { it.isNotBlank() } ?: "1.0.6"
     }
 ).get()
 val versionMatch = Regex("(?:preview-(0|[1-9][0-9]?)\\.(0|[1-9][0-9]?)|(0|[1-9][0-9]{0,2})\\.(0|[1-9][0-9]?)\\.(0|[1-9][0-9]?))").matchEntire(releaseVersion)

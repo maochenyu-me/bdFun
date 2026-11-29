@@ -80,6 +80,8 @@ private fun CommentSenderEffect(runtime: CommentPageRuntime) {
                     // 根评论已翻页翻出去时才退回原来的重载 + 定位。
                     val local = runtime.localComment(message, result, root, parent, mentions)
                     val attached = runtime.list.addLocalPreviewReply(root, local)
+                    // 这一楼如果正好折叠着，刚发的回复会被藏在「共 N 条回复」后面：先展开再闪。
+                    runtime.ui.expandReplies(root)
                     if (attached) {
                         runCatching { runtime.listState.animateScrollToItem(0) }
                         currentCoroutineContext().ensureActive()

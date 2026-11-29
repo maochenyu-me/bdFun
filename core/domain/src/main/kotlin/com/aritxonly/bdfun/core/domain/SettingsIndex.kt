@@ -41,10 +41,10 @@ class SettingsIndex(val categories: List<SettingsCategory>) {
         }
     }
 
-    fun search(query: String, route: String? = null): List<SettingsSearchHit> {
+    fun search(query: String, route: String? = null, visibleCategories: List<SettingsCategory> = categories): List<SettingsSearchHit> {
         val words = query.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
         if (words.isEmpty()) return emptyList()
-        return categories.filter { route == null || it.route == route }.flatMap { category ->
+        return visibleCategories.filter { route == null || it.route == route }.flatMap { category ->
             category.groups.flatMap { group ->
                 group.settings.filter { setting ->
                     val text = listOf(category.name, group.title, setting.title, setting.subtitle.orEmpty(), setting.prefName)

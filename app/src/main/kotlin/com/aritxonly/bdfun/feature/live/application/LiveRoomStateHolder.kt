@@ -159,6 +159,11 @@ internal class LiveRoomStateHolder(
         mutable.update { it.copy(playback = it.playback.copy(playing = next)) }
         if (next) playback.play() else playback.pause()
     }
+    /** 系统媒体键的播放/暂停：播放器已经执行过，这里只把页面状态对齐。 */
+    fun syncPlaying(playing: Boolean) {
+        if (closed || mutable.value.playback.playing == playing) return
+        mutable.update { it.copy(playback = it.playback.copy(playing = playing)) }
+    }
     fun toggleDanmaku() { if (!closed) mutable.update { it.copy(playback = it.playback.copy(danmakuEnabled = !it.playback.danmakuEnabled)) } }
     fun close() {
         if (closed) return

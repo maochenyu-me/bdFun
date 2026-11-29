@@ -62,6 +62,18 @@ private class FeedUpFeedContext(
     val loggedIn: Boolean,
 )
 
+/** UP 页的网格配置：直播集合与列数在转场期间复用，不逐帧重算。 */
+private class FeedUpGrid(val liveMids: Set<Long>, val columns: StaggeredGridCells)
+
+private fun feedUpGrid(
+    liveUsers: List<com.aritxonly.bdfun.core.model.feed.FeedLiveUser>,
+    wide: Boolean,
+): FeedUpGrid = FeedUpGrid(
+    liveMids = liveUsers.mapTo(HashSet()) { it.mid },
+    columns = if (wide) BoundedVideoStaggeredGridCells(FeedCardMinWidth.dp, FeedCardMaxWidth.dp)
+    else StaggeredGridCells.Fixed(1),
+)
+
 /**
  * UP 模式的内容层：和空间页一样用真正的 [HorizontalPager] 翻页。
  *
@@ -92,29 +104,31 @@ internal fun FeedUpPagerLayout(
 ) {
     val configuration = LocalConfiguration.current
     val wide = configuration.screenWidthDp >= FeedUpWideBreakpoint
-    val order = feedUpMids(state, AppGraph.session.value?.mid)
+    // 转场期间本函数逐帧组合：作者/直播没变时别重复 map+filter+distinct。
+    val selfMid = AppGraph.session.value?.mid
+    val order = remember(state.liveUsers, state.authors, selfMid) {
+        feedUpMids(state, selfMid)
+    }
     val scope = rememberCoroutineScope()
     val handle = rememberFeedUpPagerHandle(state, order, scope, interactive)
     // 环的选中项跟 pager 走，比 filterMid 早：一开始翻页环就动，数据等停稳再换。
     var ringMid by remember { mutableStateOf(state.filterMid) }
     LaunchedEffect(state.filterMid) { ringMid = state.filterMid }
-    LaunchedEffect(handle.pager.currentPage, order, interactive) {
+    // 读 currentPage 放进 snapshotFlow：组合期不订阅 pager 的翻页进度，
+    // 翻页时只在本函数按页重组一次，而不是每帧重组整页（含 3 页 pager）。
+    LaunchedEffect(handle.pager, order, interactive) {
         if (!interactive) return@LaunchedEffect
-        order.getOrNull(handle.pager.currentPage)?.let { ringMid = it }
+        snapshotFlow { handle.pager.currentPage }.collect { page ->
+            order.getOrNull(page)?.let { ringMid = it }
+        }
     }
     val selectUp: (Long) -> Unit = { mid ->
         // 点头像：环立刻出发，pager 同时开始滑。
         ringMid = mid
         handle.selectUp(mid)
     }
-    val liveMids = remember(state.liveUsers) {
-        state.liveUsers.mapTo(HashSet()) { it.mid }
-    }
-    val columns = if (wide) {
-        BoundedVideoStaggeredGridCells(FeedCardMinWidth.dp, FeedCardMaxWidth.dp)
-    } else {
-        StaggeredGridCells.Fixed(1)
-    }
+    // 网格配置在重组之间复用：转场期间本函数逐帧组合，直播集合/列数不必重算。
+    val grid = remember(state.liveUsers, wide) { feedUpGrid(state.liveUsers, wide) }
     // 退场时整页还在淡出：吃掉点击，避免用户点到正在消失的头像/卡片。
     val rootModifier = Modifier.fillMaxSize().then(
         if (interactive) Modifier else Modifier.blockTouches(true),
@@ -137,7 +151,7 @@ internal fun FeedUpPagerLayout(
             )
             UpPager(
                 pager = handle.pager, order = order, state = state, actions = actions, media = media,
-                liveMids = liveMids, columns = columns, contentPadding = contentPadding,
+                liveMids = grid.liveMids, columns = grid.columns, contentPadding = contentPadding,
                 tabKey = tabKey, loggedIn = loggedIn, modifier = Modifier.weight(1f),
             )
         }
@@ -150,8 +164,8 @@ internal fun FeedUpPagerLayout(
                 order = order,
                 actions = actions,
                 media = media,
-                liveMids = liveMids,
-                columns = columns,
+                liveMids = grid.liveMids,
+                columns = grid.columns,
                 tabKey = tabKey,
                 loggedIn = loggedIn,
             ),
@@ -187,19 +201,19 @@ private fun FeedUpFloatingPage(
     val density = LocalDensity.current
     var barHeightPx by remember { mutableIntStateOf(0) }
     val barContentTop = with(density) { barHeightPx.toDp() } + 8.dp
-    // 顶部材质进度：0 = 没有模糊、名称全显；离开顶部后 260ms 补到 1。
-    // 模糊和头像名称共用这一个 State，所以是同一拍，且都与手势速度无关。
     val atTop by rememberFeedUpAtTop(feed.state)
     val headerProgress = rememberFeedUpHeaderProgress(atTop, LocalSettingsBindings.current.animationsEnabled)
-    // 颜色在组合期取好：backdrop 的绘制 lambda 不是 @Composable，不能在里面读主题。
     val pageBackground = MiuixTheme.colorScheme.background
     val backdrop = rememberLayerBackdrop {
         drawRect(pageBackground)
         drawContent()
     }
+    val materialVisible by remember(headerProgress) {
+        androidx.compose.runtime.derivedStateOf { headerProgress.value > 0f }
+    }
     Box(rootModifier) {
-        // 内容层（被顶栏采样，卡片会从模糊下穿过）。
-        Box(Modifier.fillMaxSize().layerBackdrop(backdrop)) {
+        val capture = if (materialVisible) Modifier.layerBackdrop(backdrop) else Modifier
+        Box(Modifier.fillMaxSize().then(capture)) {
             UpPager(
                 pager = feed.pager, order = feed.order, state = feed.state, actions = feed.actions,
                 media = feed.media, liveMids = feed.liveMids, columns = feed.columns,
@@ -214,20 +228,17 @@ private fun FeedUpFloatingPage(
                 modifier = Modifier.fillMaxSize(),
             )
         }
-        // 悬浮顶栏：头像本身就是这一页的顶栏，没有圆角卡片，也没有分类分段。
         Box(
             Modifier
                 .fillMaxWidth()
                 .align(Alignment.TopCenter)
                 .onSizeChanged { barHeightPx = it.height },
         ) {
-            Box(
-                Modifier.matchParentSize().teakProgressiveBarBlur(
-                    backdropOverride = backdrop,
-                    materialProgress = headerProgress,
-                ),
-            )
-            // 名称和模糊一起走：同一个 headerProgress，材质渐显的同一拍把名字收掉。
+            if (materialVisible) {
+                Box(Modifier.matchParentSize().teakProgressiveBarBlur(
+                    backdropOverride = backdrop, materialProgress = headerProgress,
+                ))
+            }
             CompositionLocalProvider(LocalFeedAvatarLabelFade provides headerProgress) {
                 FeedAvatarRow(
                     state = feed.state,
@@ -253,6 +264,7 @@ private fun FeedUpFloatingPage(
         if (interactive) {
             FeedUpExitGrabber(
                 pull = pull,
+                headerProgress = headerProgress,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = barContentTop)
@@ -325,6 +337,7 @@ private fun UpPager(
     loggedIn: Boolean,
     modifier: Modifier,
 ) {
+    val previewMedia = remember(media) { media.copy(autoPlay = false) }
     HorizontalPager(
         state = pager,
         modifier = modifier.fillMaxSize(),
@@ -337,7 +350,7 @@ private fun UpPager(
             val live = mid == state.filterMid
             val rawItems = if (live) state.items else state.previewItems(mid).orEmpty()
             // 分段是「视频」时这一页只留视频动态，是「番剧」时只留 PGC 卡片。
-            val items = feedItemsForTab(tabKey, items = rawItems)
+            val items = remember(tabKey, rawItems) { feedItemsForTab(tabKey, items = rawItems) }
             val gridState = if (live) {
                 state.listState
             } else {
@@ -352,7 +365,7 @@ private fun UpPager(
                     state = state,
                     items = items,
                     actions = actions,
-                    media = media,
+                    media = if (live) media else previewMedia,
                     liveMids = liveMids,
                     listState = gridState,
                     columns = columns,

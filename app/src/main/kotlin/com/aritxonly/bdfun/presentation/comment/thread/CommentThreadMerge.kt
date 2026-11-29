@@ -11,6 +11,7 @@ internal fun mergeThreadReplies(
     local: List<CommentItem>,
     deleted: Set<Long>,
 ): List<CommentItem> {
+    if (local.isEmpty()) return if (deleted.isEmpty()) server else server.filterNot { it.rpid in deleted }
     val localIds = local.mapTo(HashSet()) { it.rpid }
     val merged = server.filterNot { it.rpid in deleted || it.rpid in localIds }.toMutableList()
     local.filterNot { it.rpid in deleted }.forEach { reply ->

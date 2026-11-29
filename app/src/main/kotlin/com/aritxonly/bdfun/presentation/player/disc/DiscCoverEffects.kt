@@ -7,8 +7,8 @@ import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.delay
 
 @Composable
-internal fun DiscCoverEffects(runtime: DiscRuntime) {
-    DiscCoverTintEffect(runtime)
+internal fun DiscCoverEffects(runtime: DiscRuntime, sampleTint: Boolean) {
+    if (sampleTint) DiscCoverTintEffect(runtime)
     DiscCoverTransitionEffect(runtime)
 }
 

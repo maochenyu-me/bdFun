@@ -22,8 +22,11 @@ import com.aritxonly.teak.common.modal.TeakActionSheet
 internal fun PlayerInlineMore(
     playback: PlaybackController, media: VideoMediaInput, presentation: VideoPlayerPresentation,
     actions: VideoPlayerActions, fsActions: FullscreenActions, ui: VideoPlayerUiStateHolder,
+    /** CDN 选择器由 app 装配层持有，展示层不直接查全局容器。 */
+    cdnSettings: com.aritxonly.bdfun.feature.settings.application.CdnSettingsStateHolder,
 ) {
     val settings = LocalVideoPageState.current.settings
+    val page = LocalVideoPageState.current
     val context = LocalContext.current
     val fullscreen = presentation.fullscreen
     var halfMoreOpen by ui.halfMoreOpen
@@ -35,10 +38,16 @@ internal fun PlayerInlineMore(
     var fsSleepAt by ui.fsSleepAt
     // 弹幕设置的二级 sheet：从「更多」里打开，跟「更多」是两个独立面板。
     var danmakuSheetOpen by remember { mutableStateOf(false) }
+    var cdnSheetOpen by remember { mutableStateOf(false) }
     var cachePickerOpen by remember { mutableStateOf(false) }
+    // 「更多」不能高过播放器底部：和收藏/投屏共用同一条高度上限。
+    val sheetMaxHeight = rememberVideoSheetMaxHeight(
+        playerBottomPx = page.playerBottomPx,
+        fullscreen = false,
+    )
     // 选集缓存：面板里先切到“全部”，再点画质就把所有分 P / 单集一起排队。
     var cacheAll by remember { mutableStateOf(false) }
-    LaunchedEffect(fullscreen) { if (fullscreen) { danmakuSheetOpen = false; cachePickerOpen = false; cacheAll = false } }
+    LaunchedEffect(fullscreen) { if (fullscreen) { danmakuSheetOpen = false; cdnSheetOpen = false; cachePickerOpen = false; cacheAll = false } }
     val cacheQualities = media.info?.qualities.orEmpty().let { list ->
         list.filter { quality -> quality.id >= 64 }.ifEmpty { list }
     }
@@ -48,6 +57,7 @@ internal fun PlayerInlineMore(
             visible = halfMoreOpen,
             accentColor = com.aritxonly.bdfun.BrandPink,
             onDismiss = { halfMoreOpen = false },
+            maxBodyHeight = sheetMaxHeight,
             state = HalfMoreState(
                 speed = speed,
                 autoPlayNext = fsAutoPlayNext,
@@ -60,39 +70,80 @@ internal fun PlayerInlineMore(
             quick = inlineMoreQuickActions(context, cacheQualities.isNotEmpty(), actions, fsActions, ui) {
                 cachePickerOpen = true
             },
-            settings = inlineMoreSettingsActions(playback, ui, settings) {
+            settings = inlineMoreSettingsActions(playback, ui, settings, {
                 danmakuSheetOpen = true
-            },
+            }, {
+                cdnSheetOpen = true
+            }),
         )
-        // 面板用的是主题化表面，弹幕设置这套原本的白色配色要换成主题色，否则浅色下看不见。
-        TeakActionSheet(
-            visible = danmakuSheetOpen,
-            onDismiss = { danmakuSheetOpen = false },
-            title = "弹幕设置",
-        ) {
-            CompositionLocalProvider(LocalDanmakuPanelPalette provides themedDanmakuPanelPalette()) {
-                DanmakuSettingsContent(
-                    fullscreen = false,
-                    onInteract = {},
-                    danmakuItems = media.danmaku,
-                ) { DanmakuCloudRulesEntry({}) }
-            }
-        }
-        // 缓存画质：复用全 App 同一套底部 ActionSheet，不另起一个对话框样式。
-        CacheQualitySheet(
-            visible = cachePickerOpen,
+        // 弹幕设置 / CDN / 缓存画质三个二级面板挂在一起，主函数只负责状态。
+        PlayerMoreSecondarySheets(
+            media = media,
+            actions = actions,
             cacheQualities = cacheQualities,
-            episodeCount = media.cacheEpisodeCount,
-            cacheAll = cacheAll,
-            onToggleAll = { cacheAll = !cacheAll },
-            onDismiss = { cachePickerOpen = false; cacheAll = false },
-            onPick = { item, all ->
+            sheets = PlayerMoreSubSheets(
+                danmakuOpen = danmakuSheetOpen, onDanmakuDismiss = { danmakuSheetOpen = false },
+                cdnOpen = cdnSheetOpen, onCdnDismiss = { cdnSheetOpen = false },
+                cdn = cdnSettings,
+                cacheOpen = cachePickerOpen, onCacheDismiss = { cachePickerOpen = false; cacheAll = false },
+                cacheAll = cacheAll, onToggleAll = { cacheAll = !cacheAll },
+            ),
+            onCachePick = { item, all ->
                 if (all) actions.transport.onCacheAll(item) else actions.transport.onCacheVideo(item)
                 cachePickerOpen = false
                 cacheAll = false
             },
         )
     }
+}
+
+/** 三个二级面板的开关；打包后主函数不用再铺一长串布尔。 */
+private class PlayerMoreSubSheets(
+    val danmakuOpen: Boolean, val onDanmakuDismiss: () -> Unit,
+    val cdnOpen: Boolean, val onCdnDismiss: () -> Unit,
+    val cdn: com.aritxonly.bdfun.feature.settings.application.CdnSettingsStateHolder,
+    val cacheOpen: Boolean, val onCacheDismiss: () -> Unit,
+    val cacheAll: Boolean, val onToggleAll: () -> Unit,
+)
+
+@Composable
+private fun PlayerMoreSecondarySheets(
+    media: VideoMediaInput,
+    actions: VideoPlayerActions,
+    cacheQualities: List<Quality>,
+    sheets: PlayerMoreSubSheets,
+    onCachePick: (Quality, Boolean) -> Unit,
+) {
+    // 面板用的是主题化表面，弹幕设置这套原本的白色配色要换成主题色，否则浅色下看不见。
+    TeakActionSheet(
+        visible = sheets.danmakuOpen,
+        onDismiss = sheets.onDanmakuDismiss,
+        title = "弹幕设置",
+    ) {
+        CompositionLocalProvider(LocalDanmakuPanelPalette provides themedDanmakuPanelPalette()) {
+            DanmakuSettingsContent(
+                fullscreen = false,
+                onInteract = {},
+                danmakuItems = media.danmaku,
+            ) { DanmakuCloudRulesEntry({}) }
+        }
+    }
+    // CDN 设置：打开才创建选择器并测速，关掉「更多」时不会有任何网络请求。
+    PlayerCdnSheet(
+        visible = sheets.cdnOpen,
+        onDismiss = sheets.onCdnDismiss,
+        cdn = sheets.cdn,
+    )
+    // 缓存画质：复用全 App 同一套底部 ActionSheet，不另起一个对话框样式。
+    CacheQualitySheet(
+        visible = sheets.cacheOpen,
+        cacheQualities = cacheQualities,
+        episodeCount = media.cacheEpisodeCount,
+        cacheAll = sheets.cacheAll,
+        onToggleAll = sheets.onToggleAll,
+        onDismiss = sheets.onCacheDismiss,
+        onPick = onCachePick,
+    )
 }
 
 /** 缓存画质 / 选集面板：与全 App 共用同一套底部 ActionSheet 外壳。 */
@@ -162,6 +213,7 @@ private fun inlineMoreSettingsActions(
     playback: PlaybackController, ui: VideoPlayerUiStateHolder,
     settings: com.aritxonly.bdfun.core.domain.SettingsRepository,
     onOpenDanmakuSettings: () -> Unit,
+    onOpenCdnSettings: () -> Unit,
 ): HalfMoreSettingsActions {
     var speed by ui.speed
     var fsAutoPlayNext by ui.fsAutoPlayNext
@@ -182,6 +234,7 @@ private fun inlineMoreSettingsActions(
         },
         onSubtitlesToggle = { fsSubtitlesOn = !fsSubtitlesOn },
         onDanmakuSettings = onOpenDanmakuSettings,
+        onCdnSettings = onOpenCdnSettings,
         onSleepAt = { target ->
             fsSleepAt = target
         },

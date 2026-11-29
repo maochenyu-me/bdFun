@@ -13,13 +13,15 @@ internal data class CommentRowActions(
     val onOpenReplies: () -> Unit, val onReplyToReply: (CommentItem) -> Unit,
     val onLongPressReply: (CommentItem, androidx.compose.ui.geometry.Rect, TeakMorphMenuState) -> Unit,
     val onPreviewLike: (CommentItem) -> Unit,
+    /** 这一楼的折叠回复是否收起（总开关 + 行级覆盖）。 */
+    val repliesCollapsed: Boolean = false,
+    /** 就地展开/收起这一楼的回复预览。 */
+    val onToggleReplies: () -> Unit = {},
 )
 internal data class CommentPreviewActions(
     val onOpen: () -> Unit, val onReplyToReply: (CommentItem) -> Unit,
     val onLongPressReply: (CommentItem, androidx.compose.ui.geometry.Rect, TeakMorphMenuState) -> Unit,
     val onPreviewLike: (CommentItem) -> Unit,
+    val repliesCollapsed: Boolean = false,
+    val onToggleReplies: () -> Unit = {},
 )
-internal class CommentRowPresentationStateHolder {
-    /** 只在长按事件里读取；滚动时每帧写 State 会让整行反复失效，这里用普通字段。 */
-    var bounds: androidx.compose.ui.geometry.Rect = androidx.compose.ui.geometry.Rect.Zero
-}

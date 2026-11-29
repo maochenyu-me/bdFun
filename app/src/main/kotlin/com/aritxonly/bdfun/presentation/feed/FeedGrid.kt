@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope
@@ -23,7 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.core.model.feed.FeedItem
@@ -50,10 +49,9 @@ internal fun FeedGrid(
         val liveMids = remember(state.liveUsers) {
             state.liveUsers.mapTo(HashSet()) { it.mid }
         }
-        val columns = if (wide) {
-            BoundedVideoStaggeredGridCells(FeedCardMinWidth.dp, FeedCardMaxWidth.dp)
-        } else {
-            StaggeredGridCells.Fixed(1)
+        val columns = remember(wide) {
+            if (wide) BoundedVideoStaggeredGridCells(FeedCardMinWidth.dp, FeedCardMaxWidth.dp)
+            else StaggeredGridCells.Fixed(1)
         }
         val sidebarWidth = dynamicSidebarWidth(maxWidth.value).dp
         Row(Modifier.fillMaxSize()) {
@@ -81,7 +79,7 @@ internal fun FeedGrid(
                 modifier = Modifier
                     .fillMaxSize()
                     .weight(1f)
-                    .offset { IntOffset(0, pull.pull.roundToInt()) }
+                    .graphicsLayer { translationY = pull.pull.roundToInt().toFloat() }
                     .nestedScroll(connection),
                 showSkeleton = state.items.isEmpty() && state.loading,
                 showFooter = true,

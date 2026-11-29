@@ -37,6 +37,16 @@ class RichTextPolicyTest {
         val unknown = analyzeRichText("[unknown]", mapOf("other" to "image"), emptyMap(), false)
         assertTrue(unknown.hasEmote); assertTrue(unknown.hits.isEmpty()); assertFalse(unknown.plainText(false))
     }
+    @Test fun unmatchedBracketsStayPlainAndStandaloneVideoStillUsesRichText() {
+        val emotes = mapOf("doge" to "image")
+        for (text in listOf("少了右括号 [doge", "doge] 少了左括号", "[]")) {
+            assertTrue(analyzeRichText(text, emotes, emptyMap(), false).plainText(false))
+        }
+        val video = analyzeRichText(bv, emotes, emptyMap(), false)
+        assertTrue(video.hasUrl)
+        assertEquals(bv, video.hits.single().linkUrl)
+        assertTrue(video.hits.single().video)
+    }
     @Test fun urlWinsOverEmotesAndMentionsAndOnlyItsTrailingPunctuationIsExcluded() {
         val text = "https://example.test/@小明[doge]，"
         val plan = analyzeRichText(text, mapOf("doge" to "image"), mapOf("小明" to 9), true)
@@ -90,7 +100,7 @@ class RichTextPolicyTest {
         val text = "前奏 0:10，正片 1:00"
         assertTrue(analyzeRichText(text, emptyMap(), emptyMap(), false).hits.isEmpty())
         assertTrue(analyzeRichText(text, emptyMap(), emptyMap(), false).plainText(false))
-        val plan = analyzeRichText(text, emptyMap(), emptyMap(), false, timestamps = true)
+        val plan = analyzeRichText(text, emptyMap(), emptyMap(), false, timestampClick = true)
         assertEquals(listOf(10_000L, 60_000L), plan.hits.map { it.timestampMs })
         assertEquals(listOf("0:10", "1:00"), plan.hits.map { text.substring(it.start, it.end) })
         assertTrue(plan.hasTimestamp); assertFalse(plan.plainText(false))
@@ -98,7 +108,7 @@ class RichTextPolicyTest {
 
     @Test fun linksEmotesAndMentionsKeepTheirRangesAwayFromTimestamps() {
         val text = "https://x.test/a?t=1:00 [doge] @甲 2:30"
-        val plan = analyzeRichText(text, mapOf("doge" to "image"), mapOf("甲" to 1), true, timestamps = true)
+        val plan = analyzeRichText(text, mapOf("doge" to "image"), mapOf("甲" to 1), true, timestampClick = true)
         assertEquals(listOf(150_000L), plan.hits.mapNotNull { it.timestampMs })
         assertEquals(1, plan.hits.count { it.linkUrl != null })
         assertEquals(1, plan.hits.count { it.emoteToken != null })
@@ -106,7 +116,7 @@ class RichTextPolicyTest {
     }
 
     @Test fun timestampsKeepSourceOrderWithTheOtherHits() {
-        val plan = analyzeRichText("@甲 1:00 [doge] 2:00", mapOf("doge" to "image"), mapOf("甲" to 1), true, timestamps = true)
+        val plan = analyzeRichText("@甲 1:00 [doge] 2:00", mapOf("doge" to "image"), mapOf("甲" to 1), true, timestampClick = true)
         assertEquals(listOf(null, 60_000L, null, 120_000L), plan.hits.map { it.timestampMs })
         assertTrue(plan.hits.zipWithNext().all { (a, b) -> a.start < b.start })
     }

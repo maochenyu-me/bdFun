@@ -36,7 +36,7 @@ internal fun BoxScope.MainTopBarChrome(
     shell: MainShellState,
     /** 这个顶栏属于 pager 的第几页：首页三段都是 0，动态页是 1。 */
     pageIndex: Int,
-    pageFloat: Float,
+    pageFloat: () -> Float,
     /** 该页自己的滚动进度（直播/番剧用各自的 chrome）。 */
     surface: TeakPageScrollState,
     /** 本页没有搜索框时（动态页），搜索页盖上来要把顶栏一起淡掉，而不是硬切。 */
@@ -45,19 +45,15 @@ internal fun BoxScope.MainTopBarChrome(
      * 额外的整体透明度：动态页进入 UP 页时，整条分类顶栏要让位给头像顶栏，
      * 由调用方按自己的时间线淡出，避免在这里再开一套动画。
      */
-    extraAlpha: Float = 1f,
+    extraAlpha: () -> Float = { 1f },
     content: @Composable BoxScope.() -> Unit,
 ) {
     val ui = shell.ui
     val bottom = shell.bottom
-    val pageAlpha = (1f - abs(pageFloat - pageIndex)).coerceIn(0f, 1f)
-    if (pageAlpha <= 0.01f) return
-
-    val searchFade = if (fadesWhenSearchOpens && ui.showSearch) {
-        (1f - shell.searchReveal).coerceIn(0f, 1f)
-    } else {
-        1f
+    val visible by remember(pageFloat, pageIndex) {
+        androidx.compose.runtime.derivedStateOf { 1f - abs(pageFloat() - pageIndex) > 0.01f }
     }
+    if (!visible) return
 
     CompositionLocalProvider(
         // 搜索页打开后顶栏改采样搜索页自己的 backdrop，否则边缘会露出底下的首页。
@@ -83,8 +79,12 @@ internal fun BoxScope.MainTopBarChrome(
                     },
                 )
                 .graphicsLayer {
+                    val pageAlpha = (1f - abs(pageFloat() - pageIndex)).coerceIn(0f, 1f)
+                    val searchFade = if (fadesWhenSearchOpens && ui.showSearch) {
+                        (1f - shell.searchReveal).coerceIn(0f, 1f)
+                    } else 1f
                     alpha = pageAlpha * (1f - bottom.bottomTopBarAlpha.value) * searchFade *
-                        extraAlpha.coerceIn(0f, 1f)
+                        extraAlpha().coerceIn(0f, 1f)
                 },
         ) {
             ProgressiveTopBarMaterial(
@@ -96,7 +96,7 @@ internal fun BoxScope.MainTopBarChrome(
                         val searchScale = 1f - 0.1f * bottom.bottomSearchProgress.value
                         scaleX = searchScale
                         scaleY = searchScale
-                        translationX = -(pageFloat - pageIndex) * size.width * 0.92f
+                        translationX = -(pageFloat() - pageIndex) * size.width * 0.92f
                     },
                 ) {
                     content()

@@ -1,6 +1,9 @@
 package com.aritxonly.bdfun
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import com.aritxonly.bdfun.core.domain.DynamicTabPolicy
@@ -21,7 +24,7 @@ import com.aritxonly.bdfun.ui.showToast
 @Composable
 internal fun androidx.compose.foundation.layout.BoxScope.MainFeedChrome(
     shell: MainShellState,
-    pageFloat: Float,
+    pageFloat: () -> Float,
 ) {
     val session = shell.feeds.session ?: return
     val settings = LocalSettingsBindings.current
@@ -29,8 +32,13 @@ internal fun androidx.compose.foundation.layout.BoxScope.MainFeedChrome(
     val selected = tabs.indexOfFirst { it.key == shell.ui.dynamicTab }.coerceAtLeast(0)
     // 和 UP 页共用同一份一镜到底进度：进页、退页、手指下拉倒放都同步淡出/缩小，
     // 不再单独跑一条 140ms 的补间（那条会让下拉时 segment 停在原地）。
-    val barProgress = shell.ui.dynamicUpProgress.floatValue.coerceIn(0f, 1f)
-    val barAlpha = (1f - barProgress) * (1f - barProgress)
+    val barAlpha = remember(shell.ui) {
+        {
+            val remaining = 1f - shell.ui.dynamicUpProgress.floatValue.coerceIn(0f, 1f)
+            remaining * remaining
+        }
+    }
+    val showSegments by remember(barAlpha) { derivedStateOf { barAlpha() > 0.01f } }
     MainTopBarChrome(
         shell = shell,
         pageIndex = 1,
@@ -42,11 +50,11 @@ internal fun androidx.compose.foundation.layout.BoxScope.MainFeedChrome(
     ) {
         // 完全淡透后把分段栏整条撤掉：graphicsLayer 的 alpha 不影响命中测试，
         // 留着它的话，UP 页顶栏那颗头像的点击会被这条看不见的分段吃掉。
-        if (barAlpha > 0.01f) {
+        if (showSegments) {
             androidx.compose.foundation.layout.Box(
                 modifier = androidx.compose.ui.Modifier
                     .graphicsLayer {
-                        val scale = 1f - 0.1f * barProgress
+                        val scale = 1f - 0.1f * shell.ui.dynamicUpProgress.floatValue.coerceIn(0f, 1f)
                         scaleX = scale
                         scaleY = scale
                         transformOrigin = TransformOrigin(0.5f, 0.35f)

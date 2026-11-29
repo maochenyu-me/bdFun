@@ -5,12 +5,20 @@ import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+
+/** 官方用的 SineEaseInOut：0.5 - 0.5·cos(πx)。 */
+val SineEaseInOut: Easing = Easing { x -> 0.5f - 0.5f * kotlin.math.cos(x * Math.PI.toFloat()) }
 
 /**
  * 搜索展开动效参数。
@@ -26,9 +34,6 @@ import androidx.compose.ui.unit.dp
  * 这里把「弹簧阻尼比 0.97 / 响应 0.4s」换算成 Compose 的
  * `spring(dampingRatio, stiffness)`：stiffness ≈ (2π / 0.4)² ≈ 247。
  */
-/** 官方用的 SineEaseInOut：0.5 - 0.5·cos(πx)。 */
-val SineEaseInOut: Easing = Easing { x -> 0.5f - 0.5f * kotlin.math.cos(x * Math.PI.toFloat()) }
-
 object TeakSearchTransitionDefaults {
     /** 搜索页展开时底层内容上移的距离。 */
     val ContentLift = 106.dp
@@ -143,4 +148,31 @@ fun Modifier.teakSearchUnderlay(
             transformOrigin = TransformOrigin(0.5f, 0.42f)
         }
         .blur(blurRadius)
+}
+
+/** 只有跨过起止阈值才增删图层；两条动画时间线在各自的图层中读取。 */
+@Composable
+fun Modifier.teakSearchUnderlay(
+    progress: () -> Float,
+    alpha: () -> Float,
+    blurProgress: () -> Float = progress,
+): Modifier {
+    val active by remember(progress, alpha) {
+        derivedStateOf { progress() > 0.001f || alpha() < 0.999f }
+    }
+    if (!active) return this
+    val visible by remember(alpha) { derivedStateOf { alpha() > 0.001f } }
+    if (!visible) return graphicsLayer { this.alpha = alpha().coerceIn(0f, 1f) }
+    return graphicsLayer {
+        val p = progress().coerceIn(0f, 1f)
+        translationY = -TeakSearchTransitionDefaults.ContentLift.toPx() * p
+        scaleX = 1f - (1f - TeakSearchTransitionDefaults.UnderlayScale) * p
+        scaleY = scaleX
+        this.alpha = alpha().coerceIn(0f, 1f)
+        transformOrigin = TransformOrigin(0.5f, 0.42f)
+    }.graphicsLayer {
+        clip = true
+        val radius = TeakSearchTransitionDefaults.UnderlayBlurPx * blurProgress().coerceIn(0f, 1f)
+        renderEffect = if (radius > 0f) BlurEffect(radius, radius, TileMode.Clamp) else null
+    }
 }

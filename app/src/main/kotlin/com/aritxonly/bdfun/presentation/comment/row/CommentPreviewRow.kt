@@ -4,8 +4,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -21,30 +20,22 @@ import androidx.compose.runtime.getValue
 @Composable
 internal fun CommentPreviewRow(reply: CommentItem, actions: CommentPreviewActions) {
     val likes = LocalVideoPageState.current.dependencies.comments.likes
-    val ui = remember(reply.rpid) { CommentRowPresentationStateHolder() }
+    val view = androidx.compose.ui.platform.LocalView.current
+    val bounds = remember(view) { CardBoundsHolder(view) }
     val pointState = remember(reply.rpid) {
         com.aritxonly.teak.common.navigation.TeakMorphMenuState()
     }
-    val view = androidx.compose.ui.platform.LocalView.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .onGloballyPositioned { coordinates ->
-                // 和主评论行一致：菜单是另一个 Dialog 窗口，锚点用屏幕坐标。
-                val location = IntArray(2).also { view.getLocationOnScreen(it) }
-                val bounds = coordinates.boundsInWindow()
-                ui.bounds = androidx.compose.ui.geometry.Rect(
-                    bounds.left + location[0], bounds.top + location[1],
-                    bounds.right + location[0], bounds.bottom + location[1],
-                )
-            }
+            .onPlaced(bounds::attach)
             .clip(RoundedCornerShape(8.dp))
             .commentFlash(reply.rpid, RoundedCornerShape(8.dp))
             .combinedClickable(
                 interactionSource = null,
                 indication = null,
                 onClick = { actions.onReplyToReply(reply) },
-                onLongClick = { actions.onLongPressReply(reply, ui.bounds, pointState) },
+                onLongClick = { actions.onLongPressReply(reply, bounds.value, pointState) },
             )
             .padding(vertical = 3.dp),
         verticalAlignment = Alignment.Top,

@@ -46,6 +46,10 @@ private fun CommentPageList(
             onReply = runtime::startReply,
             onMenu = { item, state, point -> runtime.menu.open(item, state, point) },
             onOpenReplies = runtime::openReplySheet,
+            repliesCollapsed = ui::allRepliesCollapsed,
+            onToggleAllReplies = ui::toggleAllReplies,
+            isRepliesCollapsed = ui::isRepliesCollapsed,
+            onToggleReplies = ui::toggleReplies,
         ),
         listState = runtime.listState,
     )

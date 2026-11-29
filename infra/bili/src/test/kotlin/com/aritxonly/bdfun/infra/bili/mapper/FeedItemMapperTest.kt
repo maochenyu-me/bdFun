@@ -54,7 +54,7 @@ class FeedItemMapperTest {
     }
     @Test fun imagesPreserveSourceOrderMixedCoverFormatsAndDeduplicateAfterNormalization() {
         val major = JSONObject().put("draw", JSONObject().put("items", JSONArray().put(JSONObject().put("src", "//img/a.jpg"))))
-            .put("opus", JSONObject().put("pics", JSONArray().put(JSONObject().put("url", "http://img/a.jpg")).put(JSONObject().put("url", "//img/b.jpg"))))
+            .put("opus", JSONObject().put("pics", JSONArray().put(JSONObject().put("url", "http://img/a.jpg").put("width", 900).put("height", 600)).put(JSONObject().put("url", "//img/b.jpg"))))
             .put("article", JSONObject().put("covers", JSONArray().put("//img/c.jpg").put(JSONObject().put("url", "//img/d.jpg")).put(123)))
             .put("common", JSONObject().put("cover", "//img/e.jpg")).put("live", JSONObject().put("cover", ""))
             .put("medialist", JSONObject().put("cover", "//img/f.jpg")).put("courses", JSONObject().put("cover", "//img/e.jpg"))
@@ -62,6 +62,8 @@ class FeedItemMapperTest {
         val result = parseFeedItem(item(major = major))!!
         // 动态图片保留原图 URL：缩略图裁切由界面层按显示宽度加，查看器必须拿到完整图。
         assertEquals(('a'..'g').map { "https://img/$it.jpg" }, result.images)
+        assertEquals(1.5, result.imageAspectRatios["https://img/a.jpg"])
+        assertNull(result.imageAspectRatios["https://img/b.jpg"])
         assertEquals("https://img/pgc.jpg@720w_405h_1c.webp", result.pgcCover)
     }
     @Test fun originalForwardingStillStopsAfterOneLevel() {

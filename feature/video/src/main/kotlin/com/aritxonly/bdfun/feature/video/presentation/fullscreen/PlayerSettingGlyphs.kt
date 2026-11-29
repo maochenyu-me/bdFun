@@ -62,6 +62,12 @@ fun DanmakuSettingGlyph(tint: Color = Color.White) {
     AppGlyph(MiuixIcons.Tune, tint, size = 22.dp)
 }
 
+/** CDN 设置入口：和设置页的测速同义，用仪表盘图标。 */
+@Composable
+fun CdnSettingGlyph(tint: Color = Color.White) {
+    AppGlyph(LucideIcons.Gauge, tint, size = 22.dp)
+}
+
 @Composable
 fun DislikeGlyph(tint: Color = Color.White, sizeDp: androidx.compose.ui.unit.Dp = 24.dp) {
     AppGlyph(LucideIcons.FaceSlightlyFrowning, tint, size = sizeDp)

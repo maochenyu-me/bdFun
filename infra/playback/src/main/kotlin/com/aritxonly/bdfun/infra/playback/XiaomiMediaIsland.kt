@@ -14,13 +14,16 @@ import org.json.JSONObject
  * 非小米机型返回 null，不往通知里塞无用字段。
  */
 internal fun xiaomiMediaIslandExtras(title: String, content: String, shareUrl: String): Bundle? {
-    if (!Build.MANUFACTURER.equals("Xiaomi", ignoreCase = true)) return null
-    if (title.isBlank()) return null
+    if (!Build.MANUFACTURER.equals("Xiaomi", ignoreCase = true) &&
+        !Build.BRAND.equals("Redmi", ignoreCase = true) &&
+        !Build.BRAND.equals("POCO", ignoreCase = true)
+    ) return null
+    if (title.isBlank() || shareUrl.isBlank()) return null
     val payload = runCatching {
         val shareData = JSONObject()
             .put("title", title)
             .put("content", content.ifBlank { "分享自 bdFun" })
-        if (shareUrl.isNotBlank()) shareData.put("shareContent", shareUrl)
+            .put("shareContent", shareUrl)
         JSONObject()
             .put("param_v2", JSONObject().put("param_island", JSONObject().put("shareData", shareData)))
             .toString()

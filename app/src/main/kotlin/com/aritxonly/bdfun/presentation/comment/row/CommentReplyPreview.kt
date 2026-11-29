@@ -28,6 +28,11 @@ internal fun ReplyBlock(item: CommentItem, actions: CommentPreviewActions) {
             .background(replyBackground)
             .padding(horizontal = 10.dp, vertical = 8.dp),
     ) {
+        if (actions.repliesCollapsed) {
+            // 折叠态只留一行，点一下就地展开；想进楼中楼再点展开后的「共 N 条回复」。
+            CommentPreviewCollapsedRow(item, actions.onToggleReplies)
+            return@Column
+        }
         preview.forEachIndexed { replyIndex, reply ->
             CommentPreviewRow(reply, actions)
             // 折叠回复之间多留 2dp，避免两条挤在一起。
@@ -40,5 +45,6 @@ internal fun ReplyBlock(item: CommentItem, actions: CommentPreviewActions) {
         if (item.replyCount > preview.size) {
             CommentPreviewOpenLink(item, actions.onOpen)
         }
+        CommentPreviewCollapseLink(actions.onToggleReplies)
     }
 }

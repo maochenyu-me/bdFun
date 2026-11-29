@@ -18,26 +18,34 @@ internal fun LazyGridScope.homeVideoItems(
     onOpenVideo: (VideoItem) -> Unit, host: HomePresentationHost,
     dividerIndex: Int = -1, onDividerClick: () -> Unit = {},
 ) {
-    val card: @Composable (VideoItem) -> Unit = { video ->
+val card: @Composable (VideoItem) -> Unit = { video ->
         // 每张卡片独立锚点：Miuix 的 anchor 只记录最后一次 bounds。
         val cardMenu = remember(video.bvid) { TeakMorphMenuState() }
         // 长按：从手指位置长出来，不画省略号副本；省略号：从图标长出来。
-        val openLongPress: (Rect) -> Unit = { point ->
-            state.menuVideo = video
-            state.menuState = ui.pointMenuState
-            ui.pressPoint = androidx.compose.ui.geometry.Offset(point.left, point.top)
-            ui.openPointMenu = true
+        val openLongPress = remember(state, ui, video) {
+            { point: Rect ->
+                state.menuVideo = video
+                state.menuState = ui.pointMenuState
+                ui.pressPoint = androidx.compose.ui.geometry.Offset(point.left, point.top)
+                ui.openPointMenu = true
+            }
         }
-        host.card(
-            video, largeCards,
-            { state.open(video); onOpenVideo(video) },
-            openLongPress,
-            openLongPress,
-            cardMenu,
+        val openVideo = remember(state, video, onOpenVideo) {
+            { state.open(video); onOpenVideo(video) }
+        }
+        val openMenu = remember(state, video, cardMenu) {
             {
                 state.menuVideo = video
                 state.menuState = cardMenu
-            },
+            }
+        }
+        host.card(
+            video, largeCards,
+            openVideo,
+            openLongPress,
+            openLongPress,
+            cardMenu,
+            openMenu,
         )
     }
     if (dividerIndex in 1 until videos.size) {

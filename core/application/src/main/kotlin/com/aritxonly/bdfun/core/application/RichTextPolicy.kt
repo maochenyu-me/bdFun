@@ -26,36 +26,50 @@ data class RichTextAnalysis(
  * [timestamps] 由评论等「点得到播放器」的入口打开：链接、表情、提及都先占用区间，
  * 时间点只在剩下的正文里生效，避免把链接里的冒号数字读成时间。
  */
-fun analyzeRichText(text: String, emotes: Map<String, String>, mentions: Map<String, Long>,
-    mentionClick: Boolean, timestamps: Boolean = false): RichTextAnalysis {
+fun analyzeRichText(
+    text: String, emotes: Map<String, String>, mentions: Map<String, Long>, mentionClick: Boolean,
+    /** 只有当前页面能把时间点转成 seek 时才标色；动态详情等无播放器的地方保持纯文本。 */
+    timestampClick: Boolean = false,
+    videoTokens: List<String> = videoTextTokens(text),
+): RichTextAnalysis {
     val compiled = mentionPattern(mentions, mentionClick)
     val mentionRegex = compiled.pattern
     val mentionList = compiled.list
-    val hits = collectRichLinks(text).toMutableList()
-    addRichEmotes(hits, text, emotes)
+    val hits = mutableListOf<RichTextHit>()
+    val hasUrl = addRichLinks(hits, text, videoTokens)
+    val mayHaveEmote = emotes.isNotEmpty() && '[' in text && ']' in text
+    if (mayHaveEmote) addRichEmotes(hits, text, emotes)
     if (mentionRegex != null) addRichMentions(hits, text, mentionRegex, mentions)
-    if (timestamps) addRichTimestamps(hits, text)
-    return RichTextAnalysis(hits.sortedBy { it.start }, emotes.isNotEmpty() && EmoteToken.containsMatchIn(text),
-        mentionClick && mentionRegex?.containsMatchIn(text) == true,
-        videoTextUrls.containsMatchIn(text) || videoTextTokens(text).isNotEmpty(), mentionList,
-        timestamps && hits.any { it.timestampMs != null })
+if (timestampClick) addRichTimestamps(hits, text)
+    if (hits.size > 1) hits.sortBy { it.start }
+    return RichTextAnalysis(hits, mayHaveEmote && EmoteToken.containsMatchIn(text),
+        mentionClick && mentionRegex?.containsMatchIn(text) == true, hasUrl, mentionList,
+        timestampClick && hits.any { it.timestampMs != null })
 }
 
 fun collectRichLinks(text: String): List<RichTextHit> {
     val hits = mutableListOf<RichTextHit>()
+    addRichLinks(hits, text, videoTextTokens(text))
+    return hits
+}
+
+private fun addRichLinks(hits: MutableList<RichTextHit>, text: String, tokens: List<String>): Boolean {
+    var hasUrl = false
     for (match in videoTextUrls.findAll(text)) {
+        // 即使短到不能点开的 URL，也仍走原来的富文本显示路径。
+        hasUrl = true
         val url = trimVideoTextToken(match.value)
         if (url.length <= "https://".length) continue
         hits += RichTextHit(match.range.first, match.range.first + url.length, linkUrl = url)
     }
-    for (token in videoTextTokens(text)) {
+    for (token in tokens) {
         val start = text.indexOf(token)
         if (start < 0) continue
         val end = start + token.length
         if (hits.any { it.start < end && start < it.end }) continue
         hits += RichTextHit(start, end, linkUrl = token, video = true)
     }
-    return hits
+    return hasUrl || tokens.isNotEmpty()
 }
 
 /**
@@ -78,7 +92,8 @@ private fun emotePattern(emotes: Map<String, String>): Regex? {
     return pattern
 }
 
-private fun addRichEmotes(hits: MutableList<RichTextHit>, text: String, emotes: Map<String, String>) {    val pattern = emotePattern(emotes) ?: return
+private fun addRichEmotes(hits: MutableList<RichTextHit>, text: String, emotes: Map<String, String>) {
+    val pattern = emotePattern(emotes) ?: return
     for (match in pattern.findAll(text)) {
         val token = match.value.removeSurrounding("[", "]")
         val url = emotes[token] ?: emotes[match.value] ?: continue

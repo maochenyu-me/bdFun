@@ -33,6 +33,19 @@ internal fun LiveRoomRoute(activity: ComponentActivity, requestedRoomId: Long) {
     val controller = remember { AppGraph.liveRoomState(requestedRoomId, scope, connection, playback) }
     val state by controller.state.collectAsState()
     DisposableEffect(controller) { onDispose { controller.close() } }
+    // 系统媒体控件：房间信息上屏后同步标题/主播/封面；离开页面关闭会话。
+    val room = controller.displayRoom
+    LaunchedEffect(room.roomId, room.title, room.uname, room.cover) {
+        playback.updateMediaMetadata(room.title, room.uname, room.cover.ifBlank { room.face })
+    }
+    DisposableEffect(playback) {
+        playback.setPlaybackCommandListener { playing -> controller.syncPlaying(playing) }
+        playback.setMediaControlsEnabled(true)
+        onDispose {
+            playback.setPlaybackCommandListener(null)
+            playback.setMediaControlsEnabled(false)
+        }
+    }
     LaunchedEffect(requestedRoomId) { controller.loadRoom() }
     LaunchedEffect(state.content.roomId) { controller.loadEmotes() }
     LaunchedEffect(state.content.roomId, state.playback.reloadTick) { controller.receiveDanmaku() }

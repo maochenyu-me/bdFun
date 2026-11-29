@@ -9,7 +9,7 @@ import com.aritxonly.bdfun.infra.bili.parseBiliCountText as parseCountText
 import com.aritxonly.bdfun.infra.bili.parseBiliDurationText as parseDurationText
 import com.aritxonly.bdfun.infra.bili.cancellableCatching
 
-internal data class FeedContent(val title: String, val text: String, val images: List<String>)
+internal data class FeedContent(val title: String, val text: String, val images: Map<String, Double?>)
 
 internal fun parseFeedContent(major: FeedMajor, desc: String): FeedContent {
     val opus = major.opus
@@ -38,29 +38,39 @@ internal fun parseFeedContent(major: FeedMajor, desc: String): FeedContent {
         .ifBlank { pgc?.s("desc").orEmpty() }
         .ifBlank { medialist?.s("desc").orEmpty() }
         .ifBlank { music?.s("desc").orEmpty() }
-    val images = buildList {
-        major.value?.optJSONObject("draw")?.optJSONArray("items")?.objects()?.forEach {
-            it.s("src").takeIf(String::isNotBlank)?.let { src -> add(image(src, 0)) }
-        }
-        opus?.optJSONArray("pics")?.objects()?.forEach {
-            it.s("url").takeIf(String::isNotBlank)?.let { url -> add(image(url, 0)) }
-        }
-        article?.optJSONArray("covers")?.let { covers ->
-            for (i in 0 until covers.length()) {
-                val value = covers.opt(i)
-                val url = when (value) {
-                    is String -> value
-                    is JSONObject -> value.s("url")
-                    else -> ""
-                }
-                if (url.isNotBlank()) add(image(url, 0))
+    return FeedContent(title, text, feedImages(major))
+}
+
+/** 保留图片顺序与原图地址，另取宽高供列表选缩略图。 */
+private fun feedImages(major: FeedMajor): Map<String, Double?> = buildMap {
+    fun addImage(url: String, metadata: JSONObject? = null) {
+        if (url.isBlank()) return
+        val key = image(url, 0)
+        val width = metadata?.optInt("width") ?: 0
+        val height = metadata?.optInt("height") ?: 0
+        val ratio = if (width > 0 && height > 0) width.toDouble() / height else null
+        if (this[key] == null) put(key, ratio)
+    }
+    major.value?.optJSONObject("draw")?.optJSONArray("items")?.objects()?.forEach {
+        addImage(it.s("src"), it)
+    }
+    major.opus?.optJSONArray("pics")?.objects()?.forEach {
+        addImage(it.s("url"), it)
+    }
+    major.article?.optJSONArray("covers")?.let { covers ->
+        for (i in 0 until covers.length()) {
+            val value = covers.opt(i)
+            val url = when (value) {
+                is String -> value
+                is JSONObject -> value.s("url")
+                else -> ""
             }
+            addImage(url)
         }
-        common?.s("cover").orEmpty().takeIf { it.isNotBlank() }?.let { add(image(it, 0)) }
-        live?.s("cover").orEmpty().takeIf { it.isNotBlank() }?.let { add(image(it, 0)) }
-        medialist?.s("cover").orEmpty().takeIf { it.isNotBlank() }?.let { add(image(it, 0)) }
-        courses?.s("cover").orEmpty().takeIf { it.isNotBlank() }?.let { add(image(it, 0)) }
-        music?.s("cover").orEmpty().takeIf { it.isNotBlank() }?.let { add(image(it, 0)) }
-    }.filter { it.isNotBlank() }.distinct()
-    return FeedContent(title, text, images)
+    }
+    addImage(major.common?.s("cover").orEmpty())
+    addImage(major.live?.s("cover").orEmpty())
+    addImage(major.medialist?.s("cover").orEmpty())
+    addImage(major.courses?.s("cover").orEmpty())
+    addImage(major.music?.s("cover").orEmpty())
 }

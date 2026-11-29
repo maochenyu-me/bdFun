@@ -163,19 +163,22 @@ open class AndroidBackgroundPlayback(
 
     fun startKeepAlive(context: Context) {
         appContext = context.applicationContext
+        if (!PlaybackNotificationArbiter.reserveServiceStart()) return
         runCatching {
             ContextCompat.startForegroundService(
                 context,
                 Intent(context, ports.serviceClass)
                     .setAction(ports.startAction),
             )
-        }
+        }.onFailure { PlaybackNotificationArbiter.stopService(context) }
     }
 
     fun stopKeepAlive() {
         if (detached) return
         val ctx = appContext ?: return
-        runCatching { ctx.stopService(Intent(ctx, ports.serviceClass)) }
+        if (PlaybackNotificationArbiter.stopService(ctx)) {
+            runCatching { ctx.stopService(Intent(ctx, ports.serviceClass)) }
+        }
     }
 
     override fun next() {
@@ -256,7 +259,6 @@ open class AndroidBackgroundPlayback(
         val t0 = SystemClock.elapsedRealtime()
         val exo = detachedPlayer
         val scope = detachedScope
-        val ctx = appContext
         // 先只做不阻塞的事：把界面状态清掉，重活全部交给后台线程。
         detachedPlayer = null
         detachedScope = null
@@ -267,7 +269,7 @@ open class AndroidBackgroundPlayback(
             "stopDetached: state cleared in ${SystemClock.elapsedRealtime() - t0}ms",
         )
         // 暂停放在主线程且只调用 pause()：它是往播放线程投消息，不会阻塞，
-        // 能保证声音立刻停；其余 stop / release / 停服务 / 取消轮询全部放后台。
+        // 能保证声音立刻停；服务已经随状态清理停掉，旧播放器的释放单独放后台。
         runCatching { exo?.pause() }
         ports.trace(
             "BGP",
@@ -286,9 +288,6 @@ open class AndroidBackgroundPlayback(
                 "BGP",
                 "teardown: release done in ${SystemClock.elapsedRealtime() - t1}ms",
             )
-            if (ctx != null) {
-                runCatching { ctx.stopService(Intent(ctx, ports.serviceClass)) }
-            }
             ports.trace(
                 "BGP",
                 "teardown: all done in ${SystemClock.elapsedRealtime() - t1}ms",

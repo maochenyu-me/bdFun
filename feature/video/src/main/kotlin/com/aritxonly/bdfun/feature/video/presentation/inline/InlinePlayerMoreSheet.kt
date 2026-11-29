@@ -8,9 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -20,7 +17,10 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 fun HalfScreenMoreSheet(
     visible: Boolean, onDismiss: () -> Unit,
-    state: HalfMoreState, quick: HalfMoreQuickActions, settings: HalfMoreSettingsActions, accentColor: androidx.compose.ui.graphics.Color,
+    state: HalfMoreState, quick: HalfMoreQuickActions, settings: HalfMoreSettingsActions,
+    accentColor: androidx.compose.ui.graphics.Color,
+    /** 播放器下边界给出的高度上限：面板不能盖住半屏画面。 */
+    maxBodyHeight: androidx.compose.ui.unit.Dp? = null,
 ) {
 
     val now = System.currentTimeMillis()
@@ -33,15 +33,15 @@ fun HalfScreenMoreSheet(
         visible = visible,
         onDismiss = onDismiss,
         title = "更多",
+        maxBodyHeight = maxBodyHeight,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = 520.dp)
-                .verticalScroll(rememberScrollState()),
+            // TeakActionSheet 的内容本身已是可滚动的，这里不能再套一层 verticalScroll：
+            // 内层滚动会拿到无限高约束，直接抛 IllegalStateException。
+            modifier = Modifier.fillMaxWidth(),
         ) {
             HalfMoreQuickRow(onDismiss, quick)
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(2.dp))
             HalfMorePlaybackSettings(state, settings, timerMinutes, accentColor)
             HalfMoreExtraSettings(state, settings, accentColor)
         }
@@ -139,6 +139,14 @@ private fun HalfMoreExtraSettings(
     ) {
         // 叠一层新的 sheet，「更多」先留在下面，关掉弹幕设置就回到这里。
         settings.onDanmakuSettings()
+    }
+    HalfMoreChoiceRow(
+        label = "CDN 设置",
+        value = "",
+        glyph = { CdnSettingGlyph(colors.onBackground) },
+    ) {
+        // 只有点进来才会创建选择器并测速；「更多」展开时完全不发网络请求。
+        settings.onCdnSettings()
     }
     HalfMoreSwitchRow(
         accentColor = accentColor,

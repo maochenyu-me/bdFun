@@ -21,9 +21,9 @@ fun BindPlayerHotDanmaku(
 ) {
     val danmaku by ui.danmakuHit.filteredSnapshot
     val leadMs by ui.danmakuHit.hotReservationLeadMs
-    val timeline = remember(danmaku) { HotDanmakuTimeline(danmaku) }
-    LaunchedEffect(playback, timeline, danmakuVisible, leadMs) {
-        if (!danmakuVisible) {
+    val timeline = if (danmakuVisible) remember(danmaku) { HotDanmakuTimeline(danmaku) } else null
+    LaunchedEffect(playback, timeline, leadMs) {
+        if (timeline == null || timeline.isEmpty) {
             ui.hotDanmaku.value = HotDanmakuWindow()
             return@LaunchedEffect
         }

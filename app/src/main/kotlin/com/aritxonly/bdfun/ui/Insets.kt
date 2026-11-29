@@ -53,9 +53,10 @@ fun rememberVideoSheetMaxHeight(
     val density = LocalDensity.current
     val windowHeight = androidx.compose.ui.platform.LocalWindowInfo.current.containerDpSize.height
     val bottom = with(density) { playerBottomPx.toDp() }
-    val available = windowHeight - bottom - 8.dp
-    // 分栏（播放器几乎占满高度）时没有可用的下方空间，退回原高度，避免 sheet 被压成一条。
-    return if (available >= 280.dp) available else fallback
+    // 24dp 拖拽条 + 8dp 间隙都算进预算：body 顶边才会落在播放器下沿之内。
+    val available = windowHeight - bottom - 32.dp
+    // 短窗/分栏也压住，不再退回 600dp 去盖住画面。
+    return available.coerceIn(200.dp, fallback)
 }
 
 /** 导航栏高度（dp）：Dialog 里 `navigationBarsPadding()` 偶尔读不到 insets，用系统资源兜底。 */

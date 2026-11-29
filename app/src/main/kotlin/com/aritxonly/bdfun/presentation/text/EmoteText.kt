@@ -21,14 +21,16 @@ internal fun EmoteText(content: EmoteTextContent, style: EmoteTextStyle, modifie
     val context = androidx.compose.ui.platform.LocalContext.current
     val linkColor = MiuixTheme.colorScheme.primary
     val text = content.text
-    val biliTitles = rememberBiliLinkTitles(text)
+    val videoTokens = remember(text) { videoTextTokens(text) }
+    val biliTitles = rememberBiliLinkTitles(videoTokens)
     val map = remember(dependencies.emotes.byText, content.extraEmotes) {
         if (content.extraEmotes.isEmpty()) dependencies.emotes.byText else dependencies.emotes.byText + content.extraEmotes
     }
-    val analysis = remember(text, map, content.mentions, onMentionClick != null, onTimestampClick != null) {
-        analyzeRichText(text, map, content.mentions, onMentionClick != null, onTimestampClick != null)
+val analysis = remember(text, map, content.mentions, onMentionClick != null, onTimestampClick != null, videoTokens) {
+        analyzeRichText(text, map, content.mentions, onMentionClick != null,
+            timestampClick = onTimestampClick != null, videoTokens = videoTokens)
     }
-    if (analysis.plainText(decorations.trailingContent != null)) {
+    if (analysis.plainText(decorations.trailingContent != null || decorations.onPrefixClick != null)) {
         PlainEmoteText(text, style, modifier)
         return
     }
@@ -38,7 +40,7 @@ internal fun EmoteText(content: EmoteTextContent, style: EmoteTextStyle, modifie
             onTimestampClick),
         linkColor, biliTitles, analysis)
     val annotated = remember(map, text, content.prefix, style.prefixColor, style.prefixWeight,
-        decorations.prefixBadge != null, decorations.prefixColon, style.fontSize, decorations.trailingContent != null,
+        decorations.prefixBadge != null, decorations.prefixColon, decorations.onPrefixClick != null, style.fontSize, decorations.trailingContent != null,
         analysis.mentionList, style.mentionColor, style.replyTargetMentionColor, style.vipMentionColor,
         content.vipMentions, onMentionClick != null, onTimestampClick != null, analysis.hasUrl, linkColor, biliTitles) {
         buildRichText(runtime, inline)

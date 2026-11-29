@@ -16,14 +16,16 @@ internal fun rememberImageRequest(
     crossfade: Boolean = false,
     /** 给列表缩略图一个解码上限，避免原图尺寸直接进内存/纹理。 */
     size: Int? = null,
+    readablePixels: Boolean = false,
 ): ImageRequest {
     val context = LocalContext.current
-    return remember(data, crossfade, size) {
+    return remember(data, crossfade, size, readablePixels) {
         ImageRequest.Builder(context)
             .data(data)
             .apply {
                 if (crossfade) crossfade(true)
                 if (size != null) size(size)
+                if (readablePixels) allowHardware(false)
             }
             .build()
     }

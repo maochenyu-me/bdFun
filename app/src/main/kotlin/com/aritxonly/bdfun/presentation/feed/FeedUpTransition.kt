@@ -16,7 +16,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
@@ -45,9 +47,9 @@ internal class FeedUpVisual(
     /** 当前分类（all / video / pgc）：UP 页的卡片跟着它过滤。 */
     val tabKey: String,
     /** 0 → 1 的弹簧进度（搜索一镜到底同一条时间线）。 */
-    val progress: Float,
+    val progress: () -> Float,
     /** 底层退让进度：没有目标页时为 0，退场时继续用 progress 反向播。 */
-    val underlayProgress: Float,
+    val underlayProgress: () -> Float,
     /** UP 页从卡片原位升到顶栏的初始下移距离。 */
     val risePx: Float,
     /** 退让层要画的「切页前那一份列表」及其滚动位置。 */
@@ -138,8 +140,8 @@ internal fun rememberFeedUpTransition(
     onProgress: (Float) -> Unit = {},
 ): FeedUpVisual {
     val upFocus = state.filterMid != null
-    val upOrder = feedUpMids(state, AppGraph.session.value?.mid)
-    val upPageVisible = upFocus && upOrder.isNotEmpty()
+    val upPageVisible = upFocus && (state.liveUsers.isNotEmpty() ||
+        AppGraph.session.value?.mid != null || state.authors.isNotEmpty())
     val control = rememberFeedUpControl(state, tabKey, loggedIn, scope, upFocus, upPageVisible, onProgress)
     // 卡片顶上边距是「顶栏高 + 8dp」、内部还有 14dp，新顶栏只有 4dp：
     // 把 UP 页整块下移这个差值起步，头像看起来就是从列表里那张卡片升上来的。
@@ -147,7 +149,9 @@ internal fun rememberFeedUpTransition(
     // 转场期间新旧两行头像同时在场：卡片静态环和 UP 页的动环必须是两份状态。
     val cardRing = remember { FeedAvatarRingState() }
     // 进入且确实有 UP 页时才推退让进度；没有目标页（作者列表还没到）就保持原列表。
-    val underlayProgress = if (upPageVisible || !upFocus) control.progress else 0f
+    val underlayProgress = remember(upPageVisible, upFocus, control.progress) {
+        { if (upPageVisible || !upFocus) control.progress() else 0f }
+    }
     return FeedUpVisual(
         upFocus = upFocus,
         upPageVisible = upPageVisible,
@@ -165,7 +169,7 @@ internal fun rememberFeedUpTransition(
 }
 
 private class FeedUpControl(
-    val progress: Float,
+    val progress: () -> Float,
     val pull: FeedUpPullController,
     val underlayItems: List<FeedItem>,
     val underlayList: LazyStaggeredGridState,
@@ -222,7 +226,11 @@ private fun rememberFeedUpControl(
     }
     var progress by remember { mutableFloatStateOf(if (upFocus) 1f else 0f) }
     // 主壳顶部 segment 不能自己跑一条补间：这里把内容正在用的进度原样上报。
-    SideEffect { onProgress(progress) }
+    val reportProgress by rememberUpdatedState(onProgress)
+    val readProgress = remember { { progress } }
+    LaunchedEffect(readProgress) {
+        snapshotFlow { readProgress() }.collect { reportProgress(it) }
+    }
     val density = LocalDensity.current
     val distancePx = with(density) { FeedUpExitPullDistance.toPx() }
     val flingPx = with(density) { FeedUpExitFlingVelocity.toPx() }
@@ -253,7 +261,7 @@ private fun rememberFeedUpControl(
     LaunchedEffect(upPageVisible) {
         if (upPageVisible) underlayList.scrollToItem(underlayIndex, underlayOffset)
     }
-    return FeedUpControl(progress, pull, underlayItems, underlayList, enterUp, exitUp)
+    return FeedUpControl(readProgress, pull, underlayItems, underlayList, enterUp, exitUp)
 }
 
 /**
@@ -274,19 +282,22 @@ internal fun FeedUpLayers(
     loggedIn: Boolean,
 ) {
     // alpha 一律是 1 - p：进场从 1 淡到 0，退场从 0 回到 1。
-    if (!up.upPageVisible || up.underlayProgress < 0.999f) {
+    val showUnderlay by remember(up.underlayProgress) {
+        derivedStateOf { up.underlayProgress() < 0.999f }
+    }
+    val showExit by remember(up.progress) { derivedStateOf { up.progress() > 0.001f } }
+    if (!up.upPageVisible || showUnderlay) {
+        val underlayMedia = remember(media, up.upPageVisible) {
+            if (up.upPageVisible) media.copy(autoPlay = false) else media
+        }
         Box(
             Modifier.fillMaxSize()
                 // 进场动画期间底下的列表只是残影，不要接点击（它会露出点卡片/点头像）。
                 .blockTouches(up.upPageVisible)
-                .teakSearchUnderlay(
-                    progress = up.underlayProgress,
-                    alpha = 1f - up.underlayProgress,
-                    blurProgress = up.underlayProgress,
-                ),
+                .teakSearchUnderlay(up.underlayProgress, alpha = { 1f - up.underlayProgress() }),
         ) {
             FeedContent(
-                state, statusTop, pullUi.pull, pullUi.connection, actions, media,
+                state, statusTop, pullUi.pull, pullUi.connection, actions, underlayMedia,
                 up.cardRing,
                 up.enterUp, up.exitUp,
                 items = if (up.upPageVisible) up.underlayItems else state.items,
@@ -295,11 +306,12 @@ internal fun FeedUpLayers(
         }
     }
     // 退场时（upFocus 已为假、进度还没归零）继续留着这一页把它淡出去。
-    if (up.upPageVisible || (!up.upFocus && up.progress > 0.001f)) {
+    if (up.upPageVisible || (!up.upFocus && showExit)) {
         Box(
             Modifier.fillMaxSize().graphicsLayer {
-                alpha = up.progress
-                translationY = (1f - up.progress) * up.risePx
+                val progress = up.progress()
+                alpha = progress
+                translationY = (1f - progress) * up.risePx
             },
         ) {
             FeedUpPagerLayout(

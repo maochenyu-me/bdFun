@@ -48,7 +48,8 @@ internal fun parseFeedItem(item: JSONObject, allowOrig: Boolean = true): FeedIte
         ),
         time = author.s("pub_time"),
         text = text,
-        images = images,
+        images = images.keys.toList(),
+        imageAspectRatios = if (images.size > 1) images else emptyMap(),
         video = video,
         counts = FeedCounts(
             like = stat?.optJSONObject("like")?.optInt("count", 0) ?: 0,

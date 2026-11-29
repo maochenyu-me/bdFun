@@ -43,7 +43,7 @@ import kotlin.math.ceil
 import kotlin.math.max
 
 val LocalProgressiveTopBarMaterialHosted = staticCompositionLocalOf { false }
-val LocalTopBarScrollProgress = staticCompositionLocalOf<Float?> { null }
+val LocalTopBarScrollProgress = androidx.compose.runtime.compositionLocalOf<Float?> { null }
 
 /**
  * 顶栏按钮的材质进度。

@@ -11,8 +11,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlin.math.PI
-import kotlin.math.sin
 import com.aritxonly.bdfun.core.model.video.VideoItem
 import com.aritxonly.bdfun.feature.settings.presentation.SettingsBindings
 import androidx.compose.runtime.collectAsState
@@ -25,11 +23,10 @@ internal fun BackgroundPlayDisc(settings: SettingsBindings, dependencies: DiscDe
     DiscLifecycleEffects(runtime)
     val motion = rememberDiscMotion(runtime)
     DiscExitEffect(runtime)
-    DiscCoverEffects(runtime)
-    DiscPlaybackEffects(runtime)
-    val visual = rememberDiscVisual(runtime, motion).let {
-        if (breathEnabled) it else it.copy(breathEnabled = false)
-    }
+    val showBreath = breathEnabled && settings.discBreathEnabled
+    DiscCoverEffects(runtime, sampleTint = showBreath && settings.discBreathCoverColor)
+    DiscPlaybackEffects(runtime, breathe = showBreath && runtime.session.playing)
+    val visual = rememberDiscVisual(runtime, motion, showBreath && runtime.session.playing)
     DiscSurface(runtime, visual, modifier, outerSize, shadowEnabled)
 }
 
@@ -76,13 +73,12 @@ private fun rememberDiscMotion(runtime: DiscRuntime): DiscMotion {
 }
 
 @Composable
-private fun rememberDiscVisual(runtime: DiscRuntime, motion: DiscMotion): DiscVisual {
+private fun rememberDiscVisual(runtime: DiscRuntime, motion: DiscMotion, breathe: Boolean): DiscVisual {
     val ui = runtime.ui
     val blurProgress = rememberManualProgress(target = if (ui.exiting || ui.pressed || ui.longPressActive) 1f else 0f,
         durationMs = 140f)
-    val glassBlurDp = if (ui.coverBlur > 0.01f) 0f else blurProgress * 3f
-    val breath01 = (0.5f + 0.5f * sin(ui.breathPhase * 2f * PI.toFloat())).coerceIn(0f, 1f)
-    return DiscVisual(motion.dragX, motion.dragY, motion.exitProgress, glassBlurDp,
-        runtime.settings.discBreathEnabled && runtime.session.playing, breath01,
+    val changingCover by remember(ui) { androidx.compose.runtime.derivedStateOf { ui.coverBlur > 0.01f } }
+    val glassBlurDp = if (changingCover) 0f else blurProgress * 3f
+    return DiscVisual(motion.dragX, motion.dragY, motion.exitProgress, glassBlurDp, breathe,
         if (runtime.settings.discBreathCoverColor) ui.coverTintColor else Color.White)
 }

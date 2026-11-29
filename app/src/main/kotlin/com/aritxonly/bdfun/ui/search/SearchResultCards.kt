@@ -27,8 +27,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -122,26 +121,16 @@ internal fun SearchResultRow(
 ) {
     val coverWidth = 150.dp
     val coverHeight = coverWidth * 9f / 16f
-    val bounds = remember { CardBoundsHolder() }
+    val view = LocalView.current
+    val bounds = remember(view) { CardBoundsHolder(view) }
     val morph = rememberSearchRowMorph(video, morphState, onMorphOpen, onLongPressRect)
     // 指针位置每帧都会变，用普通数组记录；菜单锚点同时换算到屏幕坐标。
     val pressPosition = remember { FloatArray(2) }
-    val view = LocalView.current
-    val location = remember { IntArray(2) }
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .onGloballyPositioned { coordinates ->
-                view.getLocationOnScreen(location)
-                val windowBounds = coordinates.boundsInWindow()
-                bounds.value = Rect(
-                    windowBounds.left + location[0],
-                    windowBounds.top + location[1],
-                    windowBounds.right + location[0],
-                    windowBounds.bottom + location[1],
-                )
-            }
-            .pointerInput(video.bvid) {
+            .onPlaced(bounds::attach)
+            .then(if (morph.longPress == null) Modifier else Modifier.pointerInput(video.bvid) {
                 awaitPointerEventScope {
                     while (true) {
                         val event = awaitPointerEvent(PointerEventPass.Initial)
@@ -150,7 +139,7 @@ internal fun SearchResultRow(
                         pressPosition[1] = change.position.y
                     }
                 }
-            }
+            })
             .searchRowClicks(onClick, onLongClick, morph.longPress, bounds, pressPosition)
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.Top,
@@ -277,7 +266,7 @@ private fun SearchVideoCover(
             .background(colors.surfaceContainerHigh),
     ) {
         AsyncImage(
-            model = rememberImageRequest(video.cover),
+            model = rememberImageRequest(video.cover, readablePixels = onCoverColor != null),
             contentDescription = video.title,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize(),
@@ -325,14 +314,10 @@ private fun Modifier.searchRowClicks(
         indication = null,
         onClick = onClick,
         onLongClick = {
-            longPress?.invoke(
-                Rect(
-                    bounds.value.left + press[0],
-                    bounds.value.top + press[1],
-                    bounds.value.left + press[0],
-                    bounds.value.top + press[1],
-                ),
-            ) ?: onLongClick?.invoke()
+            if (longPress != null) {
+                val point = bounds.value.topLeft + Offset(press[0], press[1])
+                longPress(Rect(point, point))
+            } else onLongClick?.invoke()
         },
     )
 }

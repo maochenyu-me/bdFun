@@ -2,9 +2,6 @@ package com.aritxonly.bdfun.ui
 
 import com.aritxonly.bdfun.core.domain.PLAYBACK_REFRESH_IDLE_GATE_MS
 import com.aritxonly.bdfun.core.domain.targetPlaybackRefreshRate
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
 import android.os.Build
 import android.os.SystemClock
 import android.view.Window
@@ -131,17 +128,11 @@ private class WindowRefreshStateHolder(private val scope: CoroutineScope) {
     }
 }
 
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
-}
-
 /** 挂在页面根节点：收集触摸 + 状态变化时调整刷新率。 */
 @Composable
 fun Modifier.smartRefresh(enabled: Boolean): Modifier {
     val context = LocalContext.current
-    val activity = remember(context) { context.findActivity() }
+    val activity = remember(context) { context.findHostActivity() }
     val scope = rememberCoroutineScope()
     val controller = remember(activity, scope) { WindowRefreshStateHolder(scope) }
     val playing = BackgroundPlayback.playing

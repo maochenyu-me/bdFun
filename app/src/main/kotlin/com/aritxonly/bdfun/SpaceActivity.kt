@@ -17,6 +17,12 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.aritxonly.bdfun.feature.space.presentation.SpacePageViewModel
 import com.aritxonly.bdfun.ui.TeakActivityScaffold
 
+@androidx.compose.runtime.Composable
+private fun spaceUnderlayChromeVisible(progress: () -> Float): Boolean {
+    val visible by remember(progress) { androidx.compose.runtime.derivedStateOf { progress() < 0.999f } }
+    return visible
+}
+
 class SpaceActivity : BdFunActivity() {
     private var lightStatusIcons = false
 
@@ -88,11 +94,11 @@ class SpaceActivity : BdFunActivity() {
                 ),
                 slots = ActivityPageSlots(
                     overlay = {
-                        if (searchProgress < 0.999f) {
+                        if (spaceUnderlayChromeVisible { searchProgress }) {
                             androidx.compose.foundation.layout.Box(
                                 androidx.compose.ui.Modifier
                                     .fillMaxSize()
-                                    .teakSearchUnderlay(searchProgress, searchAlpha),
+                                    .teakSearchUnderlay({ searchProgress }, { searchAlpha }),
                             ) { SpaceTopChrome(chrome, onBack = { finish() }) }
                         }
                         SpaceSearchOverlay(runtime, chrome)
@@ -104,7 +110,7 @@ class SpaceActivity : BdFunActivity() {
                 androidx.compose.foundation.layout.Box(
                     androidx.compose.ui.Modifier
                         .fillMaxSize()
-                        .teakSearchUnderlay(searchProgress, searchAlpha),
+                        .teakSearchUnderlay({ searchProgress }, { searchAlpha }),
                 ) {
                     SpaceScreen(runtime = runtime,
                         onTitleChange = {}, chrome = chrome,

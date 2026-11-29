@@ -35,11 +35,11 @@ internal class CdnSettingsStateHolder(private val source: CdnSettingsSource) {
     }
 
     /** 用户打开选择框时才测速；一小时内已有结果直接复用。 */
-    suspend fun probe() {
+    suspend fun probe(force: Boolean = false) {
         if (closed || probing) return
         probing = true
         try {
-            if (!source.isFresh()) source.refresh(force = false)
+            if (force || !source.isFresh()) source.refresh(force = force)
             sample()
             while (source.isProbing()) { sample(); delay(400); checkActive() }
             sample()

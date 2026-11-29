@@ -13,6 +13,7 @@ import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.takeOrElse
 import com.aritxonly.bdfun.core.application.*
@@ -25,8 +26,21 @@ internal fun AnnotatedString.Builder.appendRichPrefix(runtime: RichTextRenderCon
     val fontSize = runtime.style.fontSize
     val prefixSize = runtime.style.prefixFontSize.takeOrElse { fontSize }
     if (!prefix.isNullOrBlank()) {
-        withStyle(SpanStyle(color = prefixColor, fontWeight = prefixWeight, fontSize = prefixSize)) {
-            append(prefix)
+        val prefixStyle = SpanStyle(color = prefixColor, fontWeight = prefixWeight, fontSize = prefixSize)
+        val onPrefixClick = runtime.decorations.onPrefixClick
+        if (onPrefixClick != null) {
+            // 折叠回复预览里作者名也应该是入口：点名字进主页，点正文其余部分仍是打开楼中楼。
+            withLink(
+                androidx.compose.ui.text.LinkAnnotation.Clickable(
+                    tag = "prefix-user",
+                    styles = androidx.compose.ui.text.TextLinkStyles(),
+                    linkInteractionListener = { onPrefixClick() },
+                ),
+            ) {
+                withStyle(prefixStyle) { append(prefix) }
+            }
+        } else {
+            withStyle(prefixStyle) { append(prefix) }
         }
         if (prefixBadge != null) {
             append(" ")

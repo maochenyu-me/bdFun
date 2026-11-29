@@ -51,7 +51,7 @@ fun homeTopBarHeight(interfaceStyle: Int): Dp =
 @Composable
 internal fun HomeTopBar(content: HomeTopBarContent, search: HomeTopBarSearch, actions: HomeTopBarActions,
     tabs: HomeTopBarTabs? = null,
-    tabsCollapseProgress: Float = 0f,
+    tabsCollapseProgress: () -> Float = { 0f },
     resultActions: (@Composable () -> Unit)? = null,
     singleRowSearchTabs: Boolean = false,
     modifier: Modifier = Modifier) {
@@ -77,7 +77,6 @@ internal fun HomeTopBar(content: HomeTopBarContent, search: HomeTopBarSearch, ac
     val visibleTabs = tabs.takeUnless { search.active }
     val tabsBelowSearch = visibleTabs?.belowSearch == true && !singleRowSearchTabs
     // 分段条高度固定，收起只做淡出+轻微上移：高度收缩 + clipToBounds 会在顶栏底部留下一条硬切线。
-    val tabsAway = tabsCollapseProgress.coerceIn(0f, 1f)
     val totalHeight = HomeTopBarHeight + if (tabsBelowSearch) HomeTopBarTabsHeight else 0.dp
     Box(modifier = modifier.fillMaxWidth().height(totalHeight + statusBarTop)) {
         HomeTopBarBackground(classic)
@@ -99,6 +98,7 @@ internal fun HomeTopBar(content: HomeTopBarContent, search: HomeTopBarSearch, ac
                         .fillMaxWidth()
                         .height(HomeTopBarTabsHeight)
                         .graphicsLayer {
+                            val tabsAway = tabsCollapseProgress().coerceIn(0f, 1f)
                             translationY = -12.dp.toPx() * tabsAway
                             alpha = 1f - tabsAway
                         },

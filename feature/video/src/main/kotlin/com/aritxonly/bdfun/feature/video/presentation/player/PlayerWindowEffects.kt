@@ -1,6 +1,7 @@
 package com.aritxonly.bdfun.ui
 
 import android.app.Activity
+import android.content.pm.ActivityInfo
 import android.view.WindowManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -8,7 +9,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import com.aritxonly.bdfun.core.model.video.Quality
+import com.aritxonly.bdfun.core.application.PlaybackVideoOutputMode
 
 @Composable
 fun BindPlayerSystemBars(
@@ -71,45 +72,31 @@ fun BindPlayerSystemBars(
 }
 
 @Composable
-fun BindPlayerHdrWindow(quality: Quality?, fullscreen: Boolean) {
-    val activity = LocalContext.current as? Activity
-    // HDR / 杜比视界：把屏幕亮度拉到最高，请求 HDR 颜色模式与 10bit 输出。
-    // 部分机型不会因为 Surface 是 HDR 就自动提亮，这里显式做一次。
-    val isHdrQuality = quality?.let { q ->
-        q.id == 125 || q.id == 126 ||
-            q.codec.contains("hdr", ignoreCase = true) ||
-            q.codec.contains("dovi", ignoreCase = true) ||
-            q.codec.contains("dvh", ignoreCase = true) ||
-            q.codec.contains("dolby", ignoreCase = true)
-    } == true
-    DisposableEffect(isHdrQuality, fullscreen, activity) {
-        val window = activity?.window
-        val hdrActive = isHdrQuality
-        val previousBrightness = window?.attributes?.screenBrightness ?: -1f
-        val previousColorMode = window?.attributes?.colorMode ?: 0
-        if (hdrActive && window != null) {
-            runCatching {
-                window.attributes = window.attributes.apply {
-                    screenBrightness =
-                        android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL
-                    colorMode = android.content.pm.ActivityInfo.COLOR_MODE_HDR
-                }
-                window.setFormat(android.graphics.PixelFormat.RGBA_1010102)
-            }
-        }
+internal fun BindPlayerWindowBrightness() {
+    val window = (LocalContext.current as? Activity)?.window ?: return
+    DisposableEffect(window) {
+        val originalBrightness = window.attributes.screenBrightness
         onDispose {
-            if (hdrActive && window != null) {
-                // 用户如果自己调过亮度，就别强行拽回旧值。
-                if (window.attributes.screenBrightness ==
-                    android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL
-                ) {
-                    window.attributes = window.attributes.apply {
-                        screenBrightness = previousBrightness
-                        colorMode = previousColorMode
-                    }
-                }
+            if (window.attributes.screenBrightness != originalBrightness) {
+                window.attributes = window.attributes.apply { screenBrightness = originalBrightness }
             }
         }
     }
+}
 
+@Composable
+internal fun BindPlayerHdrWindow(outputMode: PlaybackVideoOutputMode) {
+    val window = (LocalContext.current as? Activity)?.window ?: return
+    if (outputMode == PlaybackVideoOutputMode.Standard) return
+    DisposableEffect(window) {
+        val previousColorMode = window.colorMode
+        val previousFormat = window.attributes.format
+        // HDR 输出沿用系统或视频手势设定的亮度，只切换色彩和像素格式。
+        window.colorMode = ActivityInfo.COLOR_MODE_HDR
+        window.setFormat(android.graphics.PixelFormat.RGBA_1010102)
+        onDispose {
+            window.colorMode = previousColorMode
+            window.setFormat(previousFormat)
+        }
+    }
 }

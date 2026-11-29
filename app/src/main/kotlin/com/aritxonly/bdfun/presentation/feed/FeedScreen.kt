@@ -84,6 +84,7 @@ fun FeedScreen(
                 onOpenFeed = onOpenFeed,
                 refreshTick = refreshTick,
                 onUpProgress = onUpProgress,
+                active = pager.settledPage == page && !pager.isScrollInProgress,
             )
         }
     }
@@ -155,6 +156,7 @@ private fun FeedTabPage(
     state: FeedState, loggedIn: Boolean, onNeedLogin: () -> Unit,
     onOpenVideo: (VideoItem) -> Unit, onOpenFeed: (FeedItem) -> Unit, refreshTick: Int,
     onUpProgress: (Float) -> Unit,
+    active: Boolean,
 ) {
     val scope = rememberFeedTaskScope(state)
     val context = LocalContext.current
@@ -171,7 +173,7 @@ private fun FeedTabPage(
     )
     // 环放在页面级持有：头像卡片是懒列表第一项，滚出屏幕会被回收；状态挂在卡片里会丢。
     val ring = remember { FeedAvatarRingState() }
-    val media = rememberFeedMedia(state)
+    val media = rememberFeedMedia(state, active && loggedIn)
     val up = rememberFeedUpTransition(state, tabKey, loggedIn, scope, onUpProgress)
     Box(Modifier.fillMaxSize()) {
         FeedCardMenuAnchorHost(menuUi)

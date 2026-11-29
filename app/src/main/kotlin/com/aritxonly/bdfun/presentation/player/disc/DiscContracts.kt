@@ -18,5 +18,5 @@ internal class DiscRuntime(
 internal data class DiscMotion(val dragX: Float, val dragY: Float, val exitProgress: Float)
 internal data class DiscVisual(
     val dragX: Float, val dragY: Float, val exitProgress: Float, val glassBlurDp: Float,
-    val breathEnabled: Boolean, val breath01: Float, val breathTint: Color,
+    val breathEnabled: Boolean, val breathTint: Color,
 )

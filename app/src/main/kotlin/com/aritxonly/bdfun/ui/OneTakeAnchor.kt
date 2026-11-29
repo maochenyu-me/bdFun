@@ -9,7 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalView
 import com.aritxonly.bdfun.TeakOneTake
 import com.aritxonly.bdfun.data.VideoItem
@@ -29,8 +29,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * ```
  * 它自己记着卡片在屏幕上的矩形，点的时候交给系统当放大起点。
  *
- * 滚动时 `onGloballyPositioned` 每帧都会回调；这里只保存坐标引用，
- * 屏幕矩形在真正打开动画时才换算（不逐帧分配 Rect，也不逐帧调 getLocationOnScreen）。
+ * 放置时保存坐标引用，打开动画时再读取实时屏幕矩形。
  */
 class OneTakeAnchor internal constructor() {
 
@@ -92,7 +91,7 @@ fun rememberOneTakeAnchor(): OneTakeAnchor {
     anchor.backgroundColor = pageBackground
     anchor.hostView = view
     anchor.modifier = remember(anchor, view) {
-        Modifier.onGloballyPositioned { coords -> anchor.coordinates = coords }
+        Modifier.onPlaced { coords -> anchor.coordinates = coords }
     }
     return anchor
 }

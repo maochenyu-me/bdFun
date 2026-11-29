@@ -66,6 +66,10 @@ internal fun CommentSortRow(
     onSort: () -> Unit,
     /** 视频详情竖屏主评论区：上下留白各收一点，避免「共 N 条评论」孤零零悬在中间。 */
     compactSpacing: Boolean = false,
+    /** 主评论区显示「折叠/展开回复」；楼中楼复用本行时不显示。 */
+    repliesCollapsed: Boolean = false,
+    showRepliesToggle: Boolean = false,
+    onToggleReplies: () -> Unit = {},
 ) {
     val colors = MiuixTheme.colorScheme
     Row(
@@ -84,6 +88,21 @@ internal fun CommentSortRow(
             color = colors.onBackgroundVariant,
             fontSize = 11.sp,
         )
+        if (showRepliesToggle) {
+            Text(
+                text = if (repliesCollapsed) "展开回复" else "折叠回复",
+                color = colors.onBackgroundVariant,
+                fontSize = 11.sp,
+                modifier = Modifier
+                    .clip(Capsule())
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) { onToggleReplies() }
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
+            )
+            Spacer(Modifier.width(2.dp))
+        }
         Spacer(Modifier.weight(1f))
         Text(
             text = if (sortHot) "按热度" else "按时间",
@@ -125,6 +144,8 @@ internal fun CommentCardRow(item: CommentItem, disliked: Boolean, actions: Comme
                                     actions.onMenu(reply, state, androidx.compose.ui.geometry.Offset(bounds.left, bounds.top))
                                 },
                                 onPreviewLike = { reply -> actions.onLike(reply) },
+                                repliesCollapsed = actions.isRepliesCollapsed(item.rpid),
+                                onToggleReplies = { actions.onToggleReplies(item.rpid) },
                             ),
                         )
 }

@@ -16,7 +16,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -30,7 +31,7 @@ internal fun CommentPictures(urls: List<String>, onOpen: (Int, Rect, Float, List
     val density = LocalDensity.current
     val radiusPx = with(density) { CommentPictureRadius.toPx() }
     // 缩略图在窗口里的矩形要交给查看器做共享元素入场，所以这里逐张记录。
-    val bounds = remember { mutableMapOf<Int, Rect>() }
+    val coordinates = remember(urls) { arrayOfNulls<LayoutCoordinates>(urls.size) }
     // 3 张以上不再只显示前 3 张 + “+N”，而是全部铺出来并在窄屏自动换行。
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -49,9 +50,10 @@ internal fun CommentPictures(urls: List<String>, onOpen: (Int, Rect, Float, List
                     .size(96.dp)
                     .clip(RoundedCornerShape(CommentPictureRadius))
                     .background(colors.surfaceContainerHigh)
-                    .onGloballyPositioned { bounds[index] = it.boundsInRoot() }
+                    .onPlaced { coordinates[index] = it }
                     .clickable(interactionSource = null, indication = null) {
-                        onOpen(index, bounds[index] ?: Rect.Zero, radiusPx, urls.indices.map { bounds[it] })
+                        val origins = coordinates.map { it?.takeIf { node -> node.isAttached }?.boundsInRoot() }
+                        onOpen(index, origins[index] ?: Rect.Zero, radiusPx, origins)
                     },
             )
         }

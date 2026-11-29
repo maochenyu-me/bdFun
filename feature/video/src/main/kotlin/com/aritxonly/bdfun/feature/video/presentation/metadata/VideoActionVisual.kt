@@ -16,7 +16,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -86,8 +87,10 @@ internal fun VideoActionVisual(
                         val s = 1f - 0.09f * state.press
                         scaleX = s
                         scaleY = s
-                    }
-                    .blur((2.8f * state.press).dp),
+                        clip = true
+                        val radius = 2.8.dp.toPx() * state.press
+                        renderEffect = if (radius > 0f) BlurEffect(radius, radius, TileMode.Clamp) else null
+                    },
                 contentAlignment = Alignment.Center,
             ) {
                 ResourceGlyph(

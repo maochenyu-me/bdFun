@@ -35,6 +35,7 @@ internal fun installAppImageLoader(context: Context) {
         .okHttpClient(okHttp)
         // 动态图的解码器默认不注册，GIF 会一直按静态图/失败处理；minSdk 33 可直接用 ImageDecoder。
         .components {
+            add(com.aritxonly.bdfun.ui.FeedGridThumbnailMapper)
             add(ImageDecoderDecoder.Factory())
             add(GifDecoder.Factory())
         }

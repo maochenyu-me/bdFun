@@ -18,6 +18,8 @@ fun TeakActionSheet(
     onDismiss: () -> Unit,
     title: String? = null,
     allowDismiss: Boolean = true,
+    /** 可选高度上限：视频页用播放器下边界压住面板，避免盖住半屏画面。 */
+    maxBodyHeight: androidx.compose.ui.unit.Dp? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     MiuixBottomSheet(
@@ -25,6 +27,7 @@ fun TeakActionSheet(
         title = title ?: "操作",
         onDismissRequest = onDismiss,
         allowDismiss = allowDismiss,
+        maxBodyHeight = maxBodyHeight,
         startAction = {
             IconButton(onClick = onDismiss, enabled = allowDismiss) {
                 Icon(MiuixIcons.Close, contentDescription = "关闭")

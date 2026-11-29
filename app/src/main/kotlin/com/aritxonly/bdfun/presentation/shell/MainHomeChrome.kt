@@ -31,7 +31,7 @@ import com.aritxonly.bdfun.ui.showToast
 internal fun androidx.compose.foundation.layout.BoxScope.MainHomeChrome(
     settings: SettingsBindings,
     shell: MainShellState,
-    pageFloat: Float,
+    pageFloat: () -> Float,
 ) {
     val ui = shell.ui
     val homeFeed = shell.feeds.home
@@ -59,7 +59,7 @@ internal fun androidx.compose.foundation.layout.BoxScope.MainHomeChrome(
     }
 
     // 哔哩哔哩布局：分段条随手指方向收起/露出；HyperOS 4 的底栏搜索页不适用。
-    val tabsAway by androidx.compose.animation.core.animateFloatAsState(
+    val tabsAway = androidx.compose.animation.core.animateFloatAsState(
         targetValue = if (settings.interfaceStyle == 0 && !ui.showSearch) activeChrome.scrollAway else 0f,
         animationSpec = androidx.compose.animation.core.tween(220),
         label = "homeTabsAway",
@@ -72,7 +72,7 @@ internal fun androidx.compose.foundation.layout.BoxScope.MainHomeChrome(
     ) {
         MainHomeBarContent(
             settings, shell,
-            tabsCollapseProgress = tabsAway,
+            tabsCollapseProgress = { tabsAway.value },
         )
     }
 
@@ -82,7 +82,10 @@ internal fun androidx.compose.foundation.layout.BoxScope.MainHomeChrome(
         menuContext.showToast(it)
     }
 
-    if (pageFloat < 0.99f) {
+    val showHomeIndicator by remember(pageFloat) {
+        androidx.compose.runtime.derivedStateOf { pageFloat() < 0.99f }
+    }
+    if (showHomeIndicator) {
         // 下拉刷新指示器：独立覆盖层，挂在 App 层，探出顶栏也不会被裁掉。
         // 透明度直接由下拉位移决定：位移 58dp 开始淡入、84dp 全显；
         // 卡片在位移 <46dp 时才会撞到小电视，因此永远追不上。

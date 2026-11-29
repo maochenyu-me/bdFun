@@ -16,7 +16,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -24,6 +24,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 internal fun FeedImageGrid(
     images: List<String>,
+    imageAspectRatios: Map<String, Double?>,
     /** origins 与 images 同序：查看器靠它把每一页分别收拢回自己的缩略图。 */
     onOpen: (String, Rect, Float, List<Rect?>) -> Unit,
 ) {
@@ -32,7 +33,7 @@ internal fun FeedImageGrid(
     val density = androidx.compose.ui.platform.LocalDensity.current
     val singleRadiusPx = with(density) { 12.dp.toPx() }
     val gridRadiusPx = with(density) { 10.dp.toPx() }
-    // 只存坐标对象，不在滚动时每帧算 Rect：菜单/查看器只在点击那一刻需要边界。
+    // 点击时从坐标对象取实时边界，无需监听所有祖先的位置变化。
     val coords = remember { mutableMapOf<String, androidx.compose.ui.layout.LayoutCoordinates>() }
     if (images.size == 1) {
         val url = images.first()
@@ -47,26 +48,29 @@ internal fun FeedImageGrid(
                 .aspectRatio(16f / 9f)
                 .clip(ContinuousCornerShape(12.dp))
                 .background(colors.surfaceContainerHigh)
-                .onGloballyPositioned { coords[url] = it }
+                .onPlaced { coords[url] = it }
                 .clickable(interactionSource = null, indication = null) {
                     onOpen(
                         url,
-                        coords[url]?.boundsInRoot() ?: Rect.Zero,
+                        coords[url]?.takeIf { it.isAttached }?.boundsInRoot() ?: Rect.Zero,
                         singleRadiusPx,
-                        images.map { coords[it]?.boundsInRoot() },
+                        images.map { coords[it]?.takeIf { coordinates -> coordinates.isAttached }?.boundsInRoot() },
                     )
                 },
         )
         return
     }
-    images.take(9).chunked(3).forEach { row ->
+    val rows = remember(images) { images.take(9).chunked(3) }
+    rows.forEach { row ->
         Row(
             modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             row.forEach { url ->
+                val ratio = imageAspectRatios[url]
+                val thumbnail = remember(url, ratio) { FeedGridThumbnail(url, ratio) }
                 AsyncImage(
-                    model = rememberImageRequest(biliImageGridUrl(url)),
+                    model = rememberImageRequest(thumbnail),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     onSuccess = { PhotoThumbCache.put(url, it.result.drawable.toPhotoBitmapOrNull()) },
@@ -75,13 +79,13 @@ internal fun FeedImageGrid(
                         .aspectRatio(1f)
                         .clip(ContinuousCornerShape(10.dp))
                         .background(colors.surfaceContainerHigh)
-                        .onGloballyPositioned { coords[url] = it }
+                        .onPlaced { coords[url] = it }
                         .clickable(interactionSource = null, indication = null) {
                             onOpen(
                                 url,
-                                coords[url]?.boundsInRoot() ?: Rect.Zero,
+                                coords[url]?.takeIf { it.isAttached }?.boundsInRoot() ?: Rect.Zero,
                                 gridRadiusPx,
-                                images.map { coords[it]?.boundsInRoot() },
+                                images.map { coords[it]?.takeIf { coordinates -> coordinates.isAttached }?.boundsInRoot() },
                             )
                         },
                 )

@@ -5,24 +5,17 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 
-/**
- * 卡片在窗口里的矩形。
- *
- * 刻意不用 Compose State：卡片滚动时 `onGloballyPositioned` 每帧都会回调，
- * 写 `mutableStateOf` 会让每张可见卡片逐帧重组。
- *
- * 现在连换算也推迟到真正需要时：布局回调只保存坐标引用（不分配 Rect、不做矩阵计算），
- * 长按/省略号打开菜单时才调用 [value]。少数需要屏幕坐标的卡片仍可直接写 [value]。
- */
-internal class CardBoundsHolder {
+/** 菜单打开时才读取卡片矩形。跨窗口菜单按原坐标约定加上宿主 View 的屏幕偏移。 */
+internal class CardBoundsHolder(private val screenView: android.view.View? = null) {
     private var coordinates: LayoutCoordinates? = null
-    private var explicit: Rect = Rect.Zero
 
-    var value: Rect
-        get() = coordinates?.takeIf { it.isAttached }?.boundsInWindow() ?: explicit
-        set(rect) {
-            coordinates = null
-            explicit = rect
+    val value: Rect
+        get() {
+            val bounds = coordinates?.takeIf { it.isAttached }?.boundsInWindow() ?: return Rect.Zero
+            val view = screenView ?: return bounds
+            val location = IntArray(2)
+            view.getLocationOnScreen(location)
+            return bounds.translate(location[0].toFloat(), location[1].toFloat())
         }
 
     /** 只记录本次布局坐标；滚动期间不做任何分配。 */
