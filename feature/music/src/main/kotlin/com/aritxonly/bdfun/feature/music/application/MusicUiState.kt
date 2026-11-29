@@ -35,6 +35,13 @@ data class MusicLyricsState(
     val offsetMs: Long = 0L,
     val loading: Boolean = false,
     val showTranslation: Boolean = true,
+    /**
+     * 空态的原因说明。
+     *
+     * 「没有字幕」「字幕接口失败」「字幕内容为空」在界面上原来都表现为
+     * 「暂无歌词」，用户无法判断是该手动搜索还是网络问题，所以单独记一句。
+     */
+    val emptyHint: String = "",
 )
 
 /** 可选的 DASH 音轨档位；`audioId` 为 null 表示自动。 */

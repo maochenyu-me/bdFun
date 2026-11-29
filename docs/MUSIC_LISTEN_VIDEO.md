@@ -171,6 +171,9 @@ app/.../presentation/music/
 | 更多面板缺定时关闭 / 查看列表 | 未实现 | 新增「定时关闭」分组（剩余时间 + 关闭/15/30/45/60/90 分，到点**暂停**不释放）与「列表」分组的「查看播放列表」；定时开启时顶栏右侧常驻倒计时 |
 | 打开播放列表卡顿掉帧 | ① 打开时 `animateScrollToItem` 从 0 一路滚到当前曲（227 首时连续组合几十屏）；② 面板收整个 `MusicUiState`，播放位置每 250ms 变一次就重组一次；③ 遮罩是整屏 45% 黑，整屏每帧重绘 | ① 用 `rememberLazyListState(initialFirstVisibleItemIndex = index)` 直接落位；② 面板改收 `MusicQueue`，只在队列变化时重组，并给 `itemsIndexed` 加 key/contentType；③ 遮罩只铺面板以上的区域 |
 | 缺「打开听视频是否自动播放」 | 未实现 | 新增 `ListenPlayerSettings.listenAutoPlay`（存储键 `listen_auto_play`，默认 true）、设置索引入口「听视频打开时自动播放」、以及「更多 → 启动」里的同一条开关；关闭时 `prepare` 但不 `play`，按播放立刻出声 |
+| 通知中心出现两张音乐卡（视频卡 + 音乐卡） | 视频页（id 4201）与音乐页（id 4202）是两个独立会话；进音乐页只是暂停视频，且视频页退后台后每秒仍回调 `onPlayerState`，撤一次通知会被立刻挂回 | `PlaybackNotificationArbiter` 加 `suppressedByMusic`：音乐进前台时 `beginMusicTakeover()` 撤视频卡并拦发布，`MusicPlaybackCenter.release()` / `VideoActivity.onResume()` 调 `endMusicTakeover()` 解开 |
+| 有声音但显示「未在播放」 | 视频页「听视频」入口只带 bvid/cid，锚点曲目标题为空串；单集视频没有合集可还原列表 | 新增 `MusicQueue.enrich(detail, cid)`，详情回来后回填标题/作者/封面/时长；已有值不覆盖 |
+| 「暂无歌词」看不出是没字幕还是请求失败 | `load` 把三种情况都收敛成空列表 | `MusicLyricsState.emptyHint` 记录原因，歌词空态与封面页预览都显示这句话 |
 
 ## 9. 已知缺口
 

@@ -1,6 +1,7 @@
 // [本地新增] 本文件为 bdFun 二次开发新增，非上游代码；合并 upstream 时优先保留。
 package com.aritxonly.bdfun.feature.music.application
 
+import com.aritxonly.bdfun.core.model.video.VideoDetail
 import com.aritxonly.bdfun.core.model.video.VideoItem
 
 /**
@@ -60,6 +61,27 @@ data class MusicQueue(
     fun selectAt(target: Int): MusicQueue? {
         if (target !in tracks.indices) return null
         return copy(index = target)
+    }
+
+    /**
+     * 用详情回填当前曲目的元信息。
+     *
+     * 为什么会缺：从视频页「听视频」进来时只带了 bvid/cid，标题只能是空串；
+     * 单集视频又没有合集可以还原列表，界面就会一直显示「未在播放」。
+     * 详情回来后把标题/作者/封面/时长补上，与播放地址同一次请求，不额外加网络。
+     */
+    fun enrich(detail: VideoDetail, cid: Long): MusicQueue {
+        val current = current ?: return this
+        val patched = current.copy(
+            aid = if (current.aid > 0L) current.aid else detail.aid,
+            cid = if (cid > 0L) cid else current.cid,
+            title = current.title.ifBlank { detail.title },
+            author = current.author.ifBlank { detail.ownerName },
+            cover = current.cover.ifBlank { detail.cover },
+            durationSec = if (current.durationSec > 0) current.durationSec else detail.duration,
+        )
+        if (patched == current) return this
+        return copy(tracks = tracks.toMutableList().also { it[index] = patched })
     }
 
     companion object {

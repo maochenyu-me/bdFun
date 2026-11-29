@@ -36,6 +36,7 @@ internal fun MusicLyricsPage(
     showTranslation: Boolean,
     sourceLabel: String,
     loading: Boolean,
+    emptyHint: String,
     onSeekTo: (Long) -> Unit,
     onSearchOnline: () -> Unit,
     onImportLocal: () -> Unit,
@@ -55,6 +56,7 @@ internal fun MusicLyricsPage(
         MusicLyricsEmpty(
             loading = loading,
             sourceLabel = sourceLabel,
+            emptyHint = emptyHint,
             onSearchOnline = onSearchOnline,
             onImportLocal = onImportLocal,
             modifier = modifier,
@@ -86,6 +88,7 @@ internal fun MusicLyricsPage(
 private fun MusicLyricsEmpty(
     loading: Boolean,
     sourceLabel: String,
+    emptyHint: String,
     onSearchOnline: () -> Unit,
     onImportLocal: () -> Unit,
     modifier: Modifier = Modifier,
@@ -100,6 +103,18 @@ private fun MusicLyricsEmpty(
             color = MusicColors.secondary,
             style = MiuixTheme.textStyles.body1,
         )
+        // 没搜到、没有字幕轨、字幕请求失败在原来都只显示「暂无歌词」，
+        // 用户分不出该重试还是该手动搜，所以补一行原因。
+        if (!loading && emptyHint.isNotBlank()) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = emptyHint,
+                color = MusicColors.tertiary,
+                style = MiuixTheme.textStyles.footnote1,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 32.dp),
+            )
+        }
         Spacer(Modifier.height(20.dp))
         MusicCapsule(label = "在线搜索", selected = true, onClick = onSearchOnline)
         Spacer(Modifier.height(10.dp))

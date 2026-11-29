@@ -1060,6 +1060,15 @@ D
 - **打开时自动播放**：`ListenPlayerSettings.listenAutoPlay`（`listen_auto_play`，默认 **true** 保持旧行为）。设置索引入口「听视频打开时自动播放」+ 「更多 → 启动」同一条开关（读写同一份存储）。关闭时 `controller.prepare()` 但不 `play()`：音轨已就绪，用户按播放立即出声。
 - 新增 `SettingsRoundTripTest` 的 `listenAutoPlay` 用例。
 
+#### 2026-11-30 通知重复 / 未在播放 / 歌词空态原因
+
+装机反馈三处问题，根因各不相同：
+
+- **通知中心出现两张音乐卡**：视频页（id 4201 / `TeakBili`）与音乐页（id 4202 / `TeakMusic`）是两个独立会话。进音乐页只调 `pauseAll`，视频卡片仍留在通知中心；而且视频页退到后台后 `PlayerProgressEffects` **每秒**仍在回调 `onPlayerState`，所以「撤一次通知」下一秒就被重新挂回来。
+  修法：`PlaybackNotificationArbiter` 增加 `suppressedByMusic` 标记，`MediaPlaybackSession.ownsSession` 在标记为真时不发布；音乐第一次真正发通知（进前台）时调 `beginMusicTakeover()`，撤掉视频卡片并置标记。`MusicPlaybackCenter.release()` 与 `VideoActivity.onResume()` 调 `endMusicTakeover()` 解开。**只在「音乐已进前台」时才让位**：自动播放关闭时音乐不发通知，此时立刻撤会让两张卡一起消失。
+- **有声音但显示「未在播放」**：从视频页「更多/听视频」进来只带 bvid+cid，`MusicQueueLoader` 给锚点曲目的 title 是空串，单集视频又没有合集可还原列表，于是永远停在 `MusicTrackInfo` 的默认值。新增 `MusicQueue.enrich(detail, cid)`，在 `loadAndPlay` 拿到详情后回填标题/作者/封面/时长（已有值不覆盖，列表入口的元信息更可靠）。补 `MusicQueueEnrichTest` 5 项。
+- **「暂无歌词」分不清原因**：`load` 原来把「没有字幕轨」「字幕接口失败」「字幕内容为空」都收敛成同一个空列表。现在 `MusicLyricsState.emptyHint` 记录原因，歌词空态在标题下多一行说明，封面页的歌词预览也会显示这句。`load` 随之拆成 `loadLocal` / `loadSubtitle` / `publishHint` 三段（原来 91 行超门槛）。
+
 #### 2026-11-29 尺寸门槛清零与装配层归位
 
 - **HEAD 自带的 `Media3PlaybackController.kt` 410 行**：把 DASH 那一块（状态、换档、约束初始分辨率、首帧看门狗、错误回退判定）原样搬到同包新文件 `Media3DashPlayback.kt`，控制器改为持有一个 `Media3DashPlayback` 并委托。判断顺序、4s 看门狗、`fallbackDone` 一次性语义、`TrackSelectionOverride` 的匹配条件全部逐行照搬，未改行为。控制器降到 303 行。

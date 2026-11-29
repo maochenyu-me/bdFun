@@ -137,7 +137,7 @@ private fun MusicPageContent(
             content = MusicCoverContent(
                 title = state.title,
                 author = state.author,
-                lyricPreview = lyricPreview(state.lyrics.timeline, state.playback.positionMs),
+                lyricPreview = lyricPreview(state.lyrics.timeline, state.playback.positionMs, state.lyrics.emptyHint),
                 playing = state.playing,
                 positionMs = state.playback.positionMs,
                 durationMs = state.playback.durationMs,
@@ -161,6 +161,7 @@ private fun MusicPageContent(
             showTranslation = state.lyrics.showTranslation,
             sourceLabel = state.lyrics.source.label,
             loading = state.lyrics.loading,
+            emptyHint = state.lyrics.emptyHint,
             onSeekTo = actions.transport.onSeek,
             onSearchOnline = actions.preferences.onSearchOnlineLyrics,
             onImportLocal = actions.preferences.onImportLocalLyrics,
@@ -265,9 +266,10 @@ private fun MusicStatusOverlay(loading: Boolean, error: String) {
     }
 }
 
-/** 封面页的实时歌词预览：当前行优先，没有就取第一行。 */
-internal fun lyricPreview(lyrics: LyricsTimeline, positionMs: Long): String {
-    if (lyrics.isEmpty) return "暂无歌词"
+/** 封面页的实时歌词预览：当前行优先，没有就取第一行，再没有就给空态原因。 */
+internal fun lyricPreview(lyrics: LyricsTimeline, positionMs: Long, emptyHint: String = ""): String {
+    if (lyrics.isEmpty) return emptyHint.ifBlank { "暂无歌词" }
     val index = lyrics.indexAt(positionMs)
-    return lyrics.lines.getOrNull(if (index >= 0) index else 0)?.text.orEmpty().ifBlank { "暂无歌词" }
+    return lyrics.lines.getOrNull(if (index >= 0) index else 0)?.text.orEmpty()
+        .ifBlank { emptyHint.ifBlank { "暂无歌词" } }
 }

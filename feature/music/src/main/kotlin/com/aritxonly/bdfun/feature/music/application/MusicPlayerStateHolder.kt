@@ -289,6 +289,12 @@ class MusicPlayerStateHolder(
                 currentDetail = detail
                 // 分 P / 合集换集时 cid 以详情为准，列表里的 cid 可能还是 0。
                 val cid = track.cid.takeIf { it > 0 } ?: detail.cid
+                // 标题/作者/封面可能来自「只听视频」入口（那里只带 bvid/cid），
+                // 详情一到就回填，否则界面会一直停在默认的「未在播放」。
+                val enriched = state.value.queue.enrich(detail, cid)
+                if (enriched !== state.value.queue) {
+                    update { it.copy(queue = enriched, track = trackInfoOf(enriched)) }
+                }
                 val playInfo = when (val result = dependencies.playInfo(detail, cid)) {
                     is Outcome.Failure -> {
                         update { it.copy(playbackUi = it.playbackUi.copy(loading = false), error = result.error.musicMessage()) }

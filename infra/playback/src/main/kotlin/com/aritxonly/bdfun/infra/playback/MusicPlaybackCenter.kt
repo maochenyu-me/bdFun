@@ -78,6 +78,8 @@ object MusicPlaybackCenter {
     private var lastNotifyKey: String? = null
     private var foreground = false
     private var loadingArtwork = false
+    /** 音乐接管后还没把视频那张卡撤掉：等第一次真正发通知时再让位。 */
+    private var pendingVideoDismiss = false
 
     fun attach(context: Context, newHost: MusicMediaHost) {
         val appContext = context.applicationContext
@@ -87,6 +89,10 @@ object MusicPlaybackCenter {
             session = it
         }
         current.isActive = true
+        // 视频页的媒体卡还留在通知中心里（进音乐页只是暂停了它）。
+        // 但不能在这里立刻撤：自动播放关闭时音乐不会进入前台，撤掉后两张卡都没了。
+        // 所以只打标记，等真正开始播放（notify 走前台路径）再让位。
+        pendingVideoDismiss = true
         publish(appContext)
     }
 
@@ -150,6 +156,9 @@ object MusicPlaybackCenter {
     fun release(context: Context) {
         host = null
         foreground = false
+        pendingVideoDismiss = false
+        // 音乐会话结束：解除对视频发布的拦截，视频卡片可以重新出现。
+        PlaybackNotificationArbiter.endMusicTakeover()
         lastNotifyKey = null
         artwork = null
         artworkUrl = null
@@ -162,6 +171,11 @@ object MusicPlaybackCenter {
         runCatching {
             notificationManager(context.applicationContext).cancel(NOTIFICATION_ID)
         }
+    }
+
+    /** 音乐会话结束：解除对视频发布的拦截，视频卡片可以重新出现。 */
+    fun releaseMusicTakeover() {
+        PlaybackNotificationArbiter.endMusicTakeover()
     }
 
     fun createChannel(context: Context) {
@@ -260,6 +274,12 @@ object MusicPlaybackCenter {
         val currentHost = host ?: return
         if (!foreground) return
         val snapshot = currentHost.mediaSnapshot
+        // 第一次真正发通知时才让视频卡让位：此时音乐已经进入前台，
+        // 撤掉视频那张卡不会让用户看到「两张都没了」的空档。
+        if (pendingVideoDismiss) {
+            pendingVideoDismiss = false
+            PlaybackNotificationArbiter.beginMusicTakeover(context)
+        }
         // 通知内容只由这几个值决定：进度不走通知（由系统按 PlaybackState 自己走），
         // 所以每 250ms 一次的状态刷新不该重复 notify。
         val key = "${currentHost.mediaTitle}|${currentHost.mediaArtist}|" +

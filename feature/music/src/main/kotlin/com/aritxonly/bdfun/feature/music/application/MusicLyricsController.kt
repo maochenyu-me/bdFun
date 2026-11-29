@@ -138,57 +138,90 @@ internal class MusicLyricsController(
     fun load(detail: VideoDetail, cid: Long, generation: () -> Long) {
         val token = generation()
         lyricsJob = scope.launch {
-            update { it.copy(lyrics = it.lyrics.copy(loading = true)) }
-            val localRaw = state.value.current?.let { dependencies.readLocalLyrics(cid) }
-            if (!localRaw.isNullOrBlank()) {
-                val parsed = parseLrc(localRaw)
-                if (!parsed.isEmpty && token == generation()) {
+            update { it.copy(lyrics = it.lyrics.copy(loading = true, emptyHint = "")) }
+            // 先试本地 LRC：命中就不再发字幕请求。
+            if (loadLocal(cid, token, generation)) return@launch
+            loadSubtitle(detail, cid, token, generation)
+        }
+    }
+
+    /** 本地 LRC 命中时返回 true，调用方就此收尾。 */
+    private suspend fun loadLocal(cid: Long, token: Long, generation: () -> Long): Boolean {
+        val localRaw = state.value.current?.let { dependencies.readLocalLyrics(cid) }
+        if (localRaw.isNullOrBlank()) return false
+        val parsed = parseLrc(localRaw)
+        if (parsed.isEmpty) return false
+        // 注意：解析成功但 token 已过期时也要返回 true —— 这条路径已经处理完了，
+        // 不该再往下发字幕请求，只是结果不再写回界面。
+        if (token == generation()) {
+            update {
+                it.copy(
+                    lyrics = it.lyrics.copy(
+                        timeline = parsed.withOffset(it.lyrics.offsetMs),
+                        source = LyricsSource.Local,
+                        loading = false,
+                        emptyHint = "",
+                    ),
+                )
+            }
+        }
+        return true
+    }
+
+    /**
+     * B 站字幕回退。
+     *
+     * 三种失败必须分开说明原因：「没有字幕轨」「字幕接口失败」「字幕内容为空」
+     * 在界面上原来都表现为「暂无歌词」，用户分不清该重试还是该手动搜索。
+     */
+    private suspend fun loadSubtitle(detail: VideoDetail, cid: Long, token: Long, generation: () -> Long) {
+        val tracks = when (val result = dependencies.subtitleTracks(detail, cid)) {
+            is Outcome.Failure -> {
+                publishHint(token, generation, "字幕接口请求失败（${result.error.musicMessage()}）")
+                return
+            }
+            is Outcome.Success -> result.value
+        }
+        // 多轨时优先中文，其次第一条；AI 字幕排在人工之后。
+        val picked = tracks.filter { !it.isAi }.firstOrNull {
+            it.label.contains("中文") || it.label.contains("Chinese", true)
+        } ?: tracks.firstOrNull { !it.isAi } ?: tracks.firstOrNull()
+        if (picked == null) {
+            publishHint(
+                token, generation,
+                if (tracks.isEmpty()) "这条视频没有字幕轨" else "字幕轨都是 AI 生成或不可用",
+            )
+            return
+        }
+        when (val cues = dependencies.subtitleCues(picked.url)) {
+            is Outcome.Failure -> publishHint(
+                token, generation, "字幕内容下载失败（${cues.error.musicMessage()}）",
+            )
+            is Outcome.Success -> {
+                val timeline = lyricsFromSubtitleCues(cues.value.map {
+                    LyricLine(fromMs = it.fromMs, toMs = it.toMs, text = it.text)
+                })
+                if (token == generation()) {
                     update {
                         it.copy(
                             lyrics = it.lyrics.copy(
-                                timeline = parsed.withOffset(it.lyrics.offsetMs),
-                                source = LyricsSource.Local,
+                                timeline = timeline.withOffset(it.lyrics.offsetMs),
+                                source = if (timeline.isEmpty) LyricsSource.None else LyricsSource.Subtitle,
                                 loading = false,
+                                // 下载成功但一句都没解析出来：这是内容问题，不是没字幕。
+                                emptyHint = if (timeline.isEmpty) "字幕内容为空或格式无法识别" else "",
                             ),
                         )
-                    }
-                    return@launch
-                }
-            }
-            val tracks = when (val result = dependencies.subtitleTracks(detail, cid)) {
-                is Outcome.Failure -> emptyList()
-                is Outcome.Success -> result.value
-            }
-            // 多轨时优先中文，其次第一条；AI 字幕排在人工之后。
-            val picked = tracks.filter { !it.isAi }.firstOrNull {
-                it.label.contains("中文") || it.label.contains("Chinese", true)
-            } ?: tracks.firstOrNull { !it.isAi } ?: tracks.firstOrNull()
-            if (picked == null) {
-                if (token == generation()) update { it.copy(lyrics = it.lyrics.copy(loading = false)) }
-                return@launch
-            }
-            when (val cues = dependencies.subtitleCues(picked.url)) {
-                is Outcome.Failure -> if (token == generation()) {
-                    update { it.copy(lyrics = it.lyrics.copy(loading = false)) }
-                }
-                is Outcome.Success -> {
-                    val timeline = lyricsFromSubtitleCues(cues.value.map {
-                        LyricLine(fromMs = it.fromMs, toMs = it.toMs, text = it.text)
-                    })
-                    if (token == generation()) {
-                        update {
-                            it.copy(
-                                lyrics = it.lyrics.copy(
-                                    timeline = timeline.withOffset(it.lyrics.offsetMs),
-                                    source = if (timeline.isEmpty) LyricsSource.None else LyricsSource.Subtitle,
-                                    loading = false,
-                                ),
-                            )
-                        }
                     }
                 }
             }
         }
+    }
+
+    /** 空歌词 + 一句原因：只在代数仍是最新时写回。 */
+    private fun publishHint(token: Long, generation: () -> Long, hint: String) {
+        if (token != generation()) return
+        update { it.copy(lyrics = it.lyrics.copy(loading = false, emptyHint = hint)) }
     }
 
     private inline fun update(block: (MusicUiState) -> MusicUiState) {

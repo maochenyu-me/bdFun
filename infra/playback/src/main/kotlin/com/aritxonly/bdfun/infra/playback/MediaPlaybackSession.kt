@@ -66,7 +66,11 @@ class MediaPlaybackSession(
     )
 
     private val session = PlaybackNotificationArbiter.session(appContext)
-    private val ownsSession get() = !released && PlaybackNotificationArbiter.pageSession === this
+    private val ownsSession
+        get() = !released && PlaybackNotificationArbiter.pageSession === this &&
+            // 音乐页占用媒体面板期间不发布：视频页在后台仍会每秒推状态，
+            // 不拦的话视频卡片会在音乐卡片旁边重新挂回来。
+            !PlaybackNotificationArbiter.isSuppressedByMusic
     private val callback = object : MediaSessionCompat.Callback() {
         override fun onPlay() {
             playback.play()
@@ -119,6 +123,9 @@ override fun onStop() {
 
     internal fun takeControl() {
         registry.attach(this)
+        // 从音乐页回来后要把媒体面板收回：音乐会话可能已经结束，
+        // 也可能还活着（用户直接返回视频），这两种情况都以「视频页重新可见」为准。
+        PlaybackNotificationArbiter.endMusicTakeover()
         session.setCallback(callback)
         val art = artwork
         val cover = artworkUrl
