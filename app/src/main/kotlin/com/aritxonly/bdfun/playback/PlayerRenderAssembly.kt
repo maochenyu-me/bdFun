@@ -8,7 +8,6 @@ import com.aritxonly.bdfun.ui.TeakIcon
 import com.aritxonly.bdfun.cast.CastDialog
 import com.aritxonly.bdfun.cast.CastRequestState
 import com.aritxonly.bdfun.feature.video.presentation.VideoPlaybackPlatform
-import com.aritxonly.bdfun.playback.rememberListenVideoPorts
 
 /** 平台动作/资源按原页面装配；各getter与slot保留原条件分支中的读取时机。 */
 @Composable
@@ -82,9 +81,5 @@ context, playback, presentation.fullscreenInfo, actions, ui, presentation.portra
             },
         ),
         inlineMore = { PlayerInlineMore(playback, media, presentation, actions, fsActions, ui) },
-        listen = rememberListenVideoPorts(
-            playback, presentation.fullscreenInfo.cover, presentation.fullscreenInfo.currentCid,
-            ui, { settings.backgroundPlay },
-        ),
     )
 }

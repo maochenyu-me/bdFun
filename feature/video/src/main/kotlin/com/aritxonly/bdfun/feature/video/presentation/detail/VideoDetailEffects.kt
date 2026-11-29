@@ -47,7 +47,6 @@ fun BindVideoDetailEffects(
     RegisterVideoDanmakuSender(detail, currentCid, holders.metadata, controllers.detail, ports)
     BindVideoFullscreenState(
         ui, ports.publishFullscreen, autoRotate, requestedFullscreen, pictureInPicture,
-        listenMode = ports.listenMode(),
         // 竖屏视频全屏仍是竖屏窗口，没有转屏可等，按意图立即铺满。
         portraitVideo = portraitVideo,
         publishIntent = ports.publishFullscreenIntent,

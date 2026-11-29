@@ -21,8 +21,6 @@ import kotlin.math.roundToInt
 fun BindVideoFullscreenState(
     ui: VideoDetailUiStateHolder, publish: (Boolean) -> Unit, autoRotate: Boolean,
     requestedFullscreen: Boolean = false, pictureInPicture: Boolean = false,
-    /** 听视频独占整屏：横竖屏都不该被「转回竖屏就退出全屏」收回半屏。 */
-    listenMode: Boolean = false,
     /** 当前视频是竖屏：全屏仍是竖屏窗口，没有转屏可等。 */
     portraitVideo: Boolean = false,
     /** 把意图同步给 Activity：Activity 侧据此请求朝向、切系统栏。 */
@@ -66,9 +64,9 @@ fun BindVideoFullscreenState(
     val landscape = configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
     // 横屏宽度会把直板机也判成分栏；用不随旋转交换的最小宽度区分紧凑设备。
     val smallestWidthDp = configuration.smallestScreenWidthDp
-    LaunchedEffect(landscape, smallestWidthDp, listenMode) {
+    LaunchedEffect(landscape, smallestWidthDp) {
         com.aritxonly.bdfun.core.domain.fullscreenAfterVideoRotation(
-            landscape, smallestWidthDp, autoRotate, listenMode,
+            landscape, smallestWidthDp, autoRotate,
         )?.let { ui.fullscreenIntent.value = it }
     }
 }

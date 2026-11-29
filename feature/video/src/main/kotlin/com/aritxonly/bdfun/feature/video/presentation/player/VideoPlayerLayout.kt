@@ -14,8 +14,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.zIndex
-import com.aritxonly.bdfun.feature.video.presentation.listen.PlayerListenVideo
 import androidx.compose.ui.platform.LocalContext
 import com.aritxonly.bdfun.core.domain.usesPortraitChrome
 import com.aritxonly.bdfun.feature.video.presentation.VideoPlaybackPlatform
@@ -91,14 +89,7 @@ fun VideoPlayerLayout(
         PlayerSubtitleLayer(fullscreenInfo, fullscreen, ui, positionMs)
 
         PlayerInlineControls(playback, observed, presentation, actions, fsActions, ui, ports)
-
-        // 听视频是整页界面：盖住画面、弹幕和所有视频控件，只留这一层。
-        if (audioOnly) {
-            ListenVideoLayer(
-                media, presentation, ui, fsActions, ports, playing, positionMs, durationMs, bufferedMs,
-                observed.buffering.value, onToggleFullscreen,
-            )
-        }
+        PlayerInlineAudio(playback, observed, presentation, fsActions, ui, ports)
 
         PlayerDanmakuInputOverlay(fullscreen, danmaku, ui, ports.danmaku.composer)
 
@@ -147,45 +138,4 @@ private fun BindPlayerOverlayBackHandling(ui: VideoPlayerUiStateHolder, fullscre
         }
     }
 
-}
-
-/** 听视频整页 + 返回键处理：返回键先退听视频，再退全屏，和左上角按钮语义一致。 */
-@Composable
-private fun ListenVideoLayer(
-    media: VideoMediaInput,
-    presentation: VideoPlayerPresentation,
-    ui: VideoPlayerUiStateHolder,
-    fsActions: FullscreenActions,
-    ports: PlayerRenderPorts,
-    playing: Boolean,
-    positionMs: Long,
-    durationMs: Long,
-    bufferedMs: Long,
-    buffering: Boolean,
-    onToggleFullscreen: () -> Unit,
-) {
-    PlayerListenVideo(
-        media, presentation, ui, fsActions, playing, positionMs, durationMs, bufferedMs, ports,
-        buffering = buffering,
-        onExitFullscreen = onToggleFullscreen,
-        modifier = Modifier.fillMaxSize().zIndex(30f),
-    )
-    // 听视频接管整屏：任何来源（换稿件、旧状态残留）把播放器收回半屏时，都顶回全屏。
-    // 读意图而不是呈现值：转屏间隙呈现值还没翻，读它会把刚进的听视频反手推回半屏。
-    val fullscreenIntent = presentation.fullscreenIntent
-    LaunchedEffect(fullscreenIntent) {
-        if (!fullscreenIntent) onToggleFullscreen()
-    }
-    BackHandler(enabled = true) {
-        // 配置面板（音质/倍速/字幕…）开在听视频页之上，返回键先收面板。
-        if (ui.fsPanel.value != FullscreenPanel.None) {
-            ui.fsPanel.value = FullscreenPanel.None
-            return@BackHandler
-        }
-        fsActions.onAudioOnlyChanged(false)
-        if (ui.listenFromInline.value) {
-            ui.listenFromInline.value = false
-            onToggleFullscreen()
-        }
-    }
 }

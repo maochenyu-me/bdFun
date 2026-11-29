@@ -10,7 +10,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.aritxonly.bdfun.core.domain.FullscreenOrientation
 import com.aritxonly.bdfun.core.domain.fullscreenOrientation
-import com.aritxonly.bdfun.core.domain.listenVideoOrientation
 import kotlinx.coroutines.delay
 
 @Composable
@@ -19,23 +18,20 @@ fun BindPlayerOrientation(
     portraitVideo: Boolean,
     ui: VideoPlayerUiStateHolder,
     page: PlayerPageHost,
-    audioOnly: Boolean = false,
 ) {
     val activity = LocalContext.current as? Activity
     var fsLockHint by ui.fsLockHint
     val fsLocked by ui.fsLocked
     LaunchedEffect(fsLockHint) {
         if (fsLockHint) {
-            kotlinx.coroutines.delay(3_000L)
+            delay(3_000L)
             fsLockHint = false
         }
     }
-    LaunchedEffect(fsLocked, fullscreen, portraitVideo, audioOnly) {
+    LaunchedEffect(fsLocked, fullscreen, portraitVideo) {
         page.orientationLocked = fsLocked && fullscreen
         if (fullscreen) {
-            // 听视频要跟随设备方向；其余仍按视频本身的宽高比决定
-            val target = if (audioOnly) listenVideoOrientation(fsLocked)
-            else fullscreenOrientation(portraitVideo, fsLocked)
+            val target = fullscreenOrientation(portraitVideo, fsLocked)
             activity?.requestedOrientation = target.toActivityOrientation()
         }
     }

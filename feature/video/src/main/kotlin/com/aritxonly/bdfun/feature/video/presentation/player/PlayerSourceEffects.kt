@@ -5,7 +5,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import com.aritxonly.bdfun.core.application.PlaybackController
 import com.aritxonly.bdfun.core.application.PlaybackSource
-import com.aritxonly.bdfun.core.domain.resolveAudioQuality
 import com.aritxonly.bdfun.core.domain.resolvePlaybackSourceUrls
 import com.aritxonly.bdfun.feature.video.presentation.VideoPlaybackPlatform
 import androidx.compose.ui.platform.LocalContext
@@ -27,15 +26,11 @@ fun BindPlayerSource(
     val usingFallback by ui.usingFallback
     val usingOriginal by ui.usingOriginal
     val audioOnly by ui.fsAudioOnly
-    val audioQualityId by ui.fsAudioQualityId
     val speed by ui.speed
     val mediaKey = "$bvid:${presentation.fullscreenInfo.currentCid}"
-    // audioOnly 与音轨 id 都进 key：进出听视频、换音轨都要按新地址重起，否则画面或声音不对。
-    LaunchedEffect(mediaKey, info, quality, usingFallback, usingOriginal, audioOnly, audioQualityId) {
-        val selectedAudio = if (audioOnly) resolveAudioQuality(info?.audios.orEmpty(), audioQualityId) else null
-        val source = resolvePlaybackSourceUrls(
-            quality, info, usingOriginal, usingFallback, selectedAudio,
-        ) ?: run {
+    // audioOnly 进 key：进出听视频要按新地址重起，否则退出后只剩音轨、画面全黑。
+    LaunchedEffect(mediaKey, info, quality, usingFallback, usingOriginal, audioOnly) {
+        val source = resolvePlaybackSourceUrls(quality, info, usingOriginal, usingFallback) ?: run {
             log(
                 "PLAYER",
                 "no-source bvid=$bvid q=${quality?.id} hasInfo=${info != null} " +

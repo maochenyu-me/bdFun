@@ -63,6 +63,53 @@ internal fun PlayerInlineControls(
 
 }
 
+/** 半屏听视频：不进入全屏也能用，播放器区域换成音频模式（上游朴素版）。 */
+@Composable
+internal fun PlayerInlineAudio(
+    playback: com.aritxonly.bdfun.core.application.PlaybackController,
+    observed: PlayerObservedStateHolder,
+    presentation: VideoPlayerPresentation,
+    fsActions: FullscreenActions,
+    ui: VideoPlayerUiStateHolder, ports: PlayerRenderPorts,
+) {
+    val playing by observed.playing
+    val positionMs by observed.positionMs
+    val durationMs by observed.durationMs
+    val fullscreen = presentation.fullscreen
+    val fullscreenInfo = presentation.fullscreenInfo
+    var fsAudioOnly by ui.fsAudioOnly
+    fun touch() { ui.interactionTick.intValue++ }
+    if (!fullscreen && fsAudioOnly) {
+        val pages = fullscreenInfo.pages
+        val index = pages.indexOfFirst { it.cid == fullscreenInfo.currentCid }
+        HalfScreenAudioMode(
+            appearance = ports.inlineAppearance(),
+            coverImage = ports.cover,
+            title = fullscreenInfo.title,
+            author = fullscreenInfo.author,
+            cover = fullscreenInfo.cover,
+            playing = playing,
+            positionMs = positionMs,
+            durationMs = durationMs,
+            onExit = { fsAudioOnly = false },
+            onPlayPause = { touch(); togglePlay(playback, playing) },
+            onSeek = { ms -> touch(); fsActions.onSeek(ms) },
+            episodes = HalfAudioEpisodes(
+                onPrevious = {
+                    touch()
+                    pages.getOrNull(index - 1)?.let(fsActions.onPageSelected)
+                },
+                onNext = {
+                    touch()
+                    pages.getOrNull(index + 1)?.let(fsActions.onPageSelected)
+                },
+                hasPrevious = index > 0,
+                hasNext = index >= 0 && index < pages.lastIndex,
+            ),
+        )
+    }
+}
+
 private fun inlineChromeActions(
     playback: com.aritxonly.bdfun.core.application.PlaybackController,
     observed: PlayerObservedStateHolder,
@@ -112,13 +159,9 @@ private fun inlineChromeActions(
             // 点「听视频」就是为了后台听：顺手把后台播放打开，
             // 不用再进「更多」里单独开一次「后台听视频」。
             fsActions.onBackgroundPlayChanged(true)
-            // 走统一动作而不是直接写状态：详情页要靠同一个口子知道「听视频在独占整屏」。
+            // 走统一动作而不是直接写状态：播放器与详情页都靠同一个口子。
+            // 上游语义：半屏点听视频就地切成音频模式，不强制进全屏。
             fsActions.onAudioOnlyChanged(true)
-            // 听视频是整页界面：半屏进入时一并进全屏，退出时再回到详情页。
-            if (!fullscreen) {
-                ui.listenFromInline.value = true
-                onToggleFullscreen()
-            }
         },
         onCast = { touch(); fsActions.onCast() },
         onMore = { touch(); halfMoreOpen = true },

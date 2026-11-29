@@ -1,7 +1,6 @@
 package com.aritxonly.bdfun.ui
 
 import com.aritxonly.bdfun.core.application.ForegroundMediaSession
-import com.aritxonly.bdfun.core.domain.AutoAudioQualityId
 import com.aritxonly.bdfun.feature.video.presentation.VideoOutput
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -33,19 +32,11 @@ class VideoPlayerUiStateHolder(
     val halfMoreOpen = mutableStateOf(false)
     val fsAutoPlayNext = mutableStateOf(initialAutoPlayNext)
     val fsLoopMode = mutableIntStateOf(initialLoopMode.coerceIn(0, 2))
-    /** 随机播放：与循环模式互斥，开启时播完从列表里随机挑下一项。 */
-    val fsShuffle = mutableStateOf(false)
-    /** 听视频音轨：0 = 自动（B 站默认音轨），其余是 dash.audio 的 id。 */
-    val fsAudioQualityId = mutableIntStateOf(AutoAudioQualityId)
     val fsMirror = mutableStateOf(false)
     val fsResizeMode = mutableIntStateOf(0)
     val fsColorAssist = mutableIntStateOf(0)
     val fsSubtitlesOn = mutableStateOf(true)
     val fsSleepAt = mutableLongStateOf(0L)
-    /** 听视频是从半屏进入的：退出时要一并退出全屏，回到详情页。 */
-    val listenFromInline = mutableStateOf(false)
-    /** 听视频里导入的本地歌词；null 表示没有，仍用 B 站字幕。 */
-    val listenImportedLyrics = mutableStateOf<com.aritxonly.bdfun.feature.video.presentation.listen.Lyrics?>(null)
     val fsSeekLook = mutableFloatStateOf(0f)
     val fsScrubbing = mutableStateOf(false)
     val fsBarPreviewMs = mutableLongStateOf(-1L)
