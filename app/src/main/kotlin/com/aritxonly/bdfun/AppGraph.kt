@@ -23,6 +23,12 @@ object AppGraph {
         connection: com.aritxonly.bdfun.core.domain.LiveDanmakuConnection, playback: com.aritxonly.bdfun.core.domain.LivePlayback) =
         checkNotNull(container).liveRoomState(id, scope, connection, playback)
     val api: BiliApi get() = checkNotNull(container) { "AppGraph 尚未初始化" }.api
+    // [本地新增] 视频卡片「恰饭」角标的进程级查询入口（复用空降助手仓储）；上游合并时保留。
+    internal val sponsorFeedBadgeStore by lazy {
+        com.aritxonly.bdfun.presentation.video.card.SponsorFeedBadgeStore(
+            checkNotNull(container) { "AppGraph 尚未初始化" }.playbackTrackingRepository,
+        )
+    }
     val settings: SettingsStore get() = checkNotNull(container) { "AppGraph 尚未初始化" }.settings
     val sentHistory: com.aritxonly.bdfun.core.domain.SentHistoryRepository
         get() = checkNotNull(container?.sentHistory) { "AppGraph 尚未使用 Context 初始化" }

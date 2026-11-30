@@ -180,6 +180,13 @@ private fun otherBindings(repository: SettingsRepository) = mapOf(
     // [本地新增] 隐藏充电专属视频；上游合并时保留。
     "hide_charge_only_video" to IndexedSettingBinding({ SettingValue.Flag(repository.general.hideChargeOnlyVideo) },
         { repository.general.hideChargeOnlyVideo = (it as SettingValue.Flag).value }),
+    // [本地新增] 视频卡片封面角标开关；上游合并时保留。
+    "show_video_charge_label" to IndexedSettingBinding({ SettingValue.Flag(repository.general.showVideoChargeLabel) },
+        { repository.general.showVideoChargeLabel = (it as SettingValue.Flag).value }),
+    "show_video_cooperation_label" to IndexedSettingBinding({ SettingValue.Flag(repository.general.showVideoCooperationLabel) },
+        { repository.general.showVideoCooperationLabel = (it as SettingValue.Flag).value }),
+    "show_video_sponsor_label" to IndexedSettingBinding({ SettingValue.Flag(repository.general.showVideoSponsorLabel) },
+        { repository.general.showVideoSponsorLabel = (it as SettingValue.Flag).value }),
     "sent_history_entry" to IndexedSettingBinding({ SettingValue.Flag(repository.message.sentHistoryEntry) },
         { repository.message.sentHistoryEntry = (it as SettingValue.Flag).value }),
     "comment_ai_block" to IndexedSettingBinding({ SettingValue.Flag(repository.message.commentAiBlockEnabled) },

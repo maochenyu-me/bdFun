@@ -120,6 +120,10 @@ override var searchHotFirst: Boolean by projection.property("searchHotFirstState
     override var showSearchDiscovery: Boolean by projection.property("showSearchDiscoveryState", { controller.showSearchDiscovery }, { controller.showSearchDiscovery = it })
     // [本地新增] 隐藏充电专属视频；上游合并时保留。
     override var hideChargeOnlyVideo: Boolean by projection.property("hideChargeOnlyVideoState", { controller.hideChargeOnlyVideo }, { controller.hideChargeOnlyVideo = it })
+    // [本地新增] 视频卡片封面角标开关；上游合并时保留。
+    override var showVideoChargeLabel: Boolean by projection.property("showVideoChargeLabelState", { controller.showVideoChargeLabel }, { controller.showVideoChargeLabel = it })
+    override var showVideoCooperationLabel: Boolean by projection.property("showVideoCooperationLabelState", { controller.showVideoCooperationLabel }, { controller.showVideoCooperationLabel = it })
+    override var showVideoSponsorLabel: Boolean by projection.property("showVideoSponsorLabelState", { controller.showVideoSponsorLabel }, { controller.showVideoSponsorLabel = it })
     override var autoCheckUpdate: Boolean by projection.property("autoCheckUpdateState", { controller.autoCheckUpdate }, { controller.autoCheckUpdate = it })
     override var onboardingAcked: Boolean by projection.property("onboardingAcked", { controller.onboardingAcked }, { controller.onboardingAcked = it })
     override var termsAckedVersion: String by projection.property("termsAckedVersionState", { controller.termsAckedVersion }, { controller.termsAckedVersion = it })

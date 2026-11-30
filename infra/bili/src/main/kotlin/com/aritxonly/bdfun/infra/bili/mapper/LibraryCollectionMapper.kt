@@ -56,6 +56,11 @@ internal fun mapFavoriteVideos(data: JSONObject): Pair<List<VideoItem>, Boolean>
             danmaku = cnt?.l("danmaku") ?: 0,
             duration = media.optInt("duration", 0),
             pubdate = media.l("pubtime"),
+            // [本地新增] 收藏夹补充充电/合作角标字段；字段缺失时 false，上游合并时保留。
+            extras = VideoItemExtras(
+                isCharge = media.hasChargeBadge(),
+                isCooperation = media.hasCooperationBadge(),
+            ),
         )
     }
     return videos to data.optBoolean("has_more", medias.size >= 40)

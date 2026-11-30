@@ -991,6 +991,27 @@ window.SETTINGS_CATALOG = [
             "storage": "none",
             "default": "",
             "visible_when": "extension:recommendation_error"
+          },
+          {
+            "pref_name": "show_video_charge_label",
+            "type": "switch",
+            "title": "显示充电专属角标",
+            "subtitle": "视频卡片封面右上角显示「充电专属」标识",
+            "default": true
+          },
+          {
+            "pref_name": "show_video_cooperation_label",
+            "type": "switch",
+            "title": "显示合作视频角标",
+            "subtitle": "视频卡片封面右上角显示「合作」标识，用于联合投稿",
+            "default": false
+          },
+          {
+            "pref_name": "show_video_sponsor_label",
+            "type": "switch",
+            "title": "显示恰饭角标",
+            "subtitle": "在首页推荐、搜索与动态页按空降助手数据标记含赞助片段的视频；需联网查询",
+            "default": false
           }
         ]
       },

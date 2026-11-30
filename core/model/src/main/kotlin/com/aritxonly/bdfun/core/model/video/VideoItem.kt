@@ -23,6 +23,8 @@ data class VideoItem(
     val appRecommendation get() = extras.appRecommendation
     val dislikeReasons get() = extras.dislikeReasons
     val isCharge get() = extras.isCharge
+    // [本地新增] 合作/联合投稿，用于封面角标；上游合并时保留。
+    val isCooperation get() = extras.isCooperation
 }
 
 /** 列表来源/跳转与推荐扩展；不改变各字段的存储键与默认值。 */
@@ -38,4 +40,9 @@ data class VideoItemExtras(
     val dislikeReasons: List<RecommendationReason> = emptyList(),
     /** 包月充电专属视频：列表封面显示黄色「充电」标识。 */
     val isCharge: Boolean = false,
+    /**
+     * [本地新增] 合作/联合投稿视频；列表封面显示「合作」标识。
+     * 仅当接口返回 `is_cooperation` / `is_union_video` / `rights.is_cooperation` 时才为 true，缺失一律 false。
+     */
+    val isCooperation: Boolean = false,
 )

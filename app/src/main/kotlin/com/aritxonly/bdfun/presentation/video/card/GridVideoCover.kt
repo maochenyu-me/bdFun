@@ -37,7 +37,8 @@ internal fun GridVideoCover(
 
         GridCoverMetrics(video, reserveMeta)
 
-        VideoChargeBadge(video.isCharge)
+        // [本地修改] 多标签角标（充电/合作/恰饭），替代原单充电角标；上游合并冲突时保留本段。
+        VideoCoverBadges(video)
 
         // 历史记录：封面底部一条已看进度
         if (progress > 0f) {

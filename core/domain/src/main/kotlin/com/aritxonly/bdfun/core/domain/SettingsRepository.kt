@@ -188,6 +188,15 @@ interface GeneralSettings {
      * 默认关闭，关闭时走与原来完全一致的路径；上游合并时保留。
      */
     var hideChargeOnlyVideo: Boolean
+    /**
+     * [本地新增] 视频卡片封面是否显示「充电专属」角标。默认开启：这是上游已有的角标，
+     * 关闭开关只是把它藏起来，开启时与原行为一致。上游合并时保留。
+     */
+    var showVideoChargeLabel: Boolean
+    /** [本地新增] 视频卡片封面是否显示「合作」角标。默认关闭，关闭时与未加此功能一致。 */
+    var showVideoCooperationLabel: Boolean
+    /** [本地新增] 视频卡片封面是否显示 SponsorBlock「恰饭」角标。默认关闭；仅首页/搜索/动态查询。 */
+    var showVideoSponsorLabel: Boolean
     var autoCheckUpdate: Boolean
     var onboardingAcked: Boolean
     var termsAckedVersion: String

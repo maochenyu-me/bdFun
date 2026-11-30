@@ -26,9 +26,12 @@ internal data class VideoCollectionDto(
     val pages: List<VideoPageDto>, val episodes: List<VideoEpisodeDto>, val title: String,
 )
 internal data class VideoInteractionDto(val liked: Boolean, val coined: Boolean, val favorited: Boolean)
+/** [本地新增] 视频角标状态分组：把充电/合作从 VideoFeedDto 的构造参数里收拢，避免超过 12 参数门槛。 */
+internal data class VideoBadgeFlags(val isCharge: Boolean = false, val isCooperation: Boolean = false)
+
 internal data class VideoFeedDto(
     val bvid: String, val aid: Long, val title: String, val cover: String,
     val owner: VideoOwnerDto, val stats: VideoStatsDto, val timing: VideoTimingDto,
     val category: String, val trackId: String, val reason: String, val followed: Boolean,
-    val isCharge: Boolean = false,
+    val badges: VideoBadgeFlags = VideoBadgeFlags(),
 )

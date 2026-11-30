@@ -19,6 +19,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.data.SearchUser
 import com.aritxonly.bdfun.data.VideoItem
+import com.aritxonly.bdfun.AppGraph
+import com.aritxonly.bdfun.presentation.video.card.LocalSponsorFeedBadgeStore
+import com.aritxonly.bdfun.presentation.video.card.LocalSponsorFeedEnabled
 import com.aritxonly.teak.common.material.LocalTeakBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import kotlin.math.roundToInt
@@ -51,6 +54,11 @@ internal fun SearchResults(
         label = "searchTabsAway",
     )
     Box(modifier = Modifier.fillMaxSize()) {
+        // [本地新增] 搜索结果卡片允许查询 SponsorBlock「恰饭」角标；上游合并时保留。
+        CompositionLocalProvider(
+            LocalSponsorFeedBadgeStore provides AppGraph.sponsorFeedBadgeStore,
+            LocalSponsorFeedEnabled provides true,
+        ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -87,6 +95,7 @@ internal fun SearchResults(
                 onFiltersChange = onFiltersChange,
                 onApplyFilters = onApplyFilters,
             )
+        }
         }
     }
 }

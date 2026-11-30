@@ -107,6 +107,10 @@ SettingCase("searchHotFirst", true, false, { it.searchHotFirst }, { s, v -> s.se
             SettingCase("showSearchDiscovery", true, false, { it.showSearchDiscovery }, { s, v -> s.showSearchDiscovery = v }),
             // [本地新增] 隐藏充电专属视频；默认关闭。
             SettingCase("hideChargeOnlyVideo", false, true, { it.hideChargeOnlyVideo }, { s, v -> s.hideChargeOnlyVideo = v }),
+            // [本地新增] 视频卡片角标开关；充电默认开，合作/恰饭默认关。
+            SettingCase("showVideoChargeLabel", true, false, { it.showVideoChargeLabel }, { s, v -> s.showVideoChargeLabel = v }),
+            SettingCase("showVideoCooperationLabel", false, true, { it.showVideoCooperationLabel }, { s, v -> s.showVideoCooperationLabel = v }),
+            SettingCase("showVideoSponsorLabel", false, true, { it.showVideoSponsorLabel }, { s, v -> s.showVideoSponsorLabel = v }),
             SettingCase("autoCheckUpdate", true, false, { it.autoCheckUpdate }, { s, v -> s.autoCheckUpdate = v }),
             SettingCase("onboardingAcked", false, true, { it.onboardingAcked }, { s, v -> s.onboardingAcked = v }),
             SettingCase("termsAckedVersion", "", "saved-value", { it.termsAckedVersion }, { s, v -> s.termsAckedVersion = v }),

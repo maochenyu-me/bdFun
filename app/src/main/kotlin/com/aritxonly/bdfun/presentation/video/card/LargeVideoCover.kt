@@ -42,7 +42,8 @@ internal fun LargeVideoCover(
                 .background(LargeCoverScrim),
         )
         LargeCoverMetrics(video)
-        VideoChargeBadge(video.isCharge)
+        // [本地修改] 多标签角标（充电/合作/恰饭），替代原单充电角标；上游合并冲突时保留本段。
+        VideoCoverBadges(video)
         if (onToggleMute != null) {
             LargeCoverMuteButton(muted, onToggleMute)
         }

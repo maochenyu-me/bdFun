@@ -57,6 +57,11 @@ private val searchHotFirstState = stateCell("searchHotFirstState", prefs.getBool
     // [本地新增] 隐藏未充电的充电专属视频（动态/首页/搜索）；默认关闭。
     private val hideChargeOnlyVideoState = stateCell("hideChargeOnlyVideoState", prefs.getBoolean("hide_charge_only_video", false))
 
+    // [本地新增] 视频卡片封面角标开关；充电默认开（保留上游已有角标），合作与恰饭默认关。
+    private val showVideoChargeLabelState = stateCell("showVideoChargeLabelState", prefs.getBoolean("show_video_charge_label", true))
+    private val showVideoCooperationLabelState = stateCell("showVideoCooperationLabelState", prefs.getBoolean("show_video_cooperation_label", false))
+    private val showVideoSponsorLabelState = stateCell("showVideoSponsorLabelState", prefs.getBoolean("show_video_sponsor_label", false))
+
     private val autoCheckUpdateState = stateCell("autoCheckUpdateState", prefs.getBoolean("auto_check_update", true))
 
     private val termsAckedVersionState = stateCell("termsAckedVersionState",
@@ -200,6 +205,28 @@ private val searchHotFirstState = stateCell("searchHotFirstState", prefs.getBool
         set(value) {
             hideChargeOnlyVideoState.value = value
             prefs.edit().putBoolean("hide_charge_only_video", value).apply()
+        }
+
+    // [本地新增] 视频卡片封面角标开关；上游合并时保留。
+    override var showVideoChargeLabel: Boolean
+        get() = showVideoChargeLabelState.value
+        set(value) {
+            showVideoChargeLabelState.value = value
+            prefs.edit().putBoolean("show_video_charge_label", value).apply()
+        }
+
+    override var showVideoCooperationLabel: Boolean
+        get() = showVideoCooperationLabelState.value
+        set(value) {
+            showVideoCooperationLabelState.value = value
+            prefs.edit().putBoolean("show_video_cooperation_label", value).apply()
+        }
+
+    override var showVideoSponsorLabel: Boolean
+        get() = showVideoSponsorLabelState.value
+        set(value) {
+            showVideoSponsorLabelState.value = value
+            prefs.edit().putBoolean("show_video_sponsor_label", value).apply()
         }
 
     override var autoCheckUpdate: Boolean

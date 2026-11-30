@@ -60,7 +60,8 @@ internal fun FeedVideoCard(
                 modifier = Modifier.fillMaxSize(),
             )
         }
-        FeedVideoBadges(isCollection = isCollection, isCharge = isCharge)
+        // [本地修改] 动态投稿卡新增合作/恰饭角标（传入 video）；上游合并冲突时保留本段。
+        FeedVideoBadges(isCollection = isCollection, isCharge = isCharge, video = video)
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)

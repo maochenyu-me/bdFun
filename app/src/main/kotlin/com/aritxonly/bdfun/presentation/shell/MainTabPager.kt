@@ -31,6 +31,9 @@ import com.aritxonly.bdfun.feature.settings.presentation.SettingsBindings
 import com.aritxonly.bdfun.ui.FeedScreen
 import com.aritxonly.bdfun.ui.MineScreen
 import com.aritxonly.bdfun.ui.homeTopBarHeight
+import com.aritxonly.bdfun.presentation.video.card.LocalSponsorFeedBadgeStore
+import com.aritxonly.bdfun.presentation.video.card.LocalSponsorFeedEnabled
+import com.aritxonly.bdfun.presentation.video.card.SponsorFeedBadgeStore
 
 @androidx.compose.runtime.Stable
 internal data class DynamicTabPagerBindings(
@@ -66,6 +69,8 @@ internal fun MainTabPager(
         )
     }
     val topBarHeight = homeTopBarHeight(settings.interfaceStyle)
+    // [本地新增] 恰饭角标：首页与动态页允许查询 SponsorBlock，其余页（我的）不提供。
+    val sponsorStore = remember { AppGraph.sponsorFeedBadgeStore }
     CompositionLocalProvider(
         LocalViewConfiguration provides rememberStricterSwipeConfiguration(),
     ) {
@@ -91,9 +96,14 @@ internal fun MainTabPager(
                     interactive = homeInteractive && pager.settledPage == 0 && !pager.isScrollInProgress,
                     context = context,
                     homeAutoPlay = homeAutoPlay,
+                    sponsorStore = sponsorStore,
                 ) }
 
-                1 -> FeedScreen(
+                1 -> CompositionLocalProvider(
+                    LocalSponsorFeedBadgeStore provides sponsorStore,
+                    LocalSponsorFeedEnabled provides true,
+                ) {
+                    FeedScreen(
                     loggedIn = session != null,
                     onNeedLogin = { navigateToLogin(context) },
                     onOpenVideo = { navigateToVideo(context, it) },
@@ -104,7 +114,8 @@ internal fun MainTabPager(
                     onTabChange = dynamic.onTabChange,
                     onTabPositionChange = dynamic.onPositionChange,
                     onUpProgress = onDynamicUpProgress,
-                )
+                    )
+                }
 
                 else -> MainMineTab(session, settings, mineList)
             }
@@ -131,6 +142,7 @@ private fun HomeSectionPager(
     interactive: Boolean,
     context: android.content.Context,
     homeAutoPlay: com.aritxonly.bdfun.feature.home.presentation.HomeLargeCardAutoPlay,
+    sponsorStore: SponsorFeedBadgeStore,
 ) {
     val channels = com.aritxonly.bdfun.core.domain.HomeChannelPolicy.ordered(
     settings.homeChannels, settings.homeChannelOrder,
@@ -180,7 +192,7 @@ private fun HomeSectionPager(
         overscrollEffect = null,
     ) { page ->
         val section = channels[page].ordinal
-        HomeSectionContent(section, homeFeed, session, settings, topBarHeight, interactive, context, homeAutoPlay)
+        HomeSectionContent(section, homeFeed, session, settings, topBarHeight, interactive, context, homeAutoPlay, sponsorStore)
     }
 }
 
@@ -194,6 +206,7 @@ private fun HomeSectionContent(
     session: UserProfile?, settings: SettingsBindings, topBarHeight: androidx.compose.ui.unit.Dp,
     interactive: Boolean, context: android.content.Context,
     homeAutoPlay: com.aritxonly.bdfun.feature.home.presentation.HomeLargeCardAutoPlay,
+    sponsorStore: SponsorFeedBadgeStore,
 ) {
     when (section) {
         1 -> com.aritxonly.bdfun.presentation.live.LivePage(
@@ -213,7 +226,11 @@ private fun HomeSectionContent(
             state = AppGraph.cinemaPageState,
             topBarHeight = topBarHeight,
         )
-        else -> HomeScreenRoute(
+        else -> CompositionLocalProvider(
+            LocalSponsorFeedBadgeStore provides sponsorStore,
+            LocalSponsorFeedEnabled provides true,
+        ) {
+            HomeScreenRoute(
             state = homeFeed,
             onOpenVideo = { navigateToVideo(context, it) },
             cardStyle = settings.homeCardStyle,
@@ -233,7 +250,8 @@ private fun HomeSectionContent(
                 undoEnabled = settings.homeRefreshUndo,
             ),
             onRefreshLocatorPosition = { x, y -> settings.setRefreshLocatorPosition(x, y) },
-        )
+            )
+        }
     }
 }
 
