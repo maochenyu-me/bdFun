@@ -32,6 +32,8 @@ internal fun VideoCoverFrame(
     imageSize: Int,
     blurred: Boolean,
     undoMessage: String?,
+    /** 封面上的内嵌画面（自动播放）；画在封面之上、压暗与信息层之下。 */
+    media: (@Composable BoxScope.() -> Unit)? = null,
     metrics: @Composable BoxScope.() -> Unit,
 ) {
     val colors = MiuixTheme.colorScheme
@@ -68,6 +70,9 @@ internal fun VideoCoverFrame(
                     } else Modifier,
                 ),
         )
+
+        // 自动播放画面盖住静态封面，但不遮挡下面的压暗/播放量/静音控件。
+        media?.invoke(this)
 
         if (notice != null && blurVisible) {
             Box(Modifier.matchParentSize().graphicsLayer { alpha = blurProgress }) {

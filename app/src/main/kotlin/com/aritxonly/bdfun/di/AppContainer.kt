@@ -237,9 +237,9 @@ internal class AppContainer(
                 cdnService = preferences.cdnService)
         }
     }
-    fun inlineVideoStateHolder(bvid: String) =
+    fun inlineVideoStateHolder(bvid: String, quality: Int = settings.dynamicAutoPlayQuality) =
         com.aritxonly.bdfun.feature.feed.application.InlineVideoStateHolder(inlineVideoRepository, bvid) {
-            InlineVideoPreferences(settings.dynamicAutoPlayQuality, settings.codecPreference, settings.cdnService)
+            InlineVideoPreferences(quality, settings.codecPreference, settings.cdnService)
         }
     fun createInlinePlayback(context: Context, bvid: String, muted: Boolean): com.aritxonly.bdfun.ui.InlinePlaybackRuntime {
         val controller = com.aritxonly.bdfun.infra.playback.Media3InlinePlaybackController(context, muted, BiliApi.UA,

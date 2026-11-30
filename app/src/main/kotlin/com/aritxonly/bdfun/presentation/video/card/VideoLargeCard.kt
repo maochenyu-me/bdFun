@@ -32,6 +32,8 @@ internal fun VideoLargeCard(
     onMoreClick: ((Rect) -> Unit)? = null,
     moreMorphState: com.aritxonly.teak.common.navigation.TeakMorphMenuState? = null,
     onMoreMorphTrigger: (() -> Unit)? = null,
+    /** 大卡自动播放的内嵌画面与静音入口；不播放时用默认空对象。 */
+    autoPlayUi: LargeCardAutoPlayUi = LargeCardAutoPlayUi(),
     /** 「不感兴趣」撤销态：模糊、只留撤销入口、提示文案。 */
     undo: VideoCardUndo = VideoCardUndo(),
 ) {
@@ -81,7 +83,12 @@ internal fun VideoLargeCard(
                     },
                 ),
         ) {
-            LargeVideoCover(video, progress, blurred = undo.blurred, undoMessage = undo.undoMessage)
+            LargeVideoCover(
+                video, progress,
+                blurred = undo.blurred, undoMessage = undo.undoMessage,
+                media = autoPlayUi.media, muted = autoPlayUi.muted,
+                onToggleMute = autoPlayUi.onToggleMute,
+            )
             LargeVideoContent(
                 video,
                 onMoreClick = onMoreClick?.let { more -> { more(bounds.value) } },

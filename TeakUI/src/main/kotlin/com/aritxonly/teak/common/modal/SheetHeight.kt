@@ -15,3 +15,15 @@ internal fun SheetHeight.bodyHeight(windowHeight: Dp, systemTop: Dp): Dp {
     val available = (windowHeight - topInset(systemTop) - 8.dp).coerceAtLeast(0.dp)
     return if (this == SheetHeight.FULL) available else minOf(600.dp, available)
 }
+
+/**
+ * 面板实际高度。
+ *
+ * 传了 [maxBodyHeight]（视频页用它把面板最高点压到播放器下沿）就按它定高：
+ * 不能再和 MEDIUM 的 600dp 自然高度取小，否则面板永远够不到播放器底部那条线。
+ */
+internal fun resolveSheetBodyHeight(
+    naturalHeight: Dp,
+    maxBodyHeight: Dp?,
+    maxAvailableHeight: Dp,
+): Dp = maxBodyHeight?.let { minOf(it, maxAvailableHeight) } ?: naturalHeight

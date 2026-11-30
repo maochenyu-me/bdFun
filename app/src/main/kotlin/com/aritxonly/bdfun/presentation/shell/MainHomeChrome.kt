@@ -4,9 +4,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -64,11 +67,14 @@ internal fun androidx.compose.foundation.layout.BoxScope.MainHomeChrome(
         animationSpec = androidx.compose.animation.core.tween(220),
         label = "homeTabsAway",
     )
+    // 哔哩哔哩/经典布局把分段条另起一行，顶栏内容比单行高 40dp；渐进模糊仍按单行铺，
+    // 否则首页的模糊/染色会比 HyperOS 4（以及其他页面）多往下糊一截。
     if (!(ui.showSearch && ui.searchSubmitted != null && com.aritxonly.bdfun.ui.useSingleRowSearchResults())) MainTopBarChrome(
         shell = shell,
         pageIndex = 0,
         pageFloat = pageFloat,
         surface = activeChrome,
+        materialContentHeightLimit = homeBarMaterialHeightLimit(settings),
     ) {
         MainHomeBarContent(
             settings, shell,
@@ -108,4 +114,15 @@ internal fun androidx.compose.foundation.layout.BoxScope.MainHomeChrome(
             )
         }
     }
+}
+
+/**
+ * 分段条另起一行的布局（哔哩哔哩/经典竖屏）只按单行顶栏给渐进模糊定高：
+ * 否则 104dp 的顶栏会把模糊和染色一起拉长，比 HyperOS 4 和其他页面多糊一截。
+ */
+@Composable
+private fun homeBarMaterialHeightLimit(settings: SettingsBindings): androidx.compose.ui.unit.Dp? {
+    if (homeTopBarHeight(settings.interfaceStyle) <= HomeTopBarHeight) return null
+    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    return HomeTopBarHeight + statusBarTop
 }

@@ -33,9 +33,9 @@ fun androidx.compose.foundation.layout.BoxScope.VideoDetailContentPager(
         pager, collapseConnection,
         metadata = { VideoScreenMetadata(content, pageUi, description, actions.metadata, slots) },
         tail = {
-            // 24dp 拖拽条 + 8dp 间隙也要扣掉，分P 的 body 顶边才会落在播放器下沿以内，
-            // 和收藏/更多用同一条基准。
-            val maxSheetHeight = (screenHeight - playerBlockHeight - 32.dp).coerceAtLeast(200.dp)
+            // 分P/收藏/更多/投屏统一以播放器下沿为最高点：顶边刚好贴着视频底部那条线，
+            // 不再额外扣 32dp（拖拽条 + 间隙），否则永远差一截。
+            val maxSheetHeight = (screenHeight - playerBlockHeight).coerceAtLeast(200.dp)
             videoScreenTail(content, metaReady, colors.onBackgroundVariant, actions, tailSlots, maxSheetHeight)
         },
         comments = { paneWidth ->
@@ -106,7 +106,11 @@ private fun VideoScreenComments(
                 // 沉浸状态栏下评论区直接顶在 tab 下面，视觉上离得太近；
                 // 只给沉浸态多留 8dp，非沉浸保持原 12dp 间距不变。
                 val gap = if (presentation.immersiveStatusBar) 20.dp else 12.dp
-                (tabRowBottom + gap - 4.dp).coerceAtLeast(0.dp)
+                // 列表自己会补一次状态栏：非沉浸时 Column 有 statusBarsPadding。
+                // 沉浸态状态栏被播放器窗口隐藏（insets 为 0），这段补位是 0；
+                // 不能再按 statusBarTop 反算，否则首行「按热度」会缩进 tab 里被盖住。
+                val listStatusInset = if (presentation.immersiveStatusBar) 0.dp else statusBarTop
+                (tabRowBottom + gap - listStatusInset - 4.dp).coerceAtLeast(0.dp)
             },
             trackBackProgress = pager.currentPage == 1,
             threadPlayerBottom = if (splitPanes) statusBarTop + 52.dp else playerBlockHeight,

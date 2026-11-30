@@ -20,4 +20,15 @@ class SheetHeightTest {
         assertEquals(360.dp, SheetHeight.FULL.bodyHeight(400.dp, 24.dp))
         assertEquals(0.dp, SheetHeight.FULL.bodyHeight(30.dp, 24.dp))
     }
+
+    /**
+     * 视频页把播放器下沿当作面板最高点：显式上限不能再被 MEDIUM 的 600dp 截短，
+     * 否则「贴住播放器底部」永远差一截；同时仍受窗口可用高度约束。
+     */
+    @Test fun explicitMaxBodyHeightWinsOverTheMediumNaturalCap() {
+        assertEquals(750.dp, resolveSheetBodyHeight(600.dp, 750.dp, 979.dp))
+        assertEquals(600.dp, resolveSheetBodyHeight(600.dp, null, 979.dp))
+        assertEquals(979.dp, resolveSheetBodyHeight(600.dp, 1200.dp, 979.dp))
+        assertEquals(480.dp, resolveSheetBodyHeight(600.dp, 480.dp, 979.dp))
+    }
 }

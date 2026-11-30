@@ -4,6 +4,8 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Rect
 import com.aritxonly.bdfun.core.model.video.VideoItem
@@ -14,8 +16,8 @@ import com.aritxonly.teak.common.navigation.TeakMorphMenuState
  * @param dividerIndex 旧内容第一项的下标，-1 表示本轮不加分隔条。
  */
 internal fun LazyGridScope.homeVideoItems(
-    state: HomeFeedState, videos: List<VideoItem>, largeCards: Boolean, ui: HomePresentationStateHolder,
-    onOpenVideo: (VideoItem) -> Unit, host: HomePresentationHost,
+    state: HomeFeedState, videos: List<VideoItem>, largeCards: Boolean, autoPlay: HomeLargeCardAutoPlay,
+    ui: HomePresentationStateHolder, onOpenVideo: (VideoItem) -> Unit, host: HomePresentationHost,
     dividerIndex: Int = -1, onDividerClick: () -> Unit = {},
 ) {
 val card: @Composable (VideoItem) -> Unit = { video ->
@@ -39,8 +41,13 @@ val card: @Composable (VideoItem) -> Unit = { video ->
                 state.menuState = cardMenu
             }
         }
+        // derivedStateOf 只在“这张卡是否正在播放”翻转时触发重组，选中项变化不会让整格一起重绘。
+        val playing by remember(autoPlay.enabled, autoPlay.quality, ui.autoPlayId, video.bvid) {
+            derivedStateOf { autoPlay.enabled && ui.autoPlayId.value == video.bvid }
+        }
         host.card(
             video, largeCards,
+            autoPlay.copy(playing = playing),
             openVideo,
             openLongPress,
             openLongPress,

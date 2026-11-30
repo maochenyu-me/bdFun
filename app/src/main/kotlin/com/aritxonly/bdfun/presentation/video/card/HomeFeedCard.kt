@@ -1,12 +1,16 @@
 package com.aritxonly.bdfun.ui
 
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.core.model.video.VideoItem
+import com.aritxonly.bdfun.feature.home.presentation.HomeLargeCardAutoPlay
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 共享卡片保持原anchor与绘制；首页模块只传入打开/长按动作。 */
@@ -14,6 +18,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal fun HomeFeedCard(
     video: VideoItem,
     largeCards: Boolean,
+    autoPlay: HomeLargeCardAutoPlay,
     onOpen: () -> Unit,
     onLongClick: (Rect) -> Unit,
     onMoreClick: (Rect) -> Unit,
@@ -41,12 +46,28 @@ internal fun HomeFeedCard(
             backgroundColor = bgArgb,
         ) { onOpen() }
     }
+    val playing = largeCards && autoPlay.playing && !blurred
+    val autoPlayMedia: (@Composable BoxScope.() -> Unit)? = if (playing) {
+        {
+            InlineVideoPlayer(
+                video = video,
+                muted = autoPlay.muted,
+                quality = autoPlay.quality,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    } else null
     if (largeCards) {
         VideoLargeCard(video = video, modifier = oneTake.modifier,
             onClick = if (blurred) ({}) else openCard,
             onLongPressRect = if (blurred) null else onLongClick,
             onMoreClick = if (blurred) null else onMoreClick,
             moreMorphState = moreMorphState, onMoreMorphTrigger = onMoreMorphTrigger,
+            autoPlayUi = LargeCardAutoPlayUi(
+                media = autoPlayMedia,
+                muted = autoPlay.muted,
+                onToggleMute = if (playing) autoPlay.onToggleMuted else null,
+            ),
             undo = VideoCardUndo(blurred = blurred, undoOnly = blurred, onUndo = undoThis, undoMessage = undoMessage))
     } else {
         VideoGridCard(video = video, modifier = oneTake.modifier,
@@ -59,4 +80,3 @@ internal fun HomeFeedCard(
             ))
     }
 }
-

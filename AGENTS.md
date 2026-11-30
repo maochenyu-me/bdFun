@@ -1082,3 +1082,14 @@ D
 - **返回层级**：`MusicActivity` 新增 `OnBackPressedDispatcher` 回调（走 dispatcher 是为了让预测性返回手势也生效），`hasOpenPanel()`/`dismissPanel()` 放在 `MusicPlayerStateHolder`。顶栏返回键同样先收面板：从「更多」里点进来的返回预期是回播放页，不是退出听视频。
 - 新增 5 条 `MusicPlayModeTest` 用例覆盖：单曲循环下手动上一首/下一首真的换歌、自动续播仍不换、其它模式行为不变、单曲队列按下一首不炸。
 - `checkKotlinSizes` 仍 0 违规，`checkLayering` 全套通过，debug/release 构建通过。
+### 2026-11-29 首页大卡自动播放、顶栏模糊对齐、视频页 sheet 与沉浸评论、根返回
+
+- 首页大卡自动播放：大卡（`home_card_style=1`）下新增「大卡自动播放」（`home_large_auto_play`，默认关闭）与「大卡自动播放清晰度」（`home_large_auto_play_quality`，480P/720P/1080P，最高 1080P）；自动播放只在 `home_card_style=1` 时出现，画质再叠 `&&home_large_auto_play`，自动播放关闭就不显示；静音开关 `home_large_auto_play_muted`（默认静音）只在卡片喇叭按钮里切换，和动态页 `dynamic_auto_play_muted` 同一套做法、不占设置行。三项都属于 `AppearanceSettings`（挨着 `homeCardStyle`），不要再塞进已经接近 400 行的 `PlaybackSettingsStateHolder`。
+- 选择逻辑参考动态页：滚动停稳 2s，选视口中心最近的视频；滚动中/切页/搜索/被「不感兴趣」/离开首页都立刻清空。状态在 `HomeLargeCardAutoPlayEffect` + `HomePresentationStateHolder.autoPlayId`，卡片用 `derivedStateOf` 只订阅“我是否在播”，不要每项直接读 id 导致整格重组。内嵌画面走 app 的 `InlineVideoPlayer(quality=...)`，`AppContainer.inlineVideoStateHolder(bvid, quality)` 显式传画质，动态页不传时仍用 `dynamic_auto_play_quality`。
+- 大卡列数：`core:domain/HomeCardGridPolicy`。大型设备（sw≥840dp）横屏 4 列、中型（sw≥600）横屏 2 列；竖屏与手机（含手机横屏）1 列。设备大小只看 `smallestWidthDp`，不能用旋转后的窗口宽度。
+- 哔哩哔哩/经典布局竖屏首页顶栏是 104dp（分段条另起一行），渐进模糊会跟着拉长，比 HyperOS 4 多糊一截。`ProgressiveTopBarMaterial` 新增 `materialContentHeightLimit`：只限制**背景**材质高度（按 64dp 单行 + 状态栏），前景仍按完整 104dp 测量，分段条不会被裁。`MainHomeChrome` 通过 `homeBarMaterialHeightLimit` 传这个上限。
+- 视频页 sheet 最高点贴播放器下沿：`rememberVideoSheetMaxHeight` 改为 `窗口高度 - 播放器底边`（去掉 32dp 预留），并新增纯函数 `resolveVideoSheetMaxHeight` 与单测。`MiuixBottomSheet` 的 `maxBodyHeight` 现在就是实际高度上限（`resolveSheetBodyHeight`），**不能**再和 MEDIUM 的 600dp 自然高度取小，否则面板永远够不到播放器底部；分P 仍用 `min(内容高度, 上限)` 保持内容适配。短窗下限 200dp。
+- 沉浸状态栏下视频页「按热度」被 tab 挡住：沉浸时播放器窗口会隐藏状态栏，`WindowInsets.statusBars` 补位为 0；评论区不能再按 `statusBarTop` 反算 `topInset`。`VideoDetailContentPager` 现在沉浸态 `listStatusInset = 0.dp`，非沉浸保持原公式不变（不要动没开沉浸的页面）。
+- 根返回（首页再返回）改为 `moveTaskToBack(true)`：`MainActivity` 里注册最低优先级的 `OnBackPressedCallback`，搜索/弹层等后注册的 BackHandler 仍先消费；不再 finish MainActivity，后台播放/下载和页面状态都保留。`MainShellEffects` 里原来只针对后台播放的那条返回处理已删除。
+- 设置项收口：删除「信息流帧率」`feed_refresh_rate`（主界面固定请求 `DEFAULT_FEED_REFRESH_RATE=120`，不再有 60/自适应入口；`normalizeFeedRefreshRate` 与对应单测一并删除），只保留「智能刷新率」；动态画质加 `visible_when: dynamic_auto_play`。文案：高级材质补「Deadliner 自研玻璃渲染管线，如使用时卡顿可尝试关闭」、进度条常显补「播放器底部显示播放进度」、播放控件补「唱片使用方法详见帮助中心」，删除显示评论数与大卡各选项的解释。
+- 验证：`:app:assembleDebug`、`:app:testDebugUnitTest`、`:core:domain:test`、`:TeakUI:testDebugUnitTest`、`checkLayering`（Kotlin PSI 0 violations）通过。装机（MuMu / 127.0.0.1:16448）：大卡手机竖屏 1 列、平板横屏 2 列（sw800）与 4 列（sw1066）、平板竖屏 1 列；自动播放 2s 后起播、静音按钮写回偏好；哔哩哔哩布局首页模糊范围收到单行顶栏；沉浸态评论首行位于 tab 下方；首页返回落到桌面且进程 PID 不变。已知与本轮无关：Windows 上 `FileRecommendationStorageTest` 因 `File.renameTo` 不能覆盖已存在文件而失败（Linux CI 正常）；视频页顶右「更多」等图标在沉浸态下点击无效的问题为修改前既有现象，本轮未动。

@@ -23,6 +23,8 @@ import androidx.compose.ui.unit.dp
 import com.aritxonly.teak.common.chrome.LocalProgressiveTopBarMaterialHosted
 import com.aritxonly.teak.common.chrome.LocalTopBarButtonMaterialProgress
 import com.aritxonly.teak.common.material.LocalTeakBackdrop
+import com.aritxonly.teak.common.material.LocalTeakGlassShadowSuppressed
+import com.aritxonly.teak.common.material.LocalTopBarGlassShadowHost
 import com.aritxonly.teak.common.theme.TeakUiStyle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -62,6 +64,9 @@ class TeakMorphMenuState {
 
     internal val anchor = GlassPopupAnchor()
 
+    /** 原按钮隐藏期间，顶栏宿主仍单独绘制它的阴影。 */
+    internal var anchorShadowHosted by mutableStateOf(false)
+
     /** 触发按钮的可复用副本；形变起点由 Miuix 使用。 */
     internal var triggerContent by mutableStateOf<(@Composable () -> Unit)?>(null)
 }
@@ -89,23 +94,23 @@ fun TeakMorphMenuAnchor(
     // 避免每帧重建副本 lambda 并把宿主标记为脏。
     val hostedNow = LocalProgressiveTopBarMaterialHosted.current
     val progressNow = LocalTopBarButtonMaterialProgress.current
-    val hostedState = remember { mutableStateOf(hostedNow) }
+    val shadowHosted = progressNow != null && LocalTopBarGlassShadowHost.current != null
+    val hostedState = rememberUpdatedState(hostedNow)
     val progressRef = rememberUpdatedState(progressNow)
-    SideEffect {
-        hostedState.value = hostedNow
-    }
     val currentContent by rememberUpdatedState(content)
-    val copy = remember {
+    val copy = remember(state) {
         @Composable {
             androidx.compose.runtime.CompositionLocalProvider(
                 LocalProgressiveTopBarMaterialHosted provides hostedState.value,
                 LocalTopBarButtonMaterialProgress provides progressRef.value,
+                LocalTeakGlassShadowSuppressed provides state.anchorShadowHosted,
             ) {
                 currentContent {}
             }
         }
     }
     SideEffect {
+        state.anchorShadowHosted = shadowHosted
         if (state.triggerContent !== copy) state.triggerContent = copy
     }
 
@@ -160,7 +165,7 @@ fun TeakMorphMenuHost(
     onDismiss: (() -> Unit)? = null,
     content: @Composable ColumnScope.(dismiss: (after: () -> Unit) -> Unit) -> Unit,
 ) {
-    val backdrop = LocalTeakBackdrop.current
+    val backdrop = LocalTeakBackdrop.current.takeUnless { TeakUiStyle.isClassic }
     val scope = rememberCoroutineScope()
 
     val dismiss: (after: () -> Unit) -> Unit = remember(scope) {
@@ -191,7 +196,8 @@ fun TeakMorphMenuHost(
                 onDismiss?.invoke()
             },
             anchor = state.anchor,
-            backdrop = if (TeakUiStyle.isClassic) null else backdrop,
+            backdrop = backdrop,
+            fadeShadowOnDismiss = backdrop != null && state.anchorShadowHosted,
             anchorContent = {
                 val copy = state.triggerContent
                 Box(Modifier.fillMaxSize()) {

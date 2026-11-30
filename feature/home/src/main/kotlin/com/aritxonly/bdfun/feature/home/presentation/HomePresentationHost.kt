@@ -15,7 +15,7 @@ class HomePresentationHost(
     val topBarHeight: Dp,
     val gridCells: (Dp, Dp) -> GridCells,
     val card: @Composable (
-        VideoItem, Boolean, () -> Unit, (Rect) -> Unit, (Rect) -> Unit,
+        VideoItem, Boolean, HomeLargeCardAutoPlay, () -> Unit, (Rect) -> Unit, (Rect) -> Unit,
         com.aritxonly.teak.common.navigation.TeakMorphMenuState?, (() -> Unit)?,
     ) -> Unit,
     val loading: @Composable (Color, Dp) -> Unit,

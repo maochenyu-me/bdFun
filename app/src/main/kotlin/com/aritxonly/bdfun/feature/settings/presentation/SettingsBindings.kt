@@ -22,7 +22,6 @@ open class SettingsBindings internal constructor(
     override val general: com.aritxonly.bdfun.core.domain.GeneralSettings get() = this
     val state get() = controller.state
     private val projection = SettingsPresentationStateHolder(scope, state) { TeakMotion.enabled = controller.animationsEnabled }
-    override var feedRefreshRate: Int by projection.property("feedRefreshRateState", { controller.feedRefreshRate }, { controller.feedRefreshRate = it })
     override var dynamicColor: Boolean by projection.property("dynamicColorState", { controller.dynamicColor }, { controller.dynamicColor = it })
     override var previewNoticeAcked: Boolean by projection.property("previewAckState", { controller.previewNoticeAcked }, { controller.previewNoticeAcked = it })
     override var refractionEnabled: Boolean by projection.property("refractionState", { controller.refractionEnabled }, { controller.refractionEnabled = it })
@@ -97,6 +96,9 @@ open class SettingsBindings internal constructor(
     override var dynamicAutoPlay: Boolean by projection.property("dynamicAutoPlayState", { controller.dynamicAutoPlay }, { controller.dynamicAutoPlay = it })
     override var dynamicAutoPlayMuted: Boolean by projection.property("dynamicAutoPlayMutedState", { controller.dynamicAutoPlayMuted }, { controller.dynamicAutoPlayMuted = it })
     override var dynamicAutoPlayQuality: Int by projection.property("dynamicAutoPlayQualityState", { controller.dynamicAutoPlayQuality }, { controller.dynamicAutoPlayQuality = it })
+    override var homeLargeAutoPlay: Boolean by projection.property("homeLargeAutoPlayState", { controller.homeLargeAutoPlay }, { controller.homeLargeAutoPlay = it })
+    override var homeLargeAutoPlayMuted: Boolean by projection.property("homeLargeAutoPlayMutedState", { controller.homeLargeAutoPlayMuted }, { controller.homeLargeAutoPlayMuted = it })
+    override var homeLargeAutoPlayQuality: Int by projection.property("homeLargeAutoPlayQualityState", { controller.homeLargeAutoPlayQuality }, { controller.homeLargeAutoPlayQuality = it })
     override var bluetoothLatencyEnabled: Boolean by projection.property("btLatencyEnabledState", { controller.bluetoothLatencyEnabled }, { controller.bluetoothLatencyEnabled = it })
     override var recommendWeb: Boolean by projection.property("recommendWebState", { controller.recommendWeb }, { controller.recommendWeb = it })
     override var homeHeroCarousel: Boolean by projection.property("homeHeroCarouselState", { controller.homeHeroCarousel }, { controller.homeHeroCarousel = it })

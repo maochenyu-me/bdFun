@@ -10,16 +10,17 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.basic.*
 import top.yukonga.miuix.kmp.icon.extended.*
 import top.yukonga.miuix.kmp.icon.extended.ChevronBackward
+import top.yukonga.miuix.kmp.icon.glass.HomeOutline
 
 @Composable
 internal fun InlineBackGlyph() {
     AppGlyph(MiuixIcons.ChevronBackward, Color.White, size = 20.dp)
 }
 
-/** 首页与其他入口共用默认 Regular。 */
+/** 半屏「返回首页」用 Miuix 玻璃图标集的空心 HomeOutline，和实心的常规 Home 区分开。 */
 @Composable
 internal fun InlineHomeGlyph(tint: Color = Color.White) {
-    AppGlyph(MiuixIcons.Home, tint, size = 21.dp)
+    AppGlyph(MiuixIcons.Glass.HomeOutline, tint, size = 21.dp)
 }
 
 /** 相同耳机语义共用同一 Lucide 资源。 */

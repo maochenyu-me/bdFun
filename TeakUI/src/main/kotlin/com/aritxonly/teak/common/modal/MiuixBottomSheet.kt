@@ -93,7 +93,9 @@ fun MiuixBottomSheet(
         WindowInsets.displayCutout.asPaddingValues().calculateTopPadding(),
         WindowInsets.captionBar.asPaddingValues().calculateTopPadding())
     val naturalHeight = sheetHeight.bodyHeight(LocalWindowInfo.current.containerDpSize.height, systemTop)
-    val bodyHeight = maxBodyHeight?.let { minOf(naturalHeight, it) } ?: naturalHeight
+    val maxAvailableHeight = (LocalWindowInfo.current.containerDpSize.height -
+        sheetHeight.topInset(systemTop) - 8.dp).coerceAtLeast(0.dp)
+    val bodyHeight = resolveSheetBodyHeight(naturalHeight, maxBodyHeight, maxAvailableHeight)
     val bottomRadius = sheetBottomCornerRadius(
         LocalWindowInfo.current.containerDpSize.width, ScaffoldSheetMaxWidth,
     )

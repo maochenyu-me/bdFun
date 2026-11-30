@@ -592,6 +592,7 @@ internal fun Modifier.glassPopupAnchorValue(anchor: GlassPopupAnchor, trackBound
  * @param gap Gap between the control and the panel.
  * @param contentPadding Padding around the items.
  * @param onMeasured Called with the final panel size. Use its width as the submenu's minimum width.
+ * @param fadeShadowOnDismiss Fade the panel shadow with the returning custom anchor content.
  * @param content The items.
  */
 @Composable
@@ -613,6 +614,7 @@ fun BoxScope.GlassTransformPopup(
     gap: Dp = 0.dp,
     contentPadding: PaddingValues = PaddingValues(vertical = GlassPopupDefaults.ContentPaddingVertical),
     onMeasured: ((Size) -> Unit)? = null,
+    fadeShadowOnDismiss: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val transition = updateTransition(show, label = "glassTransformPopup")
@@ -762,13 +764,24 @@ fun BoxScope.GlassTransformPopup(
     )
 
     val hostOrigin = remember { mutableStateOf(Offset.Zero) }
-    val shadowAlpha = remember(anchorSurface, visuals.alpha, materialProgress) {
+    // 自绘锚点带着自己的阴影回到顶栏，弹层阴影应先淡出，避免卸载时整层跳掉。
+    val dismissShadowAlpha = if (fadeShadowOnDismiss && anchorSurface == null && visuals.shadow != null) {
+        animateFloatAsState(
+            targetValue = if (show) 1f else 0f,
+            animationSpec = GlassMotion.transformIconMaterial(entering = show),
+            label = "glassTransformShadow",
+        )
+    } else {
+        null
+    }
+    val shadowAlpha = remember(anchorSurface, visuals.alpha, materialProgress, dismissShadowAlpha) {
         {
-            if (anchorSurface != null && anchorSurface.shadow == null) {
-                visuals.alpha * materialProgress.value
+            val fraction = if (anchorSurface != null && anchorSurface.shadow == null) {
+                materialProgress.value
             } else {
-                visuals.alpha
+                dismissShadowAlpha?.value ?: 1f
             }
+            visuals.alpha * fraction
         }
     }
 

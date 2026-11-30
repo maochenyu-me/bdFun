@@ -46,6 +46,8 @@ internal fun BoxScope.MainTopBarChrome(
      * 由调用方按自己的时间线淡出，避免在这里再开一套动画。
      */
     extraAlpha: () -> Float = { 1f },
+    /** 多行顶栏只让背景材质按单行高度铺；null 表示按内容高度（默认）。 */
+    materialContentHeightLimit: androidx.compose.ui.unit.Dp? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val ui = shell.ui
@@ -89,6 +91,7 @@ internal fun BoxScope.MainTopBarChrome(
         ) {
             ProgressiveTopBarMaterial(
                 onMaterialHeightPx = { px -> if (px != materialHeightPx) materialHeightPx = px },
+                materialContentHeightLimit = materialContentHeightLimit,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Box(

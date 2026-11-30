@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.feature.home.presentation
 
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -18,6 +19,14 @@ internal class HomePresentationStateHolder {
     val pointMenuState = com.aritxonly.teak.common.navigation.TeakMorphMenuState()
     var openPointMenu by mutableStateOf(false)
     var pullOffset by mutableFloatStateOf(0f)
-    /** 「上次刷新到这里」分隔条在网格里的下标；-1 表示本轮没有分隔条。 */
+/** 「上次刷新到这里」分隔条在网格里的下标；-1 表示本轮没有分隔条。 */
     var refreshDividerIndex by mutableIntStateOf(-1)
+
+    /** 当前自动播放的大卡 bvid；卡片按自身 key 比较，只有旧/新两张卡会重组。 */
+    private val autoPlayIdState = mutableStateOf<String?>(null)
+    val autoPlayId: State<String?> = autoPlayIdState
+
+    fun selectAutoPlay(bvid: String?) {
+        if (autoPlayIdState.value != bvid) autoPlayIdState.value = bvid
+    }
 }

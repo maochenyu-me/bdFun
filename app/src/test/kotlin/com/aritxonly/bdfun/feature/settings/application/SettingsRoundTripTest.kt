@@ -16,8 +16,6 @@ class SettingsRoundTripTest(private val case: SettingCase<*>) {
         @JvmStatic @Parameterized.Parameters(name = "{0}")
         fun cases(): List<Array<Any>> {
             val cases = listOf(
-            SettingCase("feedRefreshRate", 120, 60, { it.feedRefreshRate }, { s, v -> s.feedRefreshRate = v }),
-            SettingCase("feedRefreshRate", 120, 0, { it.feedRefreshRate }, { s, v -> s.feedRefreshRate = v }),
             SettingCase("dynamicColor", false, true, { it.dynamicColor }, { s, v -> s.dynamicColor = v }),
             SettingCase("previewNoticeAcked", false, true, { it.previewNoticeAcked }, { s, v -> s.previewNoticeAcked = v }),
             SettingCase("refractionEnabled", true, false, { it.refractionEnabled }, { s, v -> s.refractionEnabled = v }),
@@ -92,6 +90,9 @@ class SettingsRoundTripTest(private val case: SettingCase<*>) {
             SettingCase("dynamicAutoPlay", true, false, { it.dynamicAutoPlay }, { s, v -> s.dynamicAutoPlay = v }),
             SettingCase("dynamicAutoPlayMuted", true, false, { it.dynamicAutoPlayMuted }, { s, v -> s.dynamicAutoPlayMuted = v }),
             SettingCase("dynamicAutoPlayQuality", 64, 80, { it.dynamicAutoPlayQuality }, { s, v -> s.dynamicAutoPlayQuality = v }),
+            SettingCase("homeLargeAutoPlay", false, true, { it.homeLargeAutoPlay }, { s, v -> s.homeLargeAutoPlay = v }),
+            SettingCase("homeLargeAutoPlayMuted", true, false, { it.homeLargeAutoPlayMuted }, { s, v -> s.homeLargeAutoPlayMuted = v }),
+            SettingCase("homeLargeAutoPlayQuality", 64, 80, { it.homeLargeAutoPlayQuality }, { s, v -> s.homeLargeAutoPlayQuality = v }),
             SettingCase("bluetoothLatencyEnabled", false, true, { it.bluetoothLatencyEnabled }, { s, v -> s.bluetoothLatencyEnabled = v }),
             SettingCase("recommendWeb", false, true, { it.recommendWeb }, { s, v -> s.recommendWeb = v }),
             SettingCase("homeHeroCarousel", true, false, { it.homeHeroCarousel }, { s, v -> s.homeHeroCarousel = v }),

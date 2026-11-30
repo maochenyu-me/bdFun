@@ -35,8 +35,8 @@ object AppGraph {
         checkNotNull(container) { "AppGraph 尚未初始化" }.bangumiRankBoardState(rankId, oid, title)
     internal fun onboardingStateHolder(scope: kotlinx.coroutines.CoroutineScope, step: Int) =
         checkNotNull(container) { "AppGraph 尚未初始化" }.onboardingStateHolder(scope, step)
-    internal fun inlineVideoStateHolder(bvid: String) =
-        checkNotNull(container) { "AppGraph 尚未初始化" }.inlineVideoStateHolder(bvid)
+    internal fun inlineVideoStateHolder(bvid: String, quality: Int) =
+        checkNotNull(container) { "AppGraph 尚未初始化" }.inlineVideoStateHolder(bvid, quality)
     internal fun inlinePlayback(context: Context, bvid: String, muted: Boolean) =
         checkNotNull(container) { "AppGraph 尚未初始化" }.createInlinePlayback(context, bvid, muted)
     internal fun dynamicDetailStateHolder(initial: com.aritxonly.bdfun.data.FeedItem) =

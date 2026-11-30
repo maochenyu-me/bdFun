@@ -1,7 +1,6 @@
 package com.aritxonly.bdfun.core.domain
 
 interface AppearanceSettings {
-    var feedRefreshRate: Int
     var dynamicColor: Boolean
     var refractionEnabled: Boolean
     var tabClickRefresh: Boolean
@@ -20,6 +19,12 @@ interface AppearanceSettings {
     /** 动态页顶部 Tab 的顺序。 */
     var dynamicFeedTabOrder: List<String>
     var homeCardStyle: Int
+    /** 首页大卡自动播放：只在大卡样式下生效，默认关闭（避免首页一进来就耗流量）。 */
+    var homeLargeAutoPlay: Boolean
+    /** 首页大卡自动播放是否静音（默认静音，卡片上的喇叭按钮切换）。 */
+    var homeLargeAutoPlayMuted: Boolean
+    /** 首页大卡自动播放默认画质，最高 1080P(80)。 */
+    var homeLargeAutoPlayQuality: Int
     var shadowsEnabled: Boolean
     var scrollTopEnabled: Boolean
     var scrollTopSide: Int

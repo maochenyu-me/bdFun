@@ -57,6 +57,14 @@ internal fun MainTabPager(
     onDynamicUpProgress: (Float) -> Unit = {},
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val homeAutoPlay = remember(settings.homeLargeAutoPlay, settings.homeLargeAutoPlayMuted, settings.homeLargeAutoPlayQuality) {
+        com.aritxonly.bdfun.feature.home.presentation.HomeLargeCardAutoPlay(
+            enabled = settings.homeLargeAutoPlay,
+            muted = settings.homeLargeAutoPlayMuted,
+            quality = settings.homeLargeAutoPlayQuality,
+            onToggleMuted = { settings.homeLargeAutoPlayMuted = !settings.homeLargeAutoPlayMuted },
+        )
+    }
     val topBarHeight = homeTopBarHeight(settings.interfaceStyle)
     CompositionLocalProvider(
         LocalViewConfiguration provides rememberStricterSwipeConfiguration(),
@@ -82,6 +90,7 @@ internal fun MainTabPager(
                     topBarHeight = topBarHeight,
                     interactive = homeInteractive && pager.settledPage == 0 && !pager.isScrollInProgress,
                     context = context,
+                    homeAutoPlay = homeAutoPlay,
                 ) }
 
                 1 -> FeedScreen(
@@ -121,6 +130,7 @@ private fun HomeSectionPager(
     topBarHeight: androidx.compose.ui.unit.Dp,
     interactive: Boolean,
     context: android.content.Context,
+    homeAutoPlay: com.aritxonly.bdfun.feature.home.presentation.HomeLargeCardAutoPlay,
 ) {
     val channels = com.aritxonly.bdfun.core.domain.HomeChannelPolicy.ordered(
     settings.homeChannels, settings.homeChannelOrder,
@@ -170,7 +180,7 @@ private fun HomeSectionPager(
         overscrollEffect = null,
     ) { page ->
         val section = channels[page].ordinal
-        HomeSectionContent(section, homeFeed, session, settings, topBarHeight, interactive, context)
+        HomeSectionContent(section, homeFeed, session, settings, topBarHeight, interactive, context, homeAutoPlay)
     }
 }
 
@@ -183,6 +193,7 @@ private fun HomeSectionContent(
     homeFeed: com.aritxonly.bdfun.feature.home.presentation.HomeFeedState,
     session: UserProfile?, settings: SettingsBindings, topBarHeight: androidx.compose.ui.unit.Dp,
     interactive: Boolean, context: android.content.Context,
+    homeAutoPlay: com.aritxonly.bdfun.feature.home.presentation.HomeLargeCardAutoPlay,
 ) {
     when (section) {
         1 -> com.aritxonly.bdfun.presentation.live.LivePage(
@@ -208,6 +219,7 @@ private fun HomeSectionContent(
             cardStyle = settings.homeCardStyle,
             interactive = interactive,
             topBarHeight = topBarHeight,
+            autoPlay = homeAutoPlay,
             hero = com.aritxonly.bdfun.feature.home.presentation.HomeHeroOptions(
                 enabled = settings.homeHeroCarousel,
                 autoplay = settings.homeHeroCarouselAutoplay,

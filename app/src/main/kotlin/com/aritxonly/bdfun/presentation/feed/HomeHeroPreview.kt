@@ -18,7 +18,10 @@ import com.aritxonly.bdfun.core.model.video.VideoItem
  */
 @Composable
 internal fun HomeHeroPreview(video: VideoItem, modifier: Modifier) {
-    val holder = remember(video.bvid) { AppGraph.inlineVideoStateHolder(video.bvid) }
+    // [本地修改] 上游把 inlineVideoStateHolder 的画质改成必填（首页大卡自动播放要显式传）。
+    // 轮播是静音预览、没有独立画质设置，沿用动态页自动播放的画质即可。
+    val quality = AppGraph.settings.dynamicAutoPlayQuality
+    val holder = remember(video.bvid, quality) { AppGraph.inlineVideoStateHolder(video.bvid, quality) }
     val state by holder.state.collectAsState()
     LaunchedEffect(holder) { holder.load() }
     DisposableEffect(holder) {

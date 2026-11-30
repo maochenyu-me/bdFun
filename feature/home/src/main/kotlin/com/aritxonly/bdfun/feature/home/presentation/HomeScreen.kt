@@ -29,6 +29,7 @@ fun HomeScreen(
     state: HomeFeedState,
     onOpenVideo: (VideoItem) -> Unit,
     cardStyle: Int = 0,
+    autoPlay: HomeLargeCardAutoPlay = HomeLargeCardAutoPlay(),
     host: HomePresentationHost,
     interactive: Boolean = true,
     hero: HomeHeroOptions = HomeHeroOptions(),
@@ -57,9 +58,11 @@ fun HomeScreen(
         onCanceled = { state.pullFraction = 0f },
     )
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val largeCards = cardStyle == 1
     HomeInstanceEffect(host)
     HomeFeedEffects(state, ui, pull)
     HomeExposureEffect(state, interactive && ui.actionVideo == null)
+    HomeLargeCardAutoPlayEffect(state, ui, enabled = largeCards && autoPlay.enabled && interactive)
     val refreshConnection = remember(state) { pull.connection() }
 
     // 定位胶囊：本轮确实保留了旧内容才出现；点掉或超时后本次刷新不再弹。
@@ -84,9 +87,9 @@ fun HomeScreen(
         if (ui.pressPoint != androidx.compose.ui.geometry.Offset.Zero) {
             com.aritxonly.teak.common.navigation.TeakMorphPointAnchor(ui.pointMenuState, ui.pressPoint)
         }
-        HomeGridWithLocals(
-            state, cardStyle == 1, maxWidth, statusBarTop, ui, refreshConnection, scope, onOpenVideo,
-            host, hero, refresh,
+HomeGridWithLocals(
+            state, cardStyle == 1, autoPlay, HomeGridGeometry(maxWidth, maxHeight, statusBarTop),
+            ui, refreshConnection, scope, onOpenVideo, host, hero, refresh,
         )
         HomeRefreshNewItemsTip(
             count = state.newItemCount,
@@ -116,8 +119,8 @@ fun HomeScreen(
 private fun HomeGridWithLocals(
     state: HomeFeedState,
     largeCards: Boolean,
-    width: androidx.compose.ui.unit.Dp,
-    statusBarTop: androidx.compose.ui.unit.Dp,
+    autoPlay: HomeLargeCardAutoPlay,
+    geometry: HomeGridGeometry,
     ui: HomePresentationStateHolder,
     refreshConnection: androidx.compose.ui.input.nestedscroll.NestedScrollConnection,
     scope: kotlinx.coroutines.CoroutineScope,
@@ -132,7 +135,8 @@ private fun HomeGridWithLocals(
         LocalHomeUndoMessages provides state.undoMessages,
     ) {
         HomeVideoGrid(
-            state, largeCards, width, statusBarTop, ui, refreshConnection, scope, onOpenVideo, host, hero,
+            state, largeCards, autoPlay, geometry,
+            ui, refreshConnection, scope, onOpenVideo, host, hero,
             refreshOptions = refresh,
             onDividerClick = {
                 // 「回顶刷新」：先回到顶部，再按一次刷新（会重新计算保留内容与分隔条）。

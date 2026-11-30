@@ -9,16 +9,6 @@ internal class AppearanceSettingsStateHolder(
     floats: FloatSettingsWriter,
     codec: SearchHistoryCodec,
 ) : SettingsGroupStateHolder(prefs, values, floats, codec), AppearanceSettings {
-    private val feedRefreshRateState = stateCell("feedRefreshRateState",
-        normalizeFeedRefreshRate(prefs.getInt("feed_refresh_rate", DEFAULT_FEED_REFRESH_RATE)))
-
-    override var feedRefreshRate: Int
-        get() = feedRefreshRateState.value
-        set(value) {
-            feedRefreshRateState.value = normalizeFeedRefreshRate(value)
-            prefs.edit().putInt("feed_refresh_rate", feedRefreshRateState.value).apply()
-        }
-
     private val dynamicColorState = stateCell("dynamicColorState", prefs.getBoolean("dynamic_color", false))
 
     private val tabClickRefreshState = stateCell("tabClickRefreshState",
@@ -99,6 +89,21 @@ internal class AppearanceSettingsStateHolder(
         }
 
     private val homeCardStyleState = stateCell("homeCardStyleState", prefs.getInt("home_card_style", 0))
+
+    /** 大卡自动播放：默认关闭，只有显式打开后才请求预览地址。 */
+
+    private val homeLargeAutoPlayState =
+        stateCell("homeLargeAutoPlayState", prefs.getBoolean("home_large_auto_play", false))
+
+    /** 大卡自动播放是否静音（默认静音，和动态页一致）。 */
+
+    private val homeLargeAutoPlayMutedState =
+        stateCell("homeLargeAutoPlayMutedState", prefs.getBoolean("home_large_auto_play_muted", true))
+
+    /** 大卡自动播放清晰度：只提供 480P/720P/1080P，最高 1080P。 */
+
+    private val homeLargeAutoPlayQualityState =
+        stateCell("homeLargeAutoPlayQualityState", prefs.getInt("home_large_auto_play_quality", DefaultHomeLargeAutoPlayQuality))
 
     private val shadowsState = stateCell("shadowsState", prefs.getBoolean("shadows", true))
 
@@ -214,6 +219,30 @@ internal class AppearanceSettingsStateHolder(
         set(value) {
             homeCardStyleState.value = value.coerceIn(0, 1)
             prefs.edit().putInt("home_card_style", homeCardStyleState.value).apply()
+        }
+
+    override var homeLargeAutoPlay: Boolean
+        get() = homeLargeAutoPlayState.value
+        set(value) {
+            homeLargeAutoPlayState.value = value
+            prefs.edit().putBoolean("home_large_auto_play", value).apply()
+        }
+
+    override var homeLargeAutoPlayMuted: Boolean
+        get() = homeLargeAutoPlayMutedState.value
+        set(value) {
+            homeLargeAutoPlayMutedState.value = value
+            prefs.edit().putBoolean("home_large_auto_play_muted", value).apply()
+        }
+
+    override var homeLargeAutoPlayQuality: Int
+        get() = homeLargeAutoPlayQualityState.value.takeIf { it in HomeLargeAutoPlayQualities }
+            ?: DefaultHomeLargeAutoPlayQuality
+        set(value) {
+            val normalized = value.takeIf { it in HomeLargeAutoPlayQualities }
+                ?: DefaultHomeLargeAutoPlayQuality
+            homeLargeAutoPlayQualityState.value = normalized
+            prefs.edit().putInt("home_large_auto_play_quality", normalized).apply()
         }
 
     override var shadowsEnabled: Boolean

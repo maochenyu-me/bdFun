@@ -7,9 +7,18 @@ import com.aritxonly.bdfun.core.model.video.VideoItem
 
 /** 动态预览仍先显示封面；地址失败后本次组合不重试，不增加额外加载 UI。 */
 @Composable
-fun InlineVideoPlayer(video: VideoItem, muted: Boolean = true, modifier: Modifier = Modifier) {
+fun InlineVideoPlayer(
+    video: VideoItem,
+    muted: Boolean = true,
+    modifier: Modifier = Modifier,
+    /** 显式画质（首页大卡自动播放）；null 时沿用动态页的自动播放画质。 */
+    quality: Int? = null,
+) {
     val owner = AppGraph.session.value?.mid
-    val controller = remember(owner, video.bvid) { AppGraph.inlineVideoStateHolder(video.bvid) }
+    val preferredQuality = quality ?: AppGraph.settings.dynamicAutoPlayQuality
+    val controller = remember(owner, video.bvid, preferredQuality) {
+        AppGraph.inlineVideoStateHolder(video.bvid, preferredQuality)
+    }
     val snapshot by key(controller) { controller.state.collectAsState() }
     DisposableEffect(controller) { onDispose { controller.close() } }
     LaunchedEffect(controller, video.bvid) { controller.load() }

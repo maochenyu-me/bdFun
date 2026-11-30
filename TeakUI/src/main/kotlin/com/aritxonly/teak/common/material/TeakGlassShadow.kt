@@ -2,6 +2,7 @@ package com.aritxonly.teak.common.material
 
 import com.aritxonly.teak.common.material.GlassShadowPreset
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import com.aritxonly.teak.common.material.LocalTeakMaterialSpec
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.Modifier
@@ -9,6 +10,7 @@ import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
@@ -16,6 +18,8 @@ import androidx.compose.ui.unit.dp
 
 // 来源与工作区指纹见 docs/DEADLINER_GLASS_SYNC.md；本地差异仅为详情页 1.10 倍 alpha。
 internal enum class TeakGlassShadowProfile { Standard, TopBarControl, ContentControl, ContentTopBarControl }
+
+internal val LocalTeakGlassShadowSuppressed = staticCompositionLocalOf { false }
 
 internal data class TeakGlassShadowTokens(
     val ambientRadius: Dp,
@@ -118,6 +122,7 @@ internal fun Modifier.teakGlassShadow(
     /** 顶栏宿主内使用：在 draw 阶段读取 alpha，避免每帧重组阴影宿主。 */
     alphaProvider: (() -> Float)? = null,
 ): Modifier {
+    if (LocalTeakGlassShadowSuppressed.current) return this
     val material = LocalTeakMaterialSpec.current
     val official = material.useOfficialMiuixGlass
     val host = LocalTopBarGlassShadowHost.current
@@ -129,8 +134,7 @@ internal fun Modifier.teakGlassShadow(
         )
     }
     // 没有独立阴影宿主时，不能把 alpha 包在整条 modifier 上——那会让内容一起变透明。
-    // alphaProvider 只在顶栏宿主分支里生效（由宿主在绘制阶段处理）；走到这里的普通宿主
-    // 退回静态 alpha，只影响投影本身，否则 Tab 文字、发弹幕胶囊会整体变透明。
+    // 这里退回静态 alpha，只影响投影本身。
     return drawTeakGlassShadow(shape, isDark, alpha, official, profile, material.shadowPreset)
 }
 

@@ -10,8 +10,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.lifecycleScope
 import com.aritxonly.bdfun.data.SettingsStore
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.distinctUntilChanged
 
 class MainActivity : BdFunActivity() {
     private lateinit var settings: SettingsStore
@@ -36,6 +34,15 @@ class MainActivity : BdFunActivity() {
         super.onCreate(savedInstanceState)
         com.aritxonly.bdfun.data.LogCollector.init(applicationContext)
         enableEdgeToEdge()
+        // 首页再按返回不再 finish：finish 会结束 MainActivity 并连带清掉后台播放/下载和
+        // 全部页面状态（看起来就是“直接杀掉后台”）。这里把整个任务收到后台，行为和按 Home
+        // 一致，进程与后台继续保留。注册得比 Compose 里所有 BackHandler 都早，所以搜索页、
+        // 弹层这些更靠内的返回逻辑仍然优先消费；只有没人处理时才落到这里。
+        onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                moveTaskToBack(true)
+            }
+        })
         AppGraph.ensure(applicationContext)
         incomingLinks = AppGraph.incomingVideoLinks()
         settings = AppGraph.settings
@@ -54,14 +61,10 @@ class MainActivity : BdFunActivity() {
                 ),
             )
         }
-        // 默认请求 120Hz；0 表示由系统自行选择，60 仍可在外观设置里手动选。
-        lifecycleScope.launch {
-            settings.state.map { settings.repository.appearance.feedRefreshRate }
-                .distinctUntilChanged().collect { rate ->
-                window.attributes = window.attributes.apply {
-                    preferredRefreshRate = rate.toFloat()
-                }
-            }
+        // 信息流固定请求 120Hz（「信息流帧率」设置项已移除）；静止降帧由「智能刷新率」
+        // 在 Android 15+ 上单独处理，60Hz 设备由系统自行降级。
+        window.attributes = window.attributes.apply {
+            preferredRefreshRate = com.aritxonly.bdfun.core.domain.DEFAULT_FEED_REFRESH_RATE.toFloat()
         }
         // 自动 CDN 测速只在用户打开 CDN 选择框时进行（与 PiliPlus 一致），
         // 冷启动不再静默下载十几个节点的测速样本。

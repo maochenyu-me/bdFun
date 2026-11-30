@@ -4,28 +4,14 @@ import com.aritxonly.teak.common.chrome.TeakPageChrome
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import com.aritxonly.bdfun.feature.settings.presentation.SettingsBindings
-import com.aritxonly.bdfun.ui.findHostActivity
-import com.aritxonly.bdfun.ui.BackgroundPlayback
 
 @Composable
-internal fun MainShellEffects(settings: SettingsBindings, shell: MainShellState) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+internal fun MainShellEffects(shell: MainShellState) {
     val ui = shell.ui
     val tabPagerState = shell.navigation.pager
     val selected = tabPagerState.currentPage
-    // 首页在开屏下面先组合好（网络同时开跑），开屏淡出即交叉淡化进入首页，不白屏。
-    // 后台播放时，从首页按返回不结束 App：整个任务收到后台，声音继续。
-    // 必须最先注册：BackHandler 后注册者优先收到返回事件，注册在这里，搜索与覆盖层
-    // 这些更靠内的返回逻辑才能先消费；否则有声音在放时，搜索页按返回会直接掉回桌面。
-    androidx.activity.compose.BackHandler(
-        enabled = !ui.showSearch &&
-            !shell.bottom.showBottomSearch &&
-            settings.backgroundPlay &&
-            BackgroundPlayback.active,
-    ) {
-        context.findHostActivity()?.moveTaskToBack(true)
-    }
+    // 首页根返回由 MainActivity 的 OnBackPressedCallback 统一处理（收到后台而不是 finish）；
+    // 这里只保留更靠内的返回逻辑：搜索与底栏搜索。后注册者优先，所以它们会先消费。
     // 系统返回键：结果页 → 带关键词/联想的搜索页 → 热搜首页 → 退出 App。
     androidx.activity.compose.BackHandler(enabled = ui.showSearch) {
         when {

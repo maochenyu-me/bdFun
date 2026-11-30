@@ -71,6 +71,7 @@
             "pref_name": "blur",
             "type": "switch",
             "title": "高级材质",
+            "subtitle": "Deadliner 自研玻璃渲染管线，如使用时卡顿可尝试关闭",
             "default": true
           },
           {
@@ -85,27 +86,6 @@
             "type": "switch",
             "title": "预测性返回",
             "default": false
-          },
-          {
-            "pref_name": "feed_refresh_rate",
-            "type": "dropdown",
-            "title": "信息流帧率",
-            "default": 120,
-            "subtitle": "主界面刷新率；自适应由系统决定",
-            "options": [
-              {
-                "title": "60",
-                "value": 60
-              },
-              {
-                "title": "120",
-                "value": 120
-              },
-              {
-                "title": "自适应",
-                "value": 0
-              }
-            ]
           },
           {
             "pref_name": "smart_refresh",
@@ -330,6 +310,7 @@
             "pref_name": "progress_bar_mode",
             "type": "dropdown",
             "title": "进度条常显",
+            "subtitle": "播放器底部显示播放进度",
             "default": 0,
             "options": [
               {
@@ -533,6 +514,7 @@
             "pref_name": "exit_video_control",
             "type": "dropdown",
             "title": "播放控件",
+            "subtitle": "唱片使用方法详见帮助中心",
             "default": 1,
             "options": [
               {
@@ -725,7 +707,6 @@
             "pref_name": "show_comment_count",
             "type": "switch",
             "title": "评论标签显示评论数",
-            "subtitle": "详情页「评论」标签后附带总数，如「评论 406」",
             "default": true
           },
           {
@@ -896,7 +877,7 @@
             ]
           },
           {
-            "pref_name": "home_hero_carousel",
+"pref_name": "home_hero_carousel",
             "type": "switch",
             "title": "首页顶部轮播封面",
             "subtitle": "推荐页顶部显示官方比例的视频封面轮播；关闭后直接显示普通视频流",
@@ -908,6 +889,34 @@
             "title": "轮播默认播放",
             "subtitle": "轮播视频出现在屏幕上时静音循环播放；默认只展示封面，点开后进入视频详情",
             "default": false
+          },
+          {
+            "pref_name": "home_large_auto_play",
+            "type": "switch",
+            "title": "大卡自动播放",
+            "default": false,
+            "visible_when": "home_card_style=1"
+          },
+          {
+            "pref_name": "home_large_auto_play_quality",
+            "type": "dropdown",
+            "title": "大卡自动播放清晰度",
+            "default": 64,
+            "options": [
+              {
+                "title": "1080P",
+                "value": 80
+              },
+              {
+                "title": "720P",
+                "value": 64
+              },
+              {
+                "title": "480P",
+                "value": 32
+              }
+            ],
+            "visible_when": "home_card_style=1&&home_large_auto_play"
           },
           {
             "pref_name": "recommend_web",
@@ -969,7 +978,8 @@
                 "title": "480P",
                 "value": 32
               }
-            ]
+            ],
+            "visible_when": "dynamic_auto_play"
           }
         ]
       },

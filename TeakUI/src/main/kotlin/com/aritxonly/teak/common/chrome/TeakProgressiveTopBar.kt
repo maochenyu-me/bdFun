@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.aritxonly.teak.common.material.LocalTeakBackdrop
 import com.aritxonly.teak.common.material.LocalTeakMaterialSpec
@@ -140,6 +141,14 @@ fun ProgressiveTopBarMaterial(
      * 位置：观感与裁剪无关，配方（半径/染色/起止）一个参数都不动。
      */
     onMaterialHeightPx: ((Int) -> Unit)? = null,
+    /**
+     * 背景材质的高度上限（顶栏内容高度，含状态栏，dp）。
+     *
+     * 哔哩哔哩布局把分段条另起一行放在搜索框下面，顶栏内容因此是 104dp；
+     * 但渐进模糊/染色应该只按单行顶栏（64dp）铺，观感才和 HyperOS 4 以及其他页面一致。
+     * 只限制背景，前景内容仍按完整高度测量、绘制。
+     */
+    materialContentHeightLimit: Dp? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     if (!enabled) { Box(modifier, content = content); return }
@@ -200,6 +209,15 @@ fun ProgressiveTopBarMaterial(
             minimumContentHeightPx = minimumContentHeightPx,
             materialHeightTrimPx = materialHeightTrimPx,
         )
+        // 多行顶栏只让背景按上限铺；前景仍按完整内容高度，避免把分段条裁掉。
+        val backgroundHeightPx = materialContentHeightLimit?.let { limit ->
+            resolveProgressiveTopBarHeightMetrics(
+                measuredTopBarHeightPx = with(density) { limit.roundToPx() }.coerceAtMost(height),
+                statusBarHeightPx = statusBarHeightPx,
+                minimumContentHeightPx = minimumContentHeightPx,
+                materialHeightTrimPx = materialHeightTrimPx,
+            ).materialHeightPx
+        } ?: heightMetrics.materialHeightPx
         // 上报放在测量之后：高度由内容决定，调用方只是把外层半透明层撑高，不会反过来改内容。
         if (onMaterialHeightPx != null &&
             reportedMaterialHeightPx[0] != heightMetrics.materialHeightPx
@@ -211,7 +229,7 @@ fun ProgressiveTopBarMaterial(
             measurables[0].measure(
                 Constraints.fixed(
                     width = width,
-                    height = heightMetrics.materialHeightPx,
+                    height = backgroundHeightPx,
                 ),
             )
         } else {

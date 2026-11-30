@@ -38,10 +38,11 @@ fun rememberStatusBarTop(): Dp {
 }
 
 /**
- * 视频页底部 sheet 的最大高度：让浮层从播放器下边界开始，不把半屏视频盖住。
+ * 视频页底部 sheet 的最大高度：让浮层最高能顶到播放器下边界，不把半屏视频盖住。
  *
  * 全屏、分栏或读不到播放器底边时返回 [fallback]（保持原 MEDIUM 高度）；
- * 正常的半屏竖屏播放器会得到「窗口高度 - 播放器底边 - 8dp」。
+ * 正常的半屏竖屏播放器会得到「窗口高度 - 播放器底边」，也就是展开到最高时
+ * 面板顶边正好贴着播放器下方那条线，中间不再留固定间隙。
  */
 @Composable
 fun rememberVideoSheetMaxHeight(
@@ -49,14 +50,26 @@ fun rememberVideoSheetMaxHeight(
     fullscreen: Boolean,
     fallback: Dp = 600.dp,
 ): Dp {
-    if (fullscreen || playerBottomPx <= 0f) return fallback
     val density = LocalDensity.current
     val windowHeight = androidx.compose.ui.platform.LocalWindowInfo.current.containerDpSize.height
-    val bottom = with(density) { playerBottomPx.toDp() }
-    // 24dp 拖拽条 + 8dp 间隙都算进预算：body 顶边才会落在播放器下沿之内。
-    val available = windowHeight - bottom - 32.dp
-    // 短窗/分栏也压住，不再退回 600dp 去盖住画面。
-    return available.coerceIn(200.dp, fallback)
+    val knownBottom = if (fullscreen || playerBottomPx <= 0f) null else with(density) { playerBottomPx.toDp() }
+    return resolveVideoSheetMaxHeight(windowHeight, knownBottom, fallback)
+}
+
+/**
+ * 视频页 sheet 的纯高度计算：最高点 = 播放器下沿（[windowHeight] - [playerBottom]）。
+ *
+ * [playerBottom] 为 null（全屏/分栏/还没测出播放器底边）时保留 [fallback]；
+ * 短窗口仍给 200dp 下限，避免面板只剩一条缝。
+ */
+internal fun resolveVideoSheetMaxHeight(
+    windowHeight: Dp,
+    playerBottom: Dp?,
+    fallback: Dp,
+): Dp = if (playerBottom == null || playerBottom <= 0.dp) {
+    fallback
+} else {
+    (windowHeight - playerBottom).coerceAtLeast(200.dp)
 }
 
 /** 导航栏高度（dp）：Dialog 里 `navigationBarsPadding()` 偶尔读不到 insets，用系统资源兜底。 */
