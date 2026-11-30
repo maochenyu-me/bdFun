@@ -1110,3 +1110,11 @@ D
 - 根因：`musicPlaybackSource()` 把 `PlaybackSource.autoPlay` **写死为 `true`**，`Media3MusicPlayerController.prepare()` 又把它直接赋给 `player.playWhenReady` —— `prepare` 这一行就已经开始拉流出声了；`MusicPlayerStateHolder` 里那句 `if (readAutoPlay()) controller.play()` 只是第二次调用，看起来像在遵守设置，实际早已开始播。
 - 修法：`musicPlaybackSource(... , autoPlay: Boolean)` 透传设置值；`loadAndPlay(track, autoPlay)` 由调用方决定意图——`start()`（进入页面 / 换视频重装队列）传 `state.playing || readAutoPlay()`（队列补全回来时用户已经按过播放就继续播），`playAt()`（手动切歌、自动续播）走默认 `true`。**不要再在 `loadAndPlay` 内部读设置**，否则自动续播会被这条开关掐掉。
 - 回归测试：`feature/music/.../MusicPlaybackAutoPlayTest`（4 项）断言 `autoPlay=false` 能透传到 `PlaybackSource`、默认值仍为 `true`、无音轨仍返回 null。
+
+### 2026-11-30 首页顶栏下方「黑色空隙」：旧缓存所致，非布局回归
+
+- 症状：首页推荐页顶栏（实心顶栏底边约 96dp）与轮播卡之间出现一大块纯黑，量级约 87dp；下拉一次或点顶栏回顶后恢复正常，之后一直正常。
+- 排查结论：**不是布局内边距的问题**。回顶后内容首行稳定在 102dp（顶栏 96dp + 6dp），与旧包（`213e2b34`）逐像素一致；`contentPadding.top = topBarHeight + statusBarTop + 6dp + sectionGap` 未改动，`graphicsLayer { translationY = ui.pullOffset }` 的下拉位移也确认恒为 0（临时日志验证过）。
+- 真实成因：**清缓存前遗留的旧数据**。用户清掉应用缓存后现象消失。发布版与 debug 版同代码、只有速度差异，属于「旧缓存内容 + LazyGrid 首帧锚定」的叠加，不是代码 bug。
+- 期间试过并在确认原因后**全部回退**（不要重新加回来）：`HomeHeroAnchorEffect`（首屏数据到达后 2s 内持续 `scrollToItem(0)` 校正）、以及 `HomeVideoGrid` 里的 `BDGAP` 临时日志。这些都属于事后补偿，会与用户正常滚动抢控制权。
+- 教训：遇到「手动回顶就好了」这种症状，先对比**回顶后的坐标**是否与历史版本一致，一致就说明布局没错，优先怀疑缓存/时序，不要急着在布局里加补偿逻辑。
