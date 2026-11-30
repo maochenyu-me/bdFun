@@ -1021,7 +1021,7 @@
             "pref_name": "hide_charge_only_video",
             "type": "switch",
             "title": "隐藏充电专属视频",
-            "subtitle": "开启后，动态、首页推荐/热门与搜索结果中的充电专属视频不再显示",
+            "subtitle": "开启后，动态、首页推荐/热门与搜索结果中的充电专属视频不再显示；重启应用后生效",
             "default": false
           }
         ]

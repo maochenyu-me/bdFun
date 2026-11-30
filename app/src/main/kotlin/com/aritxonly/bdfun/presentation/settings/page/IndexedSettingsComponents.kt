@@ -100,4 +100,8 @@ private fun updateIndexedSetting(controller: IndexedSettingsStateHolder, runtime
     val result = controller.update(key, value)
     if (result is SettingUpdate.Rejected) runtime.navigation.onNotify(result.reason)
     if (key == "interface_style") com.aritxonly.teak.common.theme.TeakUiStyle.style = runtime.settings.interfaceStyle
+    // [本地修改] 充电过滤在进程启动时读取，开启后提示需要重启才能生效。
+    if (key == "hide_charge_only_video" && (value as? SettingValue.Flag)?.value == true) {
+        runtime.navigation.onNotify("隐藏充电专属视频已开启，重启应用后生效")
+    }
 }
