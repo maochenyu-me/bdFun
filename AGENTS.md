@@ -1093,3 +1093,13 @@ D
 - 根返回（首页再返回）改为 `moveTaskToBack(true)`：`MainActivity` 里注册最低优先级的 `OnBackPressedCallback`，搜索/弹层等后注册的 BackHandler 仍先消费；不再 finish MainActivity，后台播放/下载和页面状态都保留。`MainShellEffects` 里原来只针对后台播放的那条返回处理已删除。
 - 设置项收口：删除「信息流帧率」`feed_refresh_rate`（主界面固定请求 `DEFAULT_FEED_REFRESH_RATE=120`，不再有 60/自适应入口；`normalizeFeedRefreshRate` 与对应单测一并删除），只保留「智能刷新率」；动态画质加 `visible_when: dynamic_auto_play`。文案：高级材质补「Deadliner 自研玻璃渲染管线，如使用时卡顿可尝试关闭」、进度条常显补「播放器底部显示播放进度」、播放控件补「唱片使用方法详见帮助中心」，删除显示评论数与大卡各选项的解释。
 - 验证：`:app:assembleDebug`、`:app:testDebugUnitTest`、`:core:domain:test`、`:TeakUI:testDebugUnitTest`、`checkLayering`（Kotlin PSI 0 violations）通过。装机（MuMu / 127.0.0.1:16448）：大卡手机竖屏 1 列、平板横屏 2 列（sw800）与 4 列（sw1066）、平板竖屏 1 列；自动播放 2s 后起播、静音按钮写回偏好；哔哩哔哩布局首页模糊范围收到单行顶栏；沉浸态评论首行位于 tab 下方；首页返回落到桌面且进程 PID 不变。已知与本轮无关：Windows 上 `FileRecommendationStorageTest` 因 `File.renameTo` 不能覆盖已存在文件而失败（Linux CI 正常）；视频页顶右「更多」等图标在沉浸态下点击无效的问题为修改前既有现象，本轮未动。
+
+### 2026-11-30 上游合并结构与 Miuix 补丁同步
+
+- 上游 4 个提交（`cc97658b` 等）以 **两次提交** 落库，不要把它当一次普通 merge 回滚：
+  1. `e1b286ee` —— 内容提交。上游改动与本地轮播图/大卡自动播放的 12 处冲突在这一次里手工解完，全部双份保留（`hero`/`refresh`/`videos`/`dividerIndex` + `autoPlay`）；同时按上游删掉设置项 `feed_refresh_rate`。
+  2. `df9e7b71` —— 用 `git merge -s ours upstream/main` 只补 ancestry。因为内容已经在 `e1b286ee` 里逐文件对齐过，`-s ours` 不会丢东西；**不要**再执行普通 `git merge upstream/main` 重放同一批内容，否则会重复冲突。
+- 合并前要检查 `git merge-base --is-ancestor upstream/main HEAD`。如果为否、但工作区内容已包含上游（典型情况：上一次 merge 被 stash/abort 打断），先 `git add -A && git commit` 落库，再 `-s ours` 补 ancestry。
+- 冲突时 `git checkout --theirs -- .` 与 `-X theirs` 都不要用：它们会把本地独有的记录（`AGENTS.md` 变更记录、轮播图相关文件）整篇替换掉。
+- `tools/miuix-patches/*` 是 Miuix 快照补丁的唯一来源。`setup-miuix.py` 在 `.local/miuix-<commit>` 已存在时直接退出、**不会**重新打补丁，所以改完补丁必须单独跑 `python tools/apply-miuix-patches.py`，否则本地快照缺改动（本轮即出现过 `GlassTransformPopup` 缺 `fadeShadowOnDismiss`）。补丁文件行尾必须是 LF：Windows 检出成 CRLF 会让 `git diff upstream/main` 逐行全红，提交前用 `git diff --ignore-cr-at-eol --stat upstream/main -- <file>` 复核。
+- 尺寸门槛（≤400 行 / ≤80 行 / ≤12 参数）在双份保留后容易超标，处理方式是**参数分组**而不是删功能：本轮新增 `feature/home/.../HomeGridGeometry`（窗口几何）与 `HomeVideoGrid.kt` 内的私有 `HomeGridItems` / `HomeGridLayout`。分组只打包同一次测量/同一处使用的值，不改变调用时机。
