@@ -44,10 +44,23 @@ internal val LocalCommentThreadOverlayHost = staticCompositionLocalOf<CommentThr
  *
  * 视频页、动态详情页都把它挂进 [ActivityPageSlots.topOverlay]，
  * 层级在 Tab 条 / 回复条 / 弹幕输入层之后，和改造前的独立窗口一致。
+ *
+ * [onSeek] 是楼中楼里评论正文的时间点跳转端口：这个槽位在页面顶层，
+ * 已经脱离了 `CommentScreen` 里 `CommentTimestampJumpHost` 的作用域，
+ * 不在这里再包一层，`LocalCommentTimestampJump` 就会是 null、时间点退化成普通文字。
+ *
+ * 传 null（动态详情这类没有播放器的页面）时不提供跳转，正文按普通文字渲染——
+ * 不要在这里直接读 `LocalVideoPageState` 的 seek，那样动态页也会把时间点染成可点击却点不动。
  */
 @Composable
-internal fun CommentThreadOverlaySlot() {
+internal fun CommentThreadOverlaySlot(onSeek: ((Long) -> Unit)? = null) {
     val host = LocalCommentThreadOverlayHost.current ?: return
     val binding = host.binding ?: return
-    CommentThreadSheetFor(binding.runtime, binding.layout)
+    if (onSeek == null) {
+        CommentThreadSheetFor(binding.runtime, binding.layout)
+        return
+    }
+    CommentTimestampJumpHost(onJump = onSeek) {
+        CommentThreadSheetFor(binding.runtime, binding.layout)
+    }
 }

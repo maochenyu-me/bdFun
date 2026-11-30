@@ -1152,3 +1152,12 @@ D
 - `tools/miuix-patches/GlassTransformPopup.kt` 上游新增 `onExitFinished`：**改完必须立刻跑 `python tools/apply-miuix-patches.py`**，否则 `TeakMorphMenu.kt` 传参会报 `No parameter with name 'onExitFinished'`（本轮就是先编译失败才发现）。
 - 验证：`:app:compileDebugKotlin`、`checkLayering`（PSI 0 violations）、`:core:domain:test` / `:TeakUI:testDebugUnitTest` / `:feature:home` / `:feature:music` / `:feature:video` / `:core:application:test` / `:app:testDebugUnitTest` 全过；`:app:assembleDebug`、`:app:assembleRelease` 通过。`:infra:storage:testDebugUnitTest` 仅 `FileRecommendationStorageTest.clearingCurrentAccountDoesNotDeleteOtherAccounts` 失败，是 Windows `renameTo` 既有环境问题（HEAD 同样失败）。
 - 真机待验：横屏全屏评论配色与时间点跳转、换集弹幕后不再串台、设置「无线/移动网络默认清晰度」两档、全屏右上电量与网络、投屏、下拉触感、状态栏回顶。
+
+### 2026-11-30 评论时间点：放宽写法 + 楼中楼也可跳
+
+- 解析放宽在 `core:domain/CommentTimestamp.kt` 的 `textTimestampPattern`：冒号中英文都认 `[：:]`、冒号两侧允许空白 `\s*`、秒由 `[0-5]\d` 放宽为 `[0-5]\d?`（`1:5` = 1 分 5 秒）。小时段、`1:67`/`1:60`/`1:67:03` 的溢出校验、以及 `1234:56`/`1:00:00:00` 这类长串的边界仍保持原样。
+- 楼中楼跳转原来是断的：`CommentThreadOverlaySlot()` 挂在页面最顶层（`ActivityPageSlots.topOverlay`），已经脱离 `CommentScreen` 里 `CommentTimestampJumpHost` 的作用域，`LocalCommentTimestampJump` 在那里是 null，时间点退化成普通文字。
+- 修法：`CommentThreadOverlaySlot(onSeek: ((Long) -> Unit)? = null)` 显式接收 seek 端口，由 `VideoActivityContent` 传 `{ positionMs -> page.requestSeek(positionMs) }`。**不要在图示槽位里直接读 `LocalVideoPageState`**——动态详情页也提供这个 Local 但只有内嵌预览、没有播放器消费 seek 请求，直接读会把动态页的时间点染成可点却点不动。
+- 全屏评论面板那条路径不需要动：`FullscreenChromeAssembly` 里 `CommentTimestampJumpHost` 本来就包住了 `CommentScreen`，而 `CommentPageThread` 在 `LocalFullscreenCommentPanel` 为真时就地渲染楼中楼、不经过页面顶层槽位，自然继承到该 Local。
+- 已知的小副作用（未修，属于放宽写法的固有代价）：「比分 1:2」「比例 3:1」这类两位数以内的冒号串现在也会被识别成可点击时间点。B 站评论里时间点远比这类写法常见，且点击后仍走 `commentSeekTarget` 的时长校验；如果要规避，需要额外加「分钟数必须有前导 0 或带小时段」之类的启发式，代价是 `1:5` 这种写法也会被一起排除。
+- 测试：`CommentTimestampPolicyTest` 新增 6 项（全角冒号、冒号两侧空格、单位数秒、放宽后仍拒绝溢出、小时+全角冒号+单位数秒、放宽后仍拒绝长串）。`:core:domain:test` / `:core:application:test` / `:app:testDebugUnitTest` / `:feature:video:testDebugUnitTest` / `:TeakUI:testDebugUnitTest` 全过，`checkLayering` PSI 0 violations。

@@ -4,11 +4,22 @@ package com.aritxonly.bdfun.core.domain
 data class CommentTimestamp(val start: Int, val end: Int, val positionMs: Long)
 
 /**
- * 与弹幕跳转共用同一套写法：`1:00` / `01:23` / `1:00:00`。
- * 秒必须两位且 00-59；带小时段时分钟不能到 60（`1:67:03` 不是合法时间）。
+ * 评论正文里能被点击跳转的时间点。
+ *
+ * 写法与 B 站评论一致，允许四种常见变体：
+ * - 冒号中英文都认：`1:00`、`1：00`
+ * - 冒号两侧可以有空格：`1 : 00`、`1： 00`
+ * - 秒可以是 1–2 位：`1:5`、`1:05`
+ * - 小时段可选：`1:00`（1 分 0 秒）、`1:00:00`（1 小时）
+ *
+ * 秒仍然限制在 00–59（`1:67` 不是时间）；带小时段时分钟不能到 60（`1:67:03` 不是合法时间）。
  * 前后不能再接数字或冒号，避免把 `1234:56`、`1:00:00:00` 这类串切出一段。
+ *
+ * 分组含义：1=小时（可选）、2=分、3=秒。
  */
-internal val textTimestampPattern = Regex("""(?<![\d:])(?:(\d{1,3}):)?(\d{1,3}):([0-5]\d)(?![\d:])""")
+internal val textTimestampPattern = Regex(
+    """(?<![\d:])(?:(\d{1,3})\s*[:：]\s*)?(\d{1,3})\s*[:：]\s*([0-5]\d?)(?![\d:])""",
+)
 
 /**
  * 扫出正文里的全部时间点。
@@ -22,8 +33,10 @@ fun commentTimestamps(text: String, durationMs: Long = 0L): List<CommentTimestam
     for (match in textTimestampPattern.findAll(text)) {
         val hours = match.groupValues[1].toLongOrNull() ?: 0L
         val minutes = match.groupValues[2].toLong()
+        // 秒允许 1 位（`1:5`）：`toLong` 直接解析，不需要补零。
+        val seconds = match.groupValues[3].toLong()
         if (hours > 0L && minutes >= 60L) continue
-        val positionMs = ((hours * 60 + minutes) * 60 + match.groupValues[3].toLong()) * 1000L
+        val positionMs = ((hours * 60 + minutes) * 60 + seconds) * 1000L
         if (durationMs > 0L && positionMs > durationMs) continue
         result += CommentTimestamp(match.range.first, match.range.last + 1, positionMs)
     }
