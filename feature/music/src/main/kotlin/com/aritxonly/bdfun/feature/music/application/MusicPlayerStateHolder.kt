@@ -73,7 +73,10 @@ class MusicPlayerStateHolder(
         val target = anchor ?: queue.current ?: return
         val selected = queue.select(target) ?: queue
         update { it.copy(queue = selected, track = trackInfoOf(selected), error = "") }
-        loadAndPlay(selected.current)
+        // 进入页面 / 换视频重装队列：本来在播就继续播；否则看设置项。
+        // 队列补全（合集、收藏夹）也会走这里，用 `playing` 兜住「用户已经按下播放」的情况，
+        // 免得补全回来又把播放停掉。
+        loadAndPlay(selected.current, autoPlay = state.value.playing || dependencies.readAutoPlay())
     }
 
     /** 从列表入口打开：只给列表和要播的那首。 */
@@ -263,7 +266,13 @@ class MusicPlayerStateHolder(
         }
     }
 
-    private fun loadAndPlay(track: MusicTrack?) {
+    /**
+     * 装载一首并准备播放。
+     *
+     * [autoPlay] 最终会被 `prepare()` 直接写进 `player.playWhenReady`，所以这个值必须
+     * 由调用方按「当时的意图」决定，不能在这里读一次设置——自动续播和手动切歌都必须继续播。
+     */
+    private fun loadAndPlay(track: MusicTrack?, autoPlay: Boolean = true) {
         if (track == null || closed) return
         val token = ++generation
         loadJob?.cancel()
@@ -311,15 +320,15 @@ class MusicPlayerStateHolder(
                     cid = cid,
                     userAgent = dependencies.playbackUserAgent,
                     headers = dependencies.playbackHeaders,
+                    // 这个值会被 prepare() 直接写进 playWhenReady，写死 true 会让开关失效。
+                    autoPlay = autoPlay,
                 )
                 if (source == null) {
                     update { it.copy(playbackUi = it.playbackUi.copy(loading = false), error = "这条视频没有可用音轨") }
                     return@launch
                 }
                 controller.prepare(source)
-                // 「打开时自动播放」关闭时只 prepare 不 play：音轨已就绪、进度停在 0，
-                // 用户按播放立刻出声，不用再等一次网络请求。
-                if (dependencies.readAutoPlay()) controller.play()
+                // prepare() 已经按 source.autoPlay 设过 playWhenReady；这里不再无条件 play()。
                 update { it.copy(playbackUi = it.playbackUi.copy(loading = false)) }
                 lyrics.load(detail, cid) { generation }
             } catch (cancel: CancellationException) {

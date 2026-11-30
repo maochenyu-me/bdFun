@@ -21,6 +21,13 @@ fun musicPlaybackSource(
     cid: Long,
     userAgent: String = "",
     headers: Map<String, String> = emptyMap(),
+    /**
+     * 交给 `PlaybackController.prepare()` 的 `playWhenReady`。
+     *
+     * 必须是设置项「听视频打开时自动播放」的值：`prepare()` 读完这个字段就会
+     * 直接开始拉流出声，写死 `true` 会让关闭开关完全失效（症状就是关掉了照样自动播）。
+     */
+    autoPlay: Boolean = true,
 ): PlaybackSource? {
     val audio = playInfo.audioUrl?.takeIf { it.isNotBlank() } ?: return null
     return PlaybackSource(
@@ -29,7 +36,7 @@ fun musicPlaybackSource(
         headers = headers,
         userAgent = userAgent,
         resumePositionMs = 0L,
-        autoPlay = true,
+        autoPlay = autoPlay,
         speed = 1f,
         // 音乐页的进度与视频页分开记：同一个 cid 用不同前缀，互不覆盖。
         mediaKey = "music:${detail.bvid}:$cid",

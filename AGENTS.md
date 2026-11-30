@@ -1103,3 +1103,10 @@ D
 - 冲突时 `git checkout --theirs -- .` 与 `-X theirs` 都不要用：它们会把本地独有的记录（`AGENTS.md` 变更记录、轮播图相关文件）整篇替换掉。
 - `tools/miuix-patches/*` 是 Miuix 快照补丁的唯一来源。`setup-miuix.py` 在 `.local/miuix-<commit>` 已存在时直接退出、**不会**重新打补丁，所以改完补丁必须单独跑 `python tools/apply-miuix-patches.py`，否则本地快照缺改动（本轮即出现过 `GlassTransformPopup` 缺 `fadeShadowOnDismiss`）。补丁文件行尾必须是 LF：Windows 检出成 CRLF 会让 `git diff upstream/main` 逐行全红，提交前用 `git diff --ignore-cr-at-eol --stat upstream/main -- <file>` 复核。
 - 尺寸门槛（≤400 行 / ≤80 行 / ≤12 参数）在双份保留后容易超标，处理方式是**参数分组**而不是删功能：本轮新增 `feature/home/.../HomeGridGeometry`（窗口几何）与 `HomeVideoGrid.kt` 内的私有 `HomeGridItems` / `HomeGridLayout`。分组只打包同一次测量/同一处使用的值，不改变调用时机。
+
+### 2026-11-30 修正：听视频「打开时自动播放」开关无效
+
+- 症状：关掉设置项「听视频打开时自动播放」后，进 Music 页依旧自动出声。
+- 根因：`musicPlaybackSource()` 把 `PlaybackSource.autoPlay` **写死为 `true`**，`Media3MusicPlayerController.prepare()` 又把它直接赋给 `player.playWhenReady` —— `prepare` 这一行就已经开始拉流出声了；`MusicPlayerStateHolder` 里那句 `if (readAutoPlay()) controller.play()` 只是第二次调用，看起来像在遵守设置，实际早已开始播。
+- 修法：`musicPlaybackSource(... , autoPlay: Boolean)` 透传设置值；`loadAndPlay(track, autoPlay)` 由调用方决定意图——`start()`（进入页面 / 换视频重装队列）传 `state.playing || readAutoPlay()`（队列补全回来时用户已经按过播放就继续播），`playAt()`（手动切歌、自动续播）走默认 `true`。**不要再在 `loadAndPlay` 内部读设置**，否则自动续播会被这条开关掐掉。
+- 回归测试：`feature/music/.../MusicPlaybackAutoPlayTest`（4 项）断言 `autoPlay=false` 能透传到 `PlaybackSource`、默认值仍为 `true`、无音轨仍返回 null。
