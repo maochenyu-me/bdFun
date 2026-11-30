@@ -105,6 +105,8 @@ class SettingsRoundTripTest(private val case: SettingCase<*>) {
 SettingCase("searchHotFirst", true, false, { it.searchHotFirst }, { s, v -> s.searchHotFirst = v }),
             SettingCase("showSearchHistory", true, false, { it.showSearchHistory }, { s, v -> s.showSearchHistory = v }),
             SettingCase("showSearchDiscovery", true, false, { it.showSearchDiscovery }, { s, v -> s.showSearchDiscovery = v }),
+            // [本地新增] 隐藏充电专属视频；默认关闭。
+            SettingCase("hideChargeOnlyVideo", false, true, { it.hideChargeOnlyVideo }, { s, v -> s.hideChargeOnlyVideo = v }),
             SettingCase("autoCheckUpdate", true, false, { it.autoCheckUpdate }, { s, v -> s.autoCheckUpdate = v }),
             SettingCase("onboardingAcked", false, true, { it.onboardingAcked }, { s, v -> s.onboardingAcked = v }),
             SettingCase("termsAckedVersion", "", "saved-value", { it.termsAckedVersion }, { s, v -> s.termsAckedVersion = v }),

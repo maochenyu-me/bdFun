@@ -177,6 +177,9 @@ private fun otherBindings(repository: SettingsRepository) = mapOf(
         { repository.general.showSearchHistory = (it as SettingValue.Flag).value }),
     "show_search_discovery" to IndexedSettingBinding({ SettingValue.Flag(repository.general.showSearchDiscovery) },
         { repository.general.showSearchDiscovery = (it as SettingValue.Flag).value }),
+    // [本地新增] 隐藏充电专属视频；上游合并时保留。
+    "hide_charge_only_video" to IndexedSettingBinding({ SettingValue.Flag(repository.general.hideChargeOnlyVideo) },
+        { repository.general.hideChargeOnlyVideo = (it as SettingValue.Flag).value }),
     "sent_history_entry" to IndexedSettingBinding({ SettingValue.Flag(repository.message.sentHistoryEntry) },
         { repository.message.sentHistoryEntry = (it as SettingValue.Flag).value }),
     "comment_ai_block" to IndexedSettingBinding({ SettingValue.Flag(repository.message.commentAiBlockEnabled) },

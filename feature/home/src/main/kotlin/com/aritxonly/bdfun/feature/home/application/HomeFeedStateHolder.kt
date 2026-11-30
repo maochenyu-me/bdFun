@@ -69,6 +69,8 @@ internal class HomeFeedStateHolder(private val feed: FeedRepository, private val
     private val keepOldContent: () -> Boolean = { true },
     /** 是否允许出现「撤销刷新」；关闭后连快照都不留。 */
     private val undoEnabled: () -> Boolean = { true },
+    // [本地修改] 隐藏充电专属视频的开关；在过滤时现读，上游合并时保留本段。
+    private val hideChargeOnly: () -> Boolean = { false },
 ) : StateHolder<HomeFeedUiState> {
     private val mutable = MutableStateFlow(HomeFeedUiState())
     override val state: StateFlow<HomeFeedUiState> = mutable.asStateFlow()
@@ -333,7 +335,8 @@ old.copy(
         val candidates = if (exclusions.hasCategories && items.any { it.categoryName.isBlank() }) {
             resolveMissingCategories(items)
         } else items
-        val filtered = candidates.filter(exclusions::accepts)
+        // [本地修改] 先按充电开关过滤，再交给排除规则；rawEmpty 仍按原始 items 判定分页结束。
+        val filtered = candidates.filterHiddenCharge(hideChargeOnly()).filter(exclusions::accepts)
         val mode = optimizer?.ticket()
         val ranked = if (mode == null) filtered else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
             optimizer.rank(filtered, mutable.value.videos, mode)

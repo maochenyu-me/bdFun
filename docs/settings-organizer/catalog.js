@@ -72,6 +72,7 @@ window.SETTINGS_CATALOG = [
             "pref_name": "blur",
             "type": "switch",
             "title": "高级材质",
+            "subtitle": "Deadliner 自研玻璃渲染管线，如使用时卡顿可尝试关闭",
             "default": true
           },
           {
@@ -86,27 +87,6 @@ window.SETTINGS_CATALOG = [
             "type": "switch",
             "title": "预测性返回",
             "default": false
-          },
-          {
-            "pref_name": "feed_refresh_rate",
-            "type": "dropdown",
-            "title": "信息流帧率",
-            "default": 60,
-            "subtitle": "主界面刷新率；自适应由系统决定",
-            "options": [
-              {
-                "title": "60",
-                "value": 60
-              },
-              {
-                "title": "120",
-                "value": 120
-              },
-              {
-                "title": "自适应",
-                "value": 0
-              }
-            ]
           },
           {
             "pref_name": "smart_refresh",
@@ -331,6 +311,7 @@ window.SETTINGS_CATALOG = [
             "pref_name": "progress_bar_mode",
             "type": "dropdown",
             "title": "进度条常显",
+            "subtitle": "播放器底部显示播放进度",
             "default": 0,
             "options": [
               {
@@ -356,6 +337,30 @@ window.SETTINGS_CATALOG = [
             "type": "switch",
             "title": "自动旋转",
             "default": true
+          },
+          {
+            "pref_name": "listen_player_style",
+            "type": "dropdown",
+            "title": "听视频界面",
+            "subtitle": "选择点「听视频」时打开的播放器",
+            "default": 0,
+            "options": [
+              {
+                "title": "项目原版",
+                "value": 0
+              },
+              {
+                "title": "Music（新）",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "pref_name": "listen_auto_play",
+            "type": "switch",
+            "title": "听视频打开时自动播放",
+            "subtitle": "关闭后进入 Music 页面先暂停，等你按播放",
+            "default": true
           }
         ]
       },
@@ -369,9 +374,45 @@ window.SETTINGS_CATALOG = [
             "default": true
           },
           {
-            "pref_name": "quality",
+            "pref_name": "wifi_quality",
             "type": "dropdown",
-            "title": "默认清晰度",
+            "title": "无线网络默认清晰度",
+            "default": 0,
+            "options": [
+              {
+                "title": "自动",
+                "value": 0
+              },
+              {
+                "title": "HDR",
+                "value": 125
+              },
+              {
+                "title": "4K",
+                "value": 120
+              },
+              {
+                "title": "1080P 60FPS",
+                "value": 116
+              },
+              {
+                "title": "1080P+",
+                "value": 112
+              },
+              {
+                "title": "1080P",
+                "value": 80
+              },
+              {
+                "title": "720P",
+                "value": 64
+              }
+            ]
+          },
+          {
+            "pref_name": "cellular_quality",
+            "type": "dropdown",
+            "title": "移动网络默认清晰度",
             "default": 0,
             "options": [
               {
@@ -516,6 +557,7 @@ window.SETTINGS_CATALOG = [
             "pref_name": "exit_video_control",
             "type": "dropdown",
             "title": "播放控件",
+            "subtitle": "唱片使用方法详见帮助中心",
             "default": 1,
             "options": [
               {
@@ -548,6 +590,139 @@ window.SETTINGS_CATALOG = [
     ]
   },
   {
+    "name": "空降助手",
+    "route": "settings/sponsor",
+    "groups": [
+      {
+        "title": "跳过行为",
+        "settings": [
+          {
+            "pref_name": "sponsor_skip_mode",
+            "type": "dropdown",
+            "title": "跳过方式",
+            "subtitle": "提示片段，或进入片段后自动跳到结尾",
+            "default": 1,
+            "options": [
+              {
+                "title": "关闭",
+                "value": 0
+              },
+              {
+                "title": "提示",
+                "value": 1
+              },
+              {
+                "title": "自动跳过",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "pref_name": "sponsor_min_duration",
+            "type": "dropdown",
+            "title": "最短片段时长",
+            "subtitle": "短于该时长的片段不处理",
+            "default": 0,
+            "options": [
+              {
+                "title": "不限",
+                "value": 0
+              },
+              {
+                "title": "1 秒",
+                "value": 1
+              },
+              {
+                "title": "2 秒",
+                "value": 2
+              },
+              {
+                "title": "3 秒",
+                "value": 3
+              },
+              {
+                "title": "5 秒",
+                "value": 5
+              },
+              {
+                "title": "10 秒",
+                "value": 10
+              }
+            ]
+          },
+          {
+            "pref_name": "sponsor_skip_notice",
+            "type": "switch",
+            "title": "跳过时提示",
+            "subtitle": "自动跳过时弹出一条简短提示",
+            "default": true
+          }
+        ]
+      },
+      {
+        "title": "片段类别",
+        "settings": [
+          {
+            "pref_name": "sponsor_cat_sponsor",
+            "type": "switch",
+            "title": "赞助广告",
+            "subtitle": "视频中插入的广告片段",
+            "default": true
+          },
+          {
+            "pref_name": "sponsor_cat_selfpromo",
+            "type": "switch",
+            "title": "自我推广",
+            "subtitle": "UP 主为自己其他内容做的推广",
+            "default": true
+          },
+          {
+            "pref_name": "sponsor_cat_intro",
+            "type": "switch",
+            "title": "开场动画",
+            "subtitle": "片头曲、开场白等片段",
+            "default": true
+          },
+          {
+            "pref_name": "sponsor_cat_outro",
+            "type": "switch",
+            "title": "片尾动画",
+            "subtitle": "片尾致谢、结束动画等片段",
+            "default": true
+          },
+          {
+            "pref_name": "sponsor_cat_interaction",
+            "type": "switch",
+            "title": "互动提醒",
+            "subtitle": "请求点赞、投币、关注的片段",
+            "default": true
+          },
+          {
+            "pref_name": "sponsor_cat_preview",
+            "type": "switch",
+            "title": "预告回顾",
+            "subtitle": "下集预告或前情回顾",
+            "default": true
+          },
+          {
+            "pref_name": "sponsor_cat_filler",
+            "type": "switch",
+            "title": "无关填充",
+            "subtitle": "与视频主题无关的填充内容",
+            "default": true
+          },
+          {
+            "pref_name": "sponsor_cat_music",
+            "type": "switch",
+            "title": "非音乐部分",
+            "subtitle": "音乐视频中非演奏的部分",
+            "default": true
+          }
+        ]
+      }
+    ]
+  },
+  {
     "name": "视频详情与弹幕",
     "route": "settings/video",
     "groups": [
@@ -565,19 +740,25 @@ window.SETTINGS_CATALOG = [
             "type": "switch",
             "title": "显示评论 IP 属地",
             "default": true
-          },
-          {
-            "pref_name": "video_interaction",
-            "type": "switch",
-            "title": "视频互动",
-            "subtitle": "播放器内的弹幕投票 / 评分 / 关注等互动卡片；关闭后不再显示",
-            "default": true
           }
         ]
       },
       {
         "title": "评论区",
         "settings": [
+          {
+            "pref_name": "show_comment_count",
+            "type": "switch",
+            "title": "评论标签显示评论数",
+            "default": true
+          },
+          {
+            "pref_name": "comment_timestamp_jump",
+            "type": "switch",
+            "title": "评论时间戳跳转",
+            "subtitle": "评论里的「1:00」可点击跳到对应位置，仅视频页生效",
+            "default": true
+          },
           {
             "pref_name": "comment_ai_block",
             "type": "switch",
@@ -639,27 +820,6 @@ window.SETTINGS_CATALOG = [
         "title": "弹幕",
         "settings": [
           {
-            "pref_name": "sponsor_skip_mode",
-            "type": "dropdown",
-            "title": "空降助手",
-            "subtitle": "跳过片头、广告等低价值片段",
-            "default": 1,
-            "options": [
-              {
-                "title": "关闭",
-                "value": 0
-              },
-              {
-                "title": "提示",
-                "value": 1
-              },
-              {
-                "title": "自动跳过",
-                "value": 2
-              }
-            ]
-          },
-          {
             "pref_name": "hot_danmaku",
             "type": "switch",
             "title": "弹幕计数",
@@ -690,6 +850,60 @@ window.SETTINGS_CATALOG = [
         "title": "首页推荐",
         "settings": [
           {
+            "pref_name": "home_keep_old_recommend",
+            "type": "switch",
+            "title": "刷新保留旧推荐",
+            "subtitle": "刷新推荐后把新内容放在前面，保留之前的内容；与位置提示分别控制",
+            "default": true
+          },
+          {
+            "pref_name": "home_refresh_locator",
+            "type": "switch",
+            "title": "上次刷新提示",
+            "subtitle": "保留旧推荐时显示上次刷新位置，内容是否保留由单独开关控制",
+            "default": true
+          },
+          {
+            "pref_name": "refresh_locator_duration",
+            "type": "dropdown",
+            "title": "定位按钮停留时间",
+            "subtitle": "首页与动态的定位按钮可拖动，松手后记住位置并重新计时",
+            "default": 5,
+            "options": [
+              {
+                "title": "不自动收起",
+                "value": 0
+              },
+              {
+                "title": "3 秒",
+                "value": 3
+              },
+              {
+                "title": "5 秒",
+                "value": 5
+              },
+              {
+                "title": "10 秒",
+                "value": 10
+              },
+              {
+                "title": "30 秒",
+                "value": 30
+              },
+              {
+                "title": "60 秒",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "pref_name": "home_refresh_undo",
+            "type": "switch",
+            "title": "撤销刷新按钮",
+            "subtitle": "刷新推荐流后显示撤销按钮，可恢复刷新前的内容",
+            "default": true
+          },
+          {
             "pref_name": "home_card_style",
             "type": "dropdown",
             "title": "首页卡片样式",
@@ -704,6 +918,48 @@ window.SETTINGS_CATALOG = [
                 "value": 1
               }
             ]
+          },
+          {
+            "pref_name": "home_hero_carousel",
+            "type": "switch",
+            "title": "首页顶部轮播封面",
+            "subtitle": "推荐页顶部显示官方比例的视频封面轮播；关闭后直接显示普通视频流",
+            "default": true
+          },
+          {
+            "pref_name": "home_hero_carousel_autoplay",
+            "type": "switch",
+            "title": "轮播默认播放",
+            "subtitle": "轮播视频出现在屏幕上时静音循环播放；默认只展示封面，点开后进入视频详情",
+            "default": false
+          },
+          {
+            "pref_name": "home_large_auto_play",
+            "type": "switch",
+            "title": "大卡自动播放",
+            "default": false,
+            "visible_when": "home_card_style=1"
+          },
+          {
+            "pref_name": "home_large_auto_play_quality",
+            "type": "dropdown",
+            "title": "大卡自动播放清晰度",
+            "default": 64,
+            "options": [
+              {
+                "title": "1080P",
+                "value": 80
+              },
+              {
+                "title": "720P",
+                "value": 64
+              },
+              {
+                "title": "480P",
+                "value": 32
+              }
+            ],
+            "visible_when": "home_card_style=1&&home_large_auto_play"
           },
           {
             "pref_name": "recommend_web",
@@ -765,7 +1021,15 @@ window.SETTINGS_CATALOG = [
                 "title": "480P",
                 "value": 32
               }
-            ]
+            ],
+            "visible_when": "dynamic_auto_play"
+          },
+          {
+            "pref_name": "hide_charge_only_video",
+            "type": "switch",
+            "title": "隐藏充电专属视频",
+            "subtitle": "开启后，动态、首页推荐/热门与搜索结果中的充电专属视频不再显示",
+            "default": false
           }
         ]
       },

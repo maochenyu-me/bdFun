@@ -6,6 +6,7 @@ import com.aritxonly.bdfun.core.common.messageOr
 import com.aritxonly.bdfun.core.domain.SearchFilterState
 import com.aritxonly.bdfun.core.domain.SearchRepository
 import com.aritxonly.bdfun.core.domain.SearchRequest
+import com.aritxonly.bdfun.core.domain.filterHiddenCharge
 import com.aritxonly.bdfun.core.model.pgc.SearchPgcItem
 import com.aritxonly.bdfun.core.model.user.SearchUser
 import com.aritxonly.bdfun.core.model.video.VideoItem
@@ -49,6 +50,8 @@ internal class SearchStateHolder(
     private val repository: SearchRepository,
     private val wait: suspend (Long) -> Unit = { delay(it) },
     private val nowMillis: () -> Long = System::currentTimeMillis,
+    // [本地修改] 隐藏充电专属视频的开关；在列表写入时现读，上游合并时保留本段。
+    private val hideChargeOnly: () -> Boolean = { false },
 ) {
     private val mutable = MutableStateFlow(SearchUiState())
     val state = mutable.asStateFlow()
@@ -141,7 +144,8 @@ internal class SearchStateHolder(
             mutable.update { current -> when (result) {
                 is Outcome.Success -> {
                     lastRequest = request
-                    current.copy(results = result.value, loadedOnce = true,
+                    // [本地修改] 过滤充电专属；end 仍按服务端原始条数判定。
+                    current.copy(results = result.value.filterHiddenCharge(hideChargeOnly()), loadedOnce = true,
                         end = result.value.size < SEARCH_PAGE_SIZE)
                 }
                 is Outcome.Failure -> current.copy(error = when (val error = result.error) {
@@ -188,7 +192,7 @@ internal class SearchStateHolder(
                     lastRequest = next
                     mutable.update {
                         it.copy(
-                            results = it.results + result.value,
+                            results = it.results + result.value.filterHiddenCharge(hideChargeOnly()),
                             loadingMore = false,
                             end = result.value.size < SEARCH_PAGE_SIZE,
                         )

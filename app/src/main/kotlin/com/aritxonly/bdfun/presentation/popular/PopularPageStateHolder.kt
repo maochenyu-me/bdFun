@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.aritxonly.bdfun.core.common.Outcome
 import com.aritxonly.bdfun.core.domain.PopularRepository
+import com.aritxonly.bdfun.core.domain.filterHiddenCharge
 import com.aritxonly.bdfun.core.model.video.VideoItem
 import com.aritxonly.bdfun.presentation.common.discover.readable
 
@@ -17,7 +18,11 @@ import com.aritxonly.bdfun.presentation.common.discover.readable
  * 和推荐 / 直播 / 番剧共用同一套下拉刷新：页面持有 PullRefreshSession，
  * 这里只负责 px / dp / 进度回写、刷新中标记，以及「再次点底栏首页」的刷新请求。
  */
-internal class PopularPageStateHolder(private val repository: PopularRepository) {
+internal class PopularPageStateHolder(
+    private val repository: PopularRepository,
+    // [本地修改] 隐藏充电专属视频的开关；在列表写入时现读，上游合并时保留本段。
+    private val hideChargeOnly: () -> Boolean = { false },
+) {
     val gridState = LazyGridState()
 
     var videos by mutableStateOf<List<VideoItem>>(emptyList())
@@ -77,7 +82,8 @@ internal class PopularPageStateHolder(private val repository: PopularRepository)
             when (val result = repository.page(1)) {
                 is Outcome.Success -> {
                     if (current != token) return
-                    videos = result.value.videos
+                    // [本地修改] 过滤充电专属；end 仍按服务端 hasMore 判定。
+                    videos = result.value.videos.filterHiddenCharge(hideChargeOnly())
                     page = 1
                     end = !result.value.hasMore
                     loadedOnce = true
@@ -104,10 +110,12 @@ internal class PopularPageStateHolder(private val repository: PopularRepository)
                     if (current != token) return
                     // 热门按热度实时变化，翻页时可能回到已出现过的视频，按 bvid 去重。
                     val known = videos.mapTo(HashSet()) { it.bvid }
-                    val incoming = result.value.videos.filter { known.add(it.bvid) }
+                    // [本地修改] end 按原始未过滤条数判定；过滤只影响显示，不提前停翻。
+                    val rawIncoming = result.value.videos.filter { known.add(it.bvid) }
+                    val incoming = rawIncoming.filterHiddenCharge(hideChargeOnly())
                     videos = videos + incoming
                     page = next
-                    end = !result.value.hasMore || incoming.isEmpty()
+                    end = !result.value.hasMore || rawIncoming.isEmpty()
                     error = null
                 }
                 is Outcome.Failure -> {

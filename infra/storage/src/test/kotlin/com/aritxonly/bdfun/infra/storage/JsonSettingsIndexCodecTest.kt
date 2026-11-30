@@ -90,7 +90,8 @@ class JsonSettingsIndexCodecTest {
         // 同时上游移除了「信息流帧率」（主界面固定 120），净增 1 后为 105。
         // 2026-11-30 再合并上游 v1.0.7：默认清晰度由一项拆成「无线网络/移动网络」两项（+1），
         // 本地轮播与大卡自动播放各项都保留，净增 1 后为 106。
-        assertEquals(106, index.settings.size)
+        // 2026-11-30 [本地新增] 新增「隐藏充电专属视频」开关后为 107。
+        assertEquals(107, index.settings.size)
         assertEquals("switch", index.settings.getValue("adaptive_buffering").type)
         // 「信息流帧率」已随上游移除：主界面固定 120Hz，不再有 60/自适应入口。
         // 这里反向断言一次，防止合并时把旧项又带回来导致设置页出现死开关。

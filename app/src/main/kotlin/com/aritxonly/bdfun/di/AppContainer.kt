@@ -168,7 +168,8 @@ internal class AppContainer(
             // 开关在刷新时才读，设置页改动下一轮刷新即生效。
             keepOldContent = { settings.keepRecommendOldContent },
             undoEnabled = { settings.homeRefreshUndo },
-            blockUser = { mid -> commentContentRepository.block(mid) })
+            blockUser = { mid -> commentContentRepository.block(mid) },
+            hideChargeOnly = { settings.hideChargeOnlyVideo }) // [本地修改] 充电过滤，合并时保留
         HomeSlot(job, view)
     }, { it.view.close(); it.job.cancel() })
     val homeFeedState: HomeFeedState get() = homeSlot.get().view
@@ -184,7 +185,7 @@ internal class AppContainer(
     // 首页「热门」段：单列表分页，接口与 PiliPlus 热门页一致。
     val popularPageState by lazy {
         com.aritxonly.bdfun.presentation.popular.PopularPageStateHolder(
-            com.aritxonly.bdfun.infra.bili.BiliPopularRepository(api))
+            com.aritxonly.bdfun.infra.bili.BiliPopularRepository(api), { settings.hideChargeOnlyVideo }) // [本地修改] 隐藏充电专属视频，上游合并时保留
     }
     val bangumiRankState by lazy {
         com.aritxonly.bdfun.feature.pgc.application.BangumiRankStateHolder(
@@ -226,7 +227,7 @@ internal class AppContainer(
             dynamicRepository,
             { sessionController.identity },
             { sessionController.identity.mid != null },
-            presentationScope,
+            presentationScope, { settings.hideChargeOnlyVideo }, // [本地修改] 充电过滤开关，上游合并时保留
         )
     }
     /** 动态页每个 Tab 独立列表状态；UP/直播 portal 只在「全部」加载后共享。 */
@@ -260,7 +261,7 @@ internal class AppContainer(
             isCurrentOwner = { !closed && sessionController.identity == identity })
     }
     private val searchRepository = com.aritxonly.bdfun.infra.bili.BiliSearchRepository(api)
-    fun searchStateHolder() = com.aritxonly.bdfun.feature.search.application.SearchStateHolder(searchRepository)
+    fun searchStateHolder() = com.aritxonly.bdfun.feature.search.application.SearchStateHolder(searchRepository, hideChargeOnly = { settings.hideChargeOnlyVideo }) // [本地修改] 隐藏充电专属视频，上游合并时保留
     fun messageSessionsStateHolder(pageType: Int = 1): com.aritxonly.bdfun.feature.message.application.MessageSessionsStateHolder {
         val identity = sessionController.identity
         return com.aritxonly.bdfun.feature.message.application.MessageSessionsStateHolder(

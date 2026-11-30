@@ -23,6 +23,8 @@ internal class DynamicFeedSlots(
     private val identity: () -> SessionIdentity,
     private val canLoadPortal: () -> Boolean,
     private val scope: CoroutineScope,
+    // [本地修改] 隐藏充电专属动态的开关；上游合并时保留本段。
+    private val hideChargeOnly: () -> Boolean = { false },
 ) {
     private data class Slot(val job: Job, val view: FeedState)
 
@@ -48,7 +50,8 @@ internal class DynamicFeedSlots(
             Slot(
                 job,
                 FeedState(
-                    FeedStateHolder(repository, key, loadPortal = key == "all"),
+                    // [本地修改] 传入充电过滤开关；上游合并时保留。
+                    FeedStateHolder(repository, key, loadPortal = key == "all", hideChargeOnly = hideChargeOnly),
                     child,
                     portalSource,
                 ),

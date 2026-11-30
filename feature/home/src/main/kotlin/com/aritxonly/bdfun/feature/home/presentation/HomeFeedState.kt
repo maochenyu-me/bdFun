@@ -161,8 +161,11 @@ fun createHomeFeedState(
     keepOldContent: () -> Boolean = { true },
     undoEnabled: () -> Boolean = { true },
     blockUser: (suspend (Long) -> com.aritxonly.bdfun.core.common.Outcome<Unit>)? = null,
+    // [本地修改] 隐藏充电专属视频的开关；上游合并时保留本段。
+    hideChargeOnly: () -> Boolean = { false },
 ): HomeFeedState {
-    val controller = HomeFeedStateHolder(feed, videos, optimizer, cache, keepOldContent = keepOldContent, undoEnabled = undoEnabled)
+    val controller = HomeFeedStateHolder(feed, videos, optimizer, cache, keepOldContent = keepOldContent,
+        undoEnabled = undoEnabled, hideChargeOnly = hideChargeOnly)
     val feedback = HomeActionsStateHolder(videos, actions, controller, blockUser)
     return HomeFeedState(controller, feedback, scope, optimizer)
 }

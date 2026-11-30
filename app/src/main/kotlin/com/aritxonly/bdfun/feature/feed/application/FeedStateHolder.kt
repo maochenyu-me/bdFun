@@ -34,6 +34,8 @@ internal class FeedStateHolder(
     initialType: String = "all",
     /** 只有「全部」分类拉 UP/直播 portal；其它分类共享同一份，避免切 Tab 重复请求。 */
     private val loadPortal: Boolean = true,
+    // [本地修改] 隐藏充电专属动态的开关；在列表写入时现读，上游合并时保留本段。
+    private val hideChargeOnly: () -> Boolean = { false },
 ) {
     private val mutable = MutableStateFlow(
         FeedUiState(feed = FeedListUiState(type = initialType.takeIf { it in dynamicFeedTypes } ?: "all")),
@@ -121,7 +123,8 @@ internal class FeedStateHolder(
                 is Outcome.Failure -> return null
             }
             if (closed) return null
-            val items = page.items.filter { it.id.isNotBlank() }
+            // [本地修改] 预取页同样过滤充电专属；上游合并时保留。
+            val items = page.items.filter { it.id.isNotBlank() }.filterHiddenChargeFeed(hideChargeOnly())
             cache[cacheKey] = CachedPage(items, page.offset, page.hasMore)
             items
         } catch (cancel: CancellationException) {
@@ -233,11 +236,13 @@ internal class FeedStateHolder(
                     }
                 }
                 if (ticket != generation) return
-                val fresh = page.items.filter { it.id.isNotBlank() && known.add(it.id) }
+                val rawFresh = page.items.filter { it.id.isNotBlank() && known.add(it.id) }
+                // [本地修改] 隐藏充电专属动态（含转发的原动态）；分页判定 more 仍按原始条数。
+                val fresh = rawFresh.filterHiddenChargeFeed(hideChargeOnly())
                 collected.addAll(fresh)
                 more = page.hasMore && page.offset.isNotBlank() && visited.add(page.offset)
                 cursor = page.offset
-                if (fresh.isNotEmpty() || !more) break
+                if (rawFresh.isNotEmpty() || !more) break
             }
             items = collected.toList()
             // 只有「本来就有内容」的刷新才算新一轮，首次载入不弹定位胶囊。

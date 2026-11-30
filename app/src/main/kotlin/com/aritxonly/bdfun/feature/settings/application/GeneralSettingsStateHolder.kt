@@ -54,6 +54,9 @@ private val searchHotFirstState = stateCell("searchHotFirstState", prefs.getBool
 
     private val showSearchDiscoveryState = stateCell("showSearchDiscoveryState", prefs.getBoolean("show_search_discovery", true))
 
+    // [本地新增] 隐藏未充电的充电专属视频（动态/首页/搜索）；默认关闭。
+    private val hideChargeOnlyVideoState = stateCell("hideChargeOnlyVideoState", prefs.getBoolean("hide_charge_only_video", false))
+
     private val autoCheckUpdateState = stateCell("autoCheckUpdateState", prefs.getBoolean("auto_check_update", true))
 
     private val termsAckedVersionState = stateCell("termsAckedVersionState",
@@ -189,6 +192,14 @@ private val searchHotFirstState = stateCell("searchHotFirstState", prefs.getBool
         set(value) {
             showSearchDiscoveryState.value = value
             prefs.edit().putBoolean("show_search_discovery", value).apply()
+        }
+
+    // [本地新增] 隐藏未充电的充电专属视频；上游合并时保留。
+    override var hideChargeOnlyVideo: Boolean
+        get() = hideChargeOnlyVideoState.value
+        set(value) {
+            hideChargeOnlyVideoState.value = value
+            prefs.edit().putBoolean("hide_charge_only_video", value).apply()
         }
 
     override var autoCheckUpdate: Boolean

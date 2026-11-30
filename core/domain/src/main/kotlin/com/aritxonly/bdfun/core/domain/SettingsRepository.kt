@@ -183,6 +183,11 @@ interface GeneralSettings {
     var showSearchHistory: Boolean
     /** 搜索首页是否展示「搜索发现」板块（与热搜是两个独立开关）。 */
     var showSearchDiscovery: Boolean
+    /**
+     * [本地新增] 隐藏未充电的充电专属视频：动态/首页推荐与热门/搜索结果里带充电标记的内容不再展示。
+     * 默认关闭，关闭时走与原来完全一致的路径；上游合并时保留。
+     */
+    var hideChargeOnlyVideo: Boolean
     var autoCheckUpdate: Boolean
     var onboardingAcked: Boolean
     var termsAckedVersion: String
