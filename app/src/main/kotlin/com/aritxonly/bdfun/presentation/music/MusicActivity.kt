@@ -15,8 +15,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -51,6 +53,15 @@ class MusicActivity : BdFunActivity() {
      */
     override fun applyIdleOrientation() = Unit
 
+    /**
+     * 当前页面要播放的曲目。
+     *
+     * 为什么不是本地 val：Activity 是 `singleTop`，从 B 视频再点「听视频」时
+     * 系统不会重建页面、`onCreate` 也不会再跑，只会走 [onNewIntent]。
+     * 入参必须是「可被新 Intent 替换」的状态，否则界面会一直停在 A。
+     */
+    private var musicRequest by mutableStateOf(MusicRequest())
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // 跟随设备方向：竖屏上图下文、横屏左右分栏，并自行处理配置变更。
@@ -61,13 +72,9 @@ class MusicActivity : BdFunActivity() {
         AppGraph.playbackPauses.pauseAll(false)
         installBackHandler()
 
-        val bvid = intent.getStringExtra(EXTRA_BVID).orEmpty()
-        val cid = intent.getLongExtra(EXTRA_CID, 0L)
-        val title = intent.getStringExtra(EXTRA_QUEUE_TITLE).orEmpty()
-        val queueKind = intent.getStringExtra(EXTRA_QUEUE_KIND).orEmpty()
-        val folderId = intent.getLongExtra(EXTRA_FOLDER_ID, 0L)
+        musicRequest = readRequest(intent)
         // 从通知栏回来时没有 bvid：只要进程里还有队列，就接着上次的会话。
-        if (bvid.isBlank() && !MusicRuntime.hasLoadedQueue()) {
+        if (musicRequest.bvid.isBlank() && !MusicRuntime.hasLoadedQueue()) {
             finish()
             return
         }
@@ -76,17 +83,38 @@ class MusicActivity : BdFunActivity() {
             TeakBareTheme(settings = AppGraph.settings) { _, _ ->
                 TeakMorphMenuProvider {
                     MusicActivityContent(
-                        bvid = bvid,
-                        cid = cid,
-                        title = title,
-                        queueKind = queueKind,
-                        folderId = folderId,
+                        request = musicRequest,
                         onBack = { if (!dismissPanelIfAny()) finish() },
                     )
                 }
             }
         }
     }
+
+    /**
+     * 页面已存在时再次点「听视频」（例如从 A 换成 B）。
+     *
+     * `singleTop` 下系统只投递新 Intent，不重建页面：这里必须更新 [musicRequest]，
+     * 让 Compose 侧按新的 bvid 重新装队列，否则显示的仍是上一首。
+     */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val next = readRequest(intent)
+        // 通知栏点回来（没有 bvid）不改变正在播放的内容，避免把当前曲目清掉。
+        if (next.bvid.isBlank()) return
+        if (next == musicRequest) return
+        musicRequest = next
+    }
+
+    /** 从 Intent 读出这次要播什么；字段缺失时给出空值，由调用方决定是否退出。 */
+    private fun readRequest(intent: Intent?): MusicRequest = MusicRequest(
+        bvid = intent?.getStringExtra(EXTRA_BVID).orEmpty(),
+        cid = intent?.getLongExtra(EXTRA_CID, 0L) ?: 0L,
+        title = intent?.getStringExtra(EXTRA_QUEUE_TITLE).orEmpty(),
+        queueKind = intent?.getStringExtra(EXTRA_QUEUE_KIND).orEmpty(),
+        folderId = intent?.getLongExtra(EXTRA_FOLDER_ID, 0L) ?: 0L,
+    )
 
     override fun onDestroy() {
         super.onDestroy()
@@ -164,11 +192,7 @@ class MusicActivity : BdFunActivity() {
 
 @Composable
 private fun MusicActivityContent(
-    bvid: String,
-    cid: Long,
-    title: String,
-    queueKind: String,
-    folderId: Long,
+    request: MusicRequest,
     onBack: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -179,10 +203,14 @@ private fun MusicActivityContent(
     val state by holder.state.collectAsState()
 
     // 首次进入装队列：单曲先只放这一首，合集/收藏夹要等详情/列表回来再补。
-    // 从通知栏回来（bvid 为空）或已有队列时不重装，避免把进度冲掉。
-    LaunchedEffect(bvid, cid, queueKind, folderId) {
-        if (bvid.isNotBlank() && !MusicRuntime.hasLoadedQueue()) {
-            MusicQueueLoader.load(holder, dependencies, bvid, cid, title, queueKind, folderId)
+    // 从通知栏回来（bvid 为空）或「已经在播同一个视频」时不重装，避免把进度冲掉。
+    // 关键：判断依据是 bvid 而不是「有没有队列」——否则从 A 换成 B 时会直接跳过。
+    LaunchedEffect(request.bvid, request.cid, request.queueKind, request.folderId) {
+        if (request.bvid.isNotBlank() && !MusicRuntime.isPlaying(request.bvid)) {
+            MusicQueueLoader.load(
+                holder, dependencies, request.bvid, request.cid,
+                request.title, request.queueKind, request.folderId,
+            )
         }
     }
 
@@ -230,6 +258,20 @@ private fun MusicActivityContent(
         },
     )
 }
+
+/**
+ * 一次「打开听视频」的入参快照。
+ *
+ * 单独成类是为了让 [MusicActivity.onNewIntent] 能做整体比较：
+ * 同一个视频重复进入时不重装队列（保留进度），换成别的视频时必须重装。
+ */
+private data class MusicRequest(
+    val bvid: String = "",
+    val cid: Long = 0L,
+    val title: String = "",
+    val queueKind: String = "",
+    val folderId: Long = 0L,
+)
 
 /** 页面动作装配：从 Composable 里抽出来，一是守住函数行数门槛，二是动作本身与组合无关。 */
 private fun musicActions(

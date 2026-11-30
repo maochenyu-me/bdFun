@@ -128,6 +128,19 @@ internal object MusicRuntime : MusicMediaHost {
         return current.queue.tracks.isNotEmpty() && current.queue.index >= 0
     }
 
+    /**
+     * 当前会话是否已经在播这首歌。
+     *
+     * 为什么不能只看 [hasLoadedQueue]：用户从 A 退出后再从 B 点「听视频」，
+     * 进程里的队列还是 A 的，于是 B 的请求被当成「重复进入」直接跳过，
+     * 界面上就一直是 A。判断必须落到「同一个 bvid」上。
+     */
+    fun isPlaying(bvid: String): Boolean {
+        if (bvid.isBlank()) return false
+        val current = holder?.state?.value ?: return false
+        return current.queue.tracks.isNotEmpty() && current.current?.bvid == bvid
+    }
+
     fun savedPlayMode(context: Context): MusicPlayMode =
         MusicPlayMode.fromId(dependencies(context).readPlayMode())
 
