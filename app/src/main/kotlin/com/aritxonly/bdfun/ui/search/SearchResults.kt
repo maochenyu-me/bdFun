@@ -120,6 +120,7 @@ private fun SearchResultsChrome(
             onFiltersChange = onFiltersChange,
             onApplyFilters = onApplyFilters,
             modifier = Modifier.fillMaxSize(),
+            onExitFinished = filterMenu::onExitFinished,
         )
         return
     }
@@ -155,6 +156,7 @@ private fun SearchResultsChrome(
                 onFiltersChange = onFiltersChange,
                 onApplyFilters = onApplyFilters,
                 modifier = Modifier.width(popupWidth).height(popupHeight),
+                onExitFinished = filterMenu::onExitFinished,
             )
         }
     }

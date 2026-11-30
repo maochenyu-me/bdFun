@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,6 +38,7 @@ import com.aritxonly.bdfun.feature.pgc.application.BangumiRankBoardStateHolder
 import com.aritxonly.bdfun.ui.FeedCardShape
 import com.aritxonly.bdfun.ui.TeakLoading
 import com.aritxonly.bdfun.ui.rememberImageRequest
+import com.aritxonly.teak.common.chrome.TrackTeakPageScroll
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -51,6 +53,9 @@ internal fun BangumiRankBoardScreen(
 ) {
     val ui by holder.state.collectAsState()
     val scope = rememberCoroutineScope()
+    val listState = rememberLazyListState()
+    // 榜单是独立 Activity：登记滚动状态，页面壳的状态栏点击才能回顶。
+    TrackTeakPageScroll(listState)
     LaunchedEffect(holder) { holder.ensureLoaded() }
     val colors = MiuixTheme.colorScheme
 
@@ -75,6 +80,7 @@ internal fun BangumiRankBoardScreen(
         }
 
         else -> LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),

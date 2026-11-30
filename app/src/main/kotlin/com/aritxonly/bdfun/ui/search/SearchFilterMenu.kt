@@ -29,7 +29,7 @@ internal fun FilterMenu(
     value: SearchFilterState,
     onChange: (SearchFilterState) -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         FilterSection("排序方式") {
             FilterChips(
                 options = listOf("默认排序", "新发布", "播放多", "弹幕多"),
@@ -54,7 +54,7 @@ internal fun FilterMenu(
                 onSelect = { onChange(value.copy(duration = it)) },
             )
         }
-        FilterSection("音画质量", bottom = 4.dp) {
+        FilterSection("音画质量", bottom = 2.dp) {
             FilterChips(
                 options = listOf("不限", "8K", "4K", "1080P"),
                 selected = value.quality,
@@ -68,7 +68,7 @@ internal fun FilterMenu(
 @Composable
 internal fun FilterSection(
     title: String,
-    bottom: androidx.compose.ui.unit.Dp = 14.dp,
+    bottom: androidx.compose.ui.unit.Dp = 10.dp,
     content: @Composable () -> Unit,
 ) {
     val colors = MiuixTheme.colorScheme
@@ -78,7 +78,7 @@ internal fun FilterSection(
             color = colors.onBackground,
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
         )
         content()
     }
@@ -95,7 +95,7 @@ internal fun FilterChips(
     Column(modifier = Modifier.padding(horizontal = 16.dp)) {
         options.chunked(columns).forEachIndexed { rowIndex, row ->
             Row(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 row.forEachIndexed { colIndex, label ->
@@ -105,7 +105,7 @@ internal fun FilterChips(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(30.dp)
+                            .height(28.dp)
                             .clip(Capsule())
                             .background(
                                 if (active) {

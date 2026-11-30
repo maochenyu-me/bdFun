@@ -24,7 +24,14 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal fun CommentPreviewLinks(replyCount: Int, actions: CommentPreviewActions, expandedProgress: () -> Float) {
     val tint = MiuixTheme.colorScheme.onBackgroundVariant
     Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 2.dp)
+            // 这一行的中间空白原来是死区，点下去会冒泡到整行去开「回复」输入框。
+            // 现在整行接和左边「共 x 条回复」相同的动作（打开楼中楼）；两个内层链接仍是子节点，
+            // 会先消费自己的点击，不会被这里重复触发。
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(interactionSource = null, indication = null, onClick = actions.onOpen),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(Modifier.commentPreviewLink(actions.onOpen), verticalAlignment = Alignment.CenterVertically) {

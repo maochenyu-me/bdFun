@@ -98,12 +98,13 @@ private fun BoxScope.InlineChromeTopActions(state: InlineChromeState, actions: I
             .graphicsLayer { alpha = if (state.scrubbing) 0f else 1f }
             .padding(start = 10.dp, top = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        InlineTopIcon(dark = true, size = 34.dp, onClick = actions.onBack) {
+        InlineTopIcon(size = 34.dp, onClick = actions.onBack) {
             InlineBackGlyph()
         }
-        InlineTopIcon(filled = true, size = 38.dp, onClick = actions.onHome) {
+        // 和其他 34dp 图标同盒、同间距；玻璃图标按 28dp 画布设计，24dp 的视觉才和 24dp 画布的图标齐平。
+        InlineTopIcon(size = 34.dp, onClick = actions.onHome) {
             InlineHomeGlyph(tint = Color.White)
         }
     }
@@ -119,7 +120,7 @@ private fun BoxScope.InlineChromeTopActions(state: InlineChromeState, actions: I
     ) {
         InlineTopIcon(size = 34.dp, onClick = actions.onListen) { InlineHeadphoneGlyph() }
         InlineTopIcon(size = 34.dp, onClick = actions.onCast) { InlineCastGlyph() }
-        InlineTopIcon(filled = true, size = 38.dp, onClick = actions.onMore) {
+        InlineTopIcon(size = 38.dp, onClick = actions.onMore) {
             InlineMoreGlyph(tint = Color.White)
         }
     }
@@ -171,15 +172,13 @@ private fun BoxScope.InlineChromeTransport(state: InlineChromeState, actions: In
 internal fun InlineTopIcon(
     onClick: () -> Unit,
     size: androidx.compose.ui.unit.Dp = 34.dp,
-    filled: Boolean = false,
-    dark: Boolean = false,
     content: @Composable () -> Unit,
 ) {
 
     Box(
         modifier = Modifier
             .size(size)
-            .clip(RoundedCornerShape(if (filled) 12.dp else 50.dp))
+            .clip(RoundedCornerShape(50))
             .clickable(interactionSource = null, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

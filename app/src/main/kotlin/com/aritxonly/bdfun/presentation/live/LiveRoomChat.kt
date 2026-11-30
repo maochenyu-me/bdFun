@@ -32,6 +32,7 @@ import coil.compose.AsyncImage
 import com.aritxonly.bdfun.BrandPink
 import com.aritxonly.bdfun.core.model.live.LiveChatKind
 import com.aritxonly.bdfun.core.model.live.LiveChatMessage
+import com.aritxonly.teak.common.chrome.BindTeakPageScrollState
 import com.kyant.shapes.Capsule
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -52,6 +53,8 @@ internal fun LiveChatList(
         return
     }
     val listState = rememberLazyListState()
+    // 直播间唯一可滚动的就是聊天列表：把它登记给页面壳，状态栏点击才有回顶目标。
+    BindTeakPageScrollState(listState)
     LaunchedEffect(messages.size) {
         if (messages.isEmpty()) return@LaunchedEffect
         // 刷屏时每条消息都 animate 一次会被不停取消重来；直接跳到底，且用户往上翻时不打扰。

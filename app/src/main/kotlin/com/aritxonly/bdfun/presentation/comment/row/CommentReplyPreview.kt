@@ -37,13 +37,19 @@ internal fun ReplyBlock(item: CommentItem, actions: CommentPreviewActions) {
         transitionSpec = { if (animate) tween(CommentReplyFoldDurationMs) else snap() },
         label = "comment-reply-fold-progress",
     ) { if (it) 1f else 0f }
-    val replyBackground = LocalTeakContentColors.current.groupedBackground
+    // 全屏面板没有内容页的分组底色：浅色主题的 groupedBackground 是近白色，会在黑面板上糊成一块白斑。
+    // 面板里改用和倍速/画质面板相同的半透明灰，和下面的输入框保持一致。
+    val replyBackground = if (LocalFullscreenCommentPanel.current) {
+        FullscreenCommentPanelFill
+    } else {
+        LocalTeakContentColors.current.groupedBackground
+    }
     Spacer(Modifier.height(8.dp))
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            // 与详情合集共用分组底色，避免透明叠色随父背景变化。
+            // 非面板入口沿用分组底色，和详情合集保持一致，避免透明叠色随父背景变化。
             .background(replyBackground)
             .padding(horizontal = 10.dp, vertical = 8.dp),
     ) {

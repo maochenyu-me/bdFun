@@ -30,6 +30,9 @@ class SettingsMigrationTest {
             val prefs = MemorySettingsPreferences(linkedMapOf("quality" to 32))
             val state = SettingsStateHolder.create(prefs, TestHistoryCodec, scope)
             assertEquals(64, state.qualityPreference)
+            // 拆分迁移继承已经归一化过的旧档位，两档都不能回退到「自动」。
+            assertEquals(64, state.wifiQualityPreference)
+            assertEquals(64, state.cellularQualityPreference)
             state.danmakuScaleInline = 10f
             state.danmakuArea = -1f
             state.defaultPlaybackSpeed = 9f

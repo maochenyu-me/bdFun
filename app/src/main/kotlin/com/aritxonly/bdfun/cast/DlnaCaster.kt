@@ -26,6 +26,8 @@ private const val SSDP_HOST = "239.255.255.250"
 private const val SSDP_PORT = 1900
 private const val SSDP_SEARCH_TARGET = "urn:schemas-upnp-org:device:MediaRenderer:1"
 private const val DEFAULT_AVT_SERVICE = "urn:schemas-upnp-org:service:AVTransport:1"
+/** 与 dlna_dart 相同的 M-SEARCH ST 组合：后两个覆盖只答 AVTransport / ssdp:all 的设备。 */
+private val SSDP_SEARCH_TARGETS = listOf("ssdp:all", SSDP_SEARCH_TARGET, DEFAULT_AVT_SERVICE)
 private const val SEARCH_DURATION_MS = 8_000L
 private const val SEARCH_RESEND_MS = 2_500L
 private const val RECEIVE_TIMEOUT_MS = 500
@@ -75,7 +77,9 @@ class DlnaCaster(context: Context) {
         socket = searchSocket
         try {
             val target = java.net.InetSocketAddress(InetAddress.getByName(SSDP_HOST), SSDP_PORT)
-            val payload = buildSearchMessage().toByteArray(Charsets.UTF_8)
+            // 和 dlna_dart（PiliPlus 的 DLNA 依赖）一致：一次问 ssdp:all / MediaRenderer / AVTransport 三种 ST。
+            // 只问 MediaRenderer 会漏掉只实现 AVTransport、或只对 ssdp:all 应答的电视。
+            val payloads = SSDP_SEARCH_TARGETS.map { buildSearchMessage(it).toByteArray(Charsets.UTF_8) }
             val buffer = ByteArray(8192)
             val seen = HashSet<String>()
             val deadline = System.currentTimeMillis() + SEARCH_DURATION_MS
@@ -83,7 +87,7 @@ class DlnaCaster(context: Context) {
             while (currentCoroutineContext().isActive && System.currentTimeMillis() < deadline) {
                 val now = System.currentTimeMillis()
                 if (now >= nextSendAt) {
-                    searchSocket.send(DatagramPacket(payload, payload.size, target))
+                    payloads.forEach { searchSocket.send(DatagramPacket(it, it.size, target)) }
                     nextSendAt = now + SEARCH_RESEND_MS
                 }
                 val packet = DatagramPacket(buffer, buffer.size)
@@ -95,9 +99,12 @@ class DlnaCaster(context: Context) {
                     // stop() 关闭 socket 后 receive 会抛 SocketException，按取消处理。
                     break
                 }
-                val location = parseLocation(String(packet.data, 0, packet.length, Charsets.UTF_8))
-                    ?: continue
+                val response = String(packet.data, 0, packet.length, Charsets.UTF_8)
+                val location = parseLocation(response) ?: continue
                 if (!seen.add(location)) continue
+                // ssdp:all 会招来路由器/NAS 等非投屏设备；先按 ST 过滤，
+                // 避免为它们逐个抓 description（每次最长 8s）把 8s 的搜索窗口吃光。
+                if (!isRendererAnnouncement(response)) continue
                 val device = runCatching { resolveDevice(location) }.getOrNull() ?: continue
                 onDevice(device)
             }
@@ -114,7 +121,7 @@ class DlnaCaster(context: Context) {
             if (mediaUrl.isBlank()) throw DlnaException("当前没有可投屏的视频")
             executeAction(
                 device, "SetAVTransportURI",
-                "<CurrentURI>${escapeXml(mediaUrl)}</CurrentURI><CurrentURIMetaData></CurrentURIMetaData>",
+                setUriArguments(mediaUrl),
             )
             executeAction(device, "Play", "<Speed>1</Speed>")
         }.recoverCatching { error ->
@@ -138,12 +145,12 @@ class DlnaCaster(context: Context) {
         runCatching { http.connectionPool.evictAll() }
     }
 
-    private fun buildSearchMessage(): String = buildString {
+    private fun buildSearchMessage(searchTarget: String): String = buildString {
         append("M-SEARCH * HTTP/1.1\r\n")
         append("HOST: $SSDP_HOST:$SSDP_PORT\r\n")
         append("MAN: \"ssdp:discover\"\r\n")
         append("MX: 2\r\n")
-        append("ST: $SSDP_SEARCH_TARGET\r\n")
+        append("ST: $searchTarget\r\n")
         append("\r\n")
     }
 
@@ -152,6 +159,20 @@ class DlnaCaster(context: Context) {
         ?.substringAfter(':')
         ?.trim()
         ?.takeIf { it.isNotEmpty() }
+
+    /**
+     * 只让 MediaRenderer / AVTransport 的应答进入 description 解析。
+     * 缺 ST 头的设备放行，宁可多抓一次也别漏掉老设备。
+     */
+    private fun isRendererAnnouncement(response: String): Boolean {
+        val st = response.lineSequence()
+            .firstOrNull { it.startsWith("ST:", ignoreCase = true) }
+            ?.substringAfter(':')
+            ?.trim()
+            ?: return true
+        return st.contains("MediaRenderer", ignoreCase = true) ||
+            st.contains("AVTransport", ignoreCase = true)
+    }
 
     private fun resolveDevice(location: String): CastDevice? {
         val locationUri = runCatching { URI(location) }.getOrNull() ?: return null
@@ -164,7 +185,9 @@ class DlnaCaster(context: Context) {
             ?.takeIf { it.isNotBlank() }
             ?.let { runCatching { URI(it) }.getOrNull() }
             ?: locationUri
-        val controlUri = runCatching { base.resolve(description.controlUrl) }.getOrNull() ?: return null
+        val controlUri = runCatching {
+            base.resolve(normalizeControlUrl(description.controlUrl))
+        }.getOrNull() ?: return null
         val address = controlUri.host ?: locationUri.host ?: return null
         return CastDevice(
             friendlyName = description.friendlyName?.takeIf { it.isNotBlank() } ?: address,
@@ -173,6 +196,13 @@ class DlnaCaster(context: Context) {
             serviceType = description.serviceType ?: DEFAULT_AVT_SERVICE,
         )
     }
+
+    /**
+     * 老式 Lebo 设备把完整 URN 写进 controlURL（`_urn:schemas-upnp-org:service:AVTransport:1`）。
+     * URI.resolve 会把这种写法当成 scheme，请求永远打不到设备；补成相对路径才和 PiliPlus 一致。
+     */
+    private fun normalizeControlUrl(raw: String): String =
+        if (raw.startsWith("_urn:schemas-upnp-org:service:")) "./$raw" else raw
 
     private fun fetchText(url: String): String {
         val request = Request.Builder().url(url).build()
@@ -271,6 +301,31 @@ class DlnaCaster(context: Context) {
                 else -> append(char)
             }
         }
+    }
+
+    /**
+     * SetAVTransportURI 的参数。
+     *
+     * PiliPlus 通过 dlna_dart 的 setUrl 带 DIDL-Lite 元数据；部分电视（老 Lebo/索尼等）
+     * 收到空 CurrentURIMetaData 会回 UPnP 714/716，表现就是「能搜到但投不上」。
+     * 播放器投屏入口只传地址，所以标题暂时也用地址（dlna_dart 在标题为空时同样回退到地址）。
+     */
+    private fun setUriArguments(url: String): String {
+        val escapedUrl = escapeXml(url)
+        val didl = buildString {
+            append("<DIDL-Lite xmlns=\"urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/\" ")
+            append("xmlns:dc=\"http://purl.org/dc/elements/1.1/\" ")
+            append("xmlns:upnp=\"urn:schemas-upnp-org:metadata-1-0/upnp/\" ")
+            append("xmlns:dlna=\"urn:schemas-dlna-org:metadata-1-0/\">")
+            append("<item id=\"id\" parentID=\"0\" restricted=\"0\">")
+            append("<dc:title>$escapedUrl</dc:title>")
+            append("<upnp:class>object.item.videoItem</upnp:class>")
+            // 与 dlna_dart 的 VideoMime.any 一致；具体编码交给电视按地址自行判断。
+            append("<res protocolInfo=\"http-get:*:*:*\">$escapedUrl</res>")
+            append("</item></DIDL-Lite>")
+        }
+        return "<CurrentURI>$escapedUrl</CurrentURI>" +
+            "<CurrentURIMetaData>${escapeXml(didl)}</CurrentURIMetaData>"
     }
 
     @Synchronized

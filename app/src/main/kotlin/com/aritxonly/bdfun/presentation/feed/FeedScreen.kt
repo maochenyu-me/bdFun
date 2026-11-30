@@ -268,10 +268,12 @@ internal class FeedPullUi(
 private fun rememberFeedPullUi(state: FeedState, loggedIn: Boolean): FeedPullUi {
     val density = LocalDensity.current
     val pull = remember(state) { FeedPullStateHolder() }
+    val pullHaptic = com.aritxonly.bdfun.feature.home.presentation.rememberPullRefreshHaptic()
     val session = PullRefreshSession(
         thresholdPx = with(density) { FeedPullThreshold.toPx() },
         maxPullPx = with(density) { FeedPullMax.toPx() },
         density = density,
+        onThreshold = pullHaptic,
         currentOffset = { pull.pull },
         onPull = { px, dp, fraction ->
             pull.pull = px

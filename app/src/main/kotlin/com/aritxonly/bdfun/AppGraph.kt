@@ -58,6 +58,7 @@ object AppGraph {
     internal val libraryDependencies get() = checkNotNull(container) { "AppGraph 尚未初始化" }.libraryDependencies
     internal fun spacePageResources(mid: Long) = checkNotNull(container) { "AppGraph 尚未初始化" }.spacePageResources(mid)
     internal fun currentAutomaticCdn() = checkNotNull(container) { "AppGraph 尚未初始化" }.automaticCdn.currentService()
+    internal val networkSource get() = checkNotNull(container) { "AppGraph 尚未初始化" }.networkBandwidthSource
     internal suspend fun refreshAutomaticCdn() = checkNotNull(container) { "AppGraph 尚未初始化" }.automaticCdn.refreshSelection()
     internal fun relationFeedStateHolder(mid: Long, fans: Boolean, frequent: Boolean) =
         checkNotNull(container) { "AppGraph 尚未初始化" }.relationFeedStateHolder(mid, fans, frequent)
@@ -69,6 +70,10 @@ object AppGraph {
     internal val richTextDependencies get() = checkNotNull(container) { "AppGraph 尚未初始化" }.richTextDependencies
     internal val mediaControls get() = checkNotNull(container) { "AppGraph 尚未初始化" }.mediaControls
     internal val videoActions get() = checkNotNull(container) { "AppGraph 尚未初始化" }.videoActionsRepository
+    internal val recommendationActions
+        get() = checkNotNull(container) { "AppGraph 尚未初始化" }.recommendationActions
+    internal suspend fun blockUser(mid: Long) =
+        checkNotNull(container) { "AppGraph 尚未初始化" }.commentContentRepository.block(mid)
     internal val discDependencies get() = checkNotNull(container) { "AppGraph 尚未初始化" }.discDependencies
     internal val backgroundPlayback get() = checkNotNull(container) { "AppGraph 尚未初始化" }.backgroundPlayback
     internal val pictureInPicturePages get() = checkNotNull(container) { "AppGraph 尚未初始化" }.pictureInPicturePages

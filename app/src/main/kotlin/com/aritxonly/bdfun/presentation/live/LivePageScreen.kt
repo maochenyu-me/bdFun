@@ -100,11 +100,13 @@ private fun rememberLivePullSession(
 ): com.aritxonly.bdfun.feature.home.presentation.PullRefreshSession {
     val density = LocalDensity.current
     val threshold = with(density) { 88.dp.toPx() }
-    return remember(state) {
+    val pullHaptic = com.aritxonly.bdfun.feature.home.presentation.rememberPullRefreshHaptic()
+    return remember(state, pullHaptic) {
         com.aritxonly.bdfun.feature.home.presentation.PullRefreshSession(
             thresholdPx = threshold,
             maxPullPx = with(density) { 260.dp.toPx() },
             density = density,
+            onThreshold = pullHaptic,
             currentOffset = { ui.offset },
             onPull = { px, dp, fraction ->
                 ui.offset = px

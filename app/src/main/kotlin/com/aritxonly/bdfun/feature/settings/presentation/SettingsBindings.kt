@@ -32,6 +32,8 @@ open class SettingsBindings internal constructor(
     override var predictiveBackEnabled: Boolean by projection.property("predictiveBackEnabledState", { controller.predictiveBackEnabled }, { controller.predictiveBackEnabled = it })
     override var danmakuEnabled: Boolean by projection.property("danmakuState", { controller.danmakuEnabled }, { controller.danmakuEnabled = it })
     override var qualityPreference: Int by projection.property("qualityState", { controller.qualityPreference }, { controller.qualityPreference = it })
+    override var wifiQualityPreference: Int by projection.property("wifiQualityState", { controller.wifiQualityPreference }, { controller.wifiQualityPreference = it })
+    override var cellularQualityPreference: Int by projection.property("cellularQualityState", { controller.cellularQualityPreference }, { controller.cellularQualityPreference = it })
     override var lowPower: Boolean by projection.property("lowPowerState", { controller.lowPower }, { controller.lowPower = it })
     override var darkMode: Int by projection.property("darkModeState", { controller.darkMode }, { controller.darkMode = it })
     override var colorStyle: Int by projection.property("colorStyleState", { controller.colorStyle }, { controller.colorStyle = it })

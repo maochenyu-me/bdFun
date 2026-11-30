@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.feature.home.presentation.PullRefreshSession
 import com.aritxonly.bdfun.feature.home.presentation.PullRefreshSettleEffect
 import com.aritxonly.bdfun.feature.home.presentation.RefreshToTopEffect
+import com.aritxonly.bdfun.feature.home.presentation.rememberPullRefreshHaptic
 import com.aritxonly.bdfun.ui.HomePullIndicator
 import kotlin.math.roundToInt
 
@@ -47,11 +48,13 @@ internal fun HomePullRefreshBox(
     val latestRefreshing by rememberUpdatedState(refreshing)
     val latestCanScrollBackward by rememberUpdatedState(canScrollBackward)
     val latestOnRefresh by rememberUpdatedState(onRefresh)
+    val pullHaptic = rememberPullRefreshHaptic()
     val session = remember(density) {
         PullRefreshSession(
             thresholdPx = with(density) { 88.dp.toPx() },
             maxPullPx = with(density) { 260.dp.toPx() },
             density = density,
+            onThreshold = pullHaptic,
             currentOffset = { offsetPx.floatValue },
             onPull = { px, _, _ -> offsetPx.floatValue = px },
             canScrollBackward = { latestCanScrollBackward() },

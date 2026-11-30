@@ -26,6 +26,15 @@ internal fun migrateSettings0(prefs: SettingsPreferences) {
             if (stored in 1..63) editor.putInt("quality", 64)
             editor.apply()
         }
+        // 4.6：默认清晰度拆成无线/移动两项。旧用户两档都先继承原 quality，之后各存各的；
+        // 旧 quality 键保留不删，回滚到旧版本时仍能读到原来的单一档位。
+        if (!prefs.getBoolean("quality_split_v1", false)) {
+            val legacy = prefs.getInt("quality", 0)
+            val editor = prefs.edit().putBoolean("quality_split_v1", true)
+            if (!prefs.contains("wifi_quality")) editor.putInt("wifi_quality", legacy)
+            if (!prefs.contains("cellular_quality")) editor.putInt("cellular_quality", legacy)
+            editor.apply()
+        }
         // 3.7 起动态视频自动播放默认开启；没动过开关的用户直接置为开。
         if (!prefs.contains("dynamic_auto_play")) {
             prefs.edit().putBoolean("dynamic_auto_play", true).apply()

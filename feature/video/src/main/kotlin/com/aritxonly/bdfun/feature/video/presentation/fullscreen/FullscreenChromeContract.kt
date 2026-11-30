@@ -14,6 +14,16 @@ data class FullscreenAppearance(
     val showActions: Boolean, val showViewerCount: Boolean, val showTime: Boolean,
 )
 
+/** 顶栏只区分 WiFi / 蜂窝；4G/5G 细分要 READ_PHONE_STATE，应用不申请该权限。 */
+enum class FullscreenNetwork { WiFi, Cellular }
+
+/** 全屏顶栏的设备状态；系统读取在 app/infra，展示层只消费这个快照。 */
+data class FullscreenDeviceStatus(
+    val network: FullscreenNetwork? = null,
+    val batteryPercent: Int = -1,
+    val charging: Boolean = false,
+)
+
 /** 图片请求和跨设置/视频/直播共用的设置内容由app组装，视频布局与点击归本模块。 */
 class FullscreenChromeSlots(
     val avatar: @Composable (String, Modifier) -> Unit,
@@ -28,4 +38,6 @@ class FullscreenChromeSlots(
     ) -> Unit = { _, _, _ -> },
     /** 评论面板底部回复栏；只在评论面板展开时挂一次，避免和页面级回复栏重复。 */
     val commentComposer: @Composable (Modifier) -> Unit = {},
+    /** 顶栏右侧的网络/电量；订阅系统服务归 app 侧，模块只画。 */
+    val deviceStatus: @Composable () -> FullscreenDeviceStatus = { FullscreenDeviceStatus() },
 )

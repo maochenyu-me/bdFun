@@ -23,7 +23,7 @@ import com.aritxonly.bdfun.core.domain.filterDanmaku
 @Composable
 fun DanmakuLayer(items: List<BiliDanmakuItem>, positionMs: () -> Long, playing: Boolean,
     playbackSpeed: Float, modifier: Modifier = Modifier, fullscreen: Boolean = false,
-    hotPresentation: HotDanmakuPresentation, hit: PlayerDanmakuHit) {
+    hotPresentation: HotDanmakuPresentation, hit: PlayerDanmakuHit, ownedCid: Long = 0L) {
     if (items.isEmpty()) return
     val context = LocalContext.current
     val renderView = remember { DanmakuRenderView(context).apply { setRendererTouchable(false) } }
@@ -42,16 +42,26 @@ fun DanmakuLayer(items: List<BiliDanmakuItem>, positionMs: () -> Long, playing: 
     val feed = page.danmakuFeed
     val feedRevision = if (feed != null) feed.revision.collectAsState().value else 0L
     val cid = page.cid
-    LaunchedEffect(cid, items, feed) { feed?.seed(cid, items) }
-    LaunchedEffect(cid, feed) {
-        if (feed != null) {
+    // 切集时 page.cid 先变、items 还是上一集的列表；只认归属一致的数据，
+    // 否则旧列表会被 seed 进新 cid 的分段缓存并在新视频上继续渲染。
+    // 页面还没拿到 cid（首帧/恢复中）时不拦，避免正常视频被误判成非本集。
+    val owned = ownedCid <= 0L || cid <= 0L || ownedCid == cid
+    LaunchedEffect(cid, items, feed, owned) { if (owned) feed?.seed(cid, items) }
+    LaunchedEffect(cid, feed, owned) {
+        if (feed != null && owned) {
             snapshotFlow { positionMs().coerceAtLeast(0L) }
                 .distinctUntilChanged { old, new -> old / 10_000L == new / 10_000L }
                 .collect { feed.ensure(cid, it) }
         }
     }
-    val merged = remember(items, feedRevision, cid, feed) {
-        if (feed == null) items else mergeDanmaku(items, feed.items(cid))
+    // 发送弹幕用的页面进度也要跟着换集归零，避免刚切过去就带上上一集的时间。
+    LaunchedEffect(cid) { page.danmakuProgressMs = 0L }
+    val merged = remember(items, feedRevision, cid, feed, owned) {
+        when {
+            !owned -> emptyList()
+            feed == null -> items
+            else -> mergeDanmaku(items, feed.items(cid))
+        }
     }
     val filtered = remember(merged, options.filters, matcher, moderation.recalled, page.cid) {
         val recalled = moderation.recalled
@@ -82,7 +92,7 @@ fun DanmakuLayer(items: List<BiliDanmakuItem>, positionMs: () -> Long, playing: 
         .onSizeChanged { ui.viewSize = it },
         update = { view -> view.alpha = options.drawing.opacity.coerceIn(0f, 1f) })
     BindDanmakuEngineEffects(renderView, window, masks, config, playing, positionMs, options.drawing.lowRefresh,
-        hotPresentation.reservedTopPx.toFloat(), selfItems)
+        hotPresentation.reservedTopPx.toFloat(), selfItems, cid)
 }
 
 /** 合并分段弹幕与详情首屏弹幕：按 id 去重，无 id 的本地条目按内容去重后统一按时间排序。 */

@@ -4,8 +4,10 @@ import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import com.android.purebilibili.danmaku.engine.DanmakuMaskFrame
 import com.android.purebilibili.danmaku.engine.DanmakuRenderConfig
 import com.android.purebilibili.danmaku.engine.DanmakuRenderView
@@ -20,11 +22,15 @@ import java.util.Locale
 @Composable
 internal fun BindDanmakuEngineEffects(renderView: DanmakuRenderView, window: DanmakuWindow,
     masks: List<DanmakuMaskFrame>, config: DanmakuRenderConfig, playing: Boolean, positionMs: () -> Long,
-    lowRefresh: Boolean, reservedTopPx: Float, selfItems: List<BiliDanmakuItem> = emptyList()) {
+    lowRefresh: Boolean, reservedTopPx: Float, selfItems: List<BiliDanmakuItem> = emptyList(),
+    danmakuCid: Long = 0L,
+) {
     val engine = renderView.engine
     // 自己发过的弹幕只补一次：window 每次发送都会变，若每次把 selfItems 全量 addImmediate，
     // 之前发过的条目就会被反复补进屏幕（issue #151：发 12、34 后屏幕上出现两个 12）。
     val addedSelfItems = remember(engine) { HashSet<String>() }
+    // 记录窗口当前属于哪一集：换集时要连屏上条目一起换掉，不能只 replaceWindow。
+    var lastCid by remember(engine) { mutableLongStateOf(0L) }
     // 降低弹幕刷新率：默认开启（60 帧），关闭后交给屏幕刷新率。
     LaunchedEffect(lowRefresh) {
         renderView.setMaxFrameRate(if (lowRefresh) 60 else 0)
@@ -40,7 +46,13 @@ internal fun BindDanmakuEngineEffects(renderView: DanmakuRenderView, window: Dan
         engine.updateConfig(config)
     }
 
-    LaunchedEffect(window, selfItems) {
+    LaunchedEffect(window, selfItems, danmakuCid) {
+        // 换集先清引擎再换窗口：清在 replaceWindow 之后会把新一集的条目一起抹掉。
+        if (danmakuCid != lastCid) {
+            if (lastCid != 0L) engine.clear()
+            addedSelfItems.clear()
+            lastCid = danmakuCid
+        }
         val now = positionMs().coerceAtLeast(0L)
         engine.replaceWindow(window, now)
         if (playing) engine.start(now) else engine.pause()

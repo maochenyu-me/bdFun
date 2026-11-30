@@ -163,6 +163,11 @@ fun TeakMorphMenuHost(
     maxWidth: Dp = GlassPopupDefaults.MaxWidth,
     maxHeight: Dp = GlassPopupDefaults.MaxHeight,
     onDismiss: (() -> Unit)? = null,
+    /**
+     * 退场形变真正结束时回调。宿主若在页面里按条件开关，必须等这个信号再卸载，
+     * 否则回落弹簧会被提前取消、面板在最后一帧硬切。
+     */
+    onExitFinished: () -> Unit = {},
     content: @Composable ColumnScope.(dismiss: (after: () -> Unit) -> Unit) -> Unit,
 ) {
     val backdrop = LocalTeakBackdrop.current.takeUnless { TeakUiStyle.isClassic }
@@ -197,6 +202,7 @@ fun TeakMorphMenuHost(
             },
             anchor = state.anchor,
             backdrop = backdrop,
+            onExitFinished = onExitFinished,
             fadeShadowOnDismiss = backdrop != null && state.anchorShadowHosted,
             anchorContent = {
                 val copy = state.triggerContent

@@ -14,6 +14,13 @@ data class VideoDetailReadState(
     val related: List<VideoItem> = emptyList(),
     val playInfo: PlayInfo? = null,
     val danmaku: List<DanmakuItem> = emptyList(),
+    /**
+     * [danmaku] 归属的 cid。
+     *
+     * 切集时 cid 会先于弹幕请求生效，若界面只看到「新 page.cid + 旧 danmaku」就直接登记，
+     * 旧列表会被写进新 cid 的分段缓存，之后再也不会被覆盖。带上归属后渲染层才能拒收。
+     */
+    val danmakuCid: Long = 0L,
     val loading: Boolean = true,
     val error: AppError? = null,
     val playError: AppError? = null,
@@ -70,11 +77,14 @@ class VideoDetailStateHolder(
         publish { it.copy(related = related.toList()) }
     }
 
-    fun restore(detail: VideoDetail, playInfo: PlayInfo?, danmaku: List<DanmakuItem>, related: List<VideoItem>) {
+    fun restore(
+        detail: VideoDetail, playInfo: PlayInfo?, danmaku: List<DanmakuItem>, related: List<VideoItem>,
+        danmakuCid: Long = detail.cid,
+    ) {
         revision++
         streamRevision++
         danmakuRevision++
-        publish { VideoDetailReadState(detail, related.toList(), playInfo, danmaku.toList(), loading = false) }
+        publish { VideoDetailReadState(detail, related.toList(), playInfo, danmaku.toList(), danmakuCid, loading = false) }
     }
 
     fun appendDanmaku(item: DanmakuItem) {
@@ -168,6 +178,7 @@ class VideoDetailStateHolder(
             if (request != revision) return@coroutineScope false
             publish { it.copy(
                 danmaku = if (commentsVersion == danmakuRevision) comments else it.danmaku,
+                danmakuCid = if (commentsVersion == danmakuRevision) part.cid else it.danmakuCid,
                 related = recommendations.ifEmpty { it.related },
             ) }
             true
@@ -185,7 +196,8 @@ class VideoDetailStateHolder(
         publish { it.copy(playInfo = source.valueOr(null), playError = (source as? Outcome.Failure)?.error) }
         if (reloadDanmaku) {
             val comments = playback.danmaku(request.cid, request.durationSec).valueOr(emptyList())
-            if (commentsVersion == danmakuRevision) publish { it.copy(danmaku = comments) }
+            // 归属戳与弹幕一起发布；换清晰度（reloadDanmaku=false）不经过这里，旧归属保持不变。
+            if (commentsVersion == danmakuRevision) publish { it.copy(danmaku = comments, danmakuCid = request.cid) }
         }
         return version == streamRevision
     }

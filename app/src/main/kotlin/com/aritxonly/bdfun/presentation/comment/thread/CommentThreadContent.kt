@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.aritxonly.teak.common.theme.LocalTeakContentColors
 
@@ -19,7 +20,13 @@ internal fun androidx.compose.foundation.layout.BoxScope.CommentThreadContent(re
     val progress = render.layout.progress
     // 主评论区（视频页/动态页）用的是 TeakContentColors，展开页必须同一份底色，
     // 否则弹层和下面的评论区会明显差一个色调。
-    val background = LocalTeakContentColors.current.background
+    // 全屏评论面板本身已经提供了主评论区的横向渐变底色。
+    // 楼中楼只移动内容，整层再铺黑底会形成一块矩形色块从底部推入。
+    val background = if (LocalFullscreenCommentPanel.current) {
+        Color.Transparent
+    } else {
+        LocalTeakContentColors.current.background
+    }
     Column(
         modifier = Modifier
             .align(Alignment.TopCenter)

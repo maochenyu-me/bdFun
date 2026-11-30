@@ -38,7 +38,9 @@ class DanmakuSegmentFeed(
         var changed = false
         synchronized(segments) {
             grouped.forEach { (index, list) ->
-                if (segments[cid to index] == null) {
+                // 首屏数据代表这个 cid 的真实分段，必须允许覆盖：切集瞬间若有旧列表被
+                // 误写进同一个 key，只填不覆盖会让这份脏数据一直占着，后续也再不会刷新。
+                if (segments[cid to index] != list) {
                     segments[cid to index] = list
                     changed = true
                 }

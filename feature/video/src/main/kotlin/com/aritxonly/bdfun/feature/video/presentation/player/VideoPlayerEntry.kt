@@ -23,6 +23,9 @@ fun VideoPlayerEntry(
     val playback = remember {
         ports.createPlayback()
     }
+    // [合并] 评论区时间点跳转沿用本地的请求号模型（PlayerPageHost.seekRequest/seekTargetMs），
+    // 由下面的 BindPlayerCommentSeek 消费；上游的 seekAction 回调是另一套实现，
+    // 且本地 host 没有该端口，这里不接线（避免两套并行跳转）。
     val observed = rememberPlayerObservedState(playback)
     BindPlayerInitialEffects(playback, media, ui, ports.engine)
     val tracking = remember { ports.tracking() }
@@ -46,12 +49,12 @@ fun VideoPlayerEntry(
     val danmakuVisible = !audioOnly && ports.danmakuOn() && media.danmaku.isNotEmpty()
     val playing by observed.playing
     BindPlayerHotDanmaku(playback, danmakuVisible, ui)
-    BindPlayerDanmakuClock(playback, playing, danmakuVisible, ui)
-// 系统栏与 HDR 跟「呈现值」：点展开的瞬间窗口还是竖的，这时候先藏状态栏会让整页内容
-    // 上移一截（竖屏里就是明显的一下跳动），然后再转屏，看起来像闪了两下。
-    // 等呈现值翻真时窗口已经到位，状态栏与横屏骨架同时落地，反而更稳。
+// [合并] 上游：弹幕时钟要带弹幕归属 cid，换集时按 cid 重置。
+    BindPlayerDanmakuClock(playback, playing, danmakuVisible, ui, media.danmakuCid)
+    // [合并] 本地：系统栏与 HDR 跟「呈现值」——点展开的瞬间窗口还是竖的，这时先藏状态栏
+    // 会让整页内容上移一截，然后再转屏，看起来像闪了两下。等呈现值翻真时窗口已经到位，
+    // 状态栏与横屏骨架同时落地，反而更稳。
     BindPlayerSystemBars(presentation.fullscreen, presentation.immersiveStatusBar, presentation.portraitVideo)
-    // HDR 改跟真实输出目标：视频输出交接后实际在放的那一路才知道是不是 HDR/DV 表面。
     val outputTarget by playback.videoOutputTarget.collectAsState()
     BindPlayerWindowBrightness()
     BindPlayerHdrWindow(outputTarget?.mode ?: PlaybackVideoOutputMode.Standard)

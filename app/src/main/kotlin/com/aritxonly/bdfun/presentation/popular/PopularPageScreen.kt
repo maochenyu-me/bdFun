@@ -66,8 +66,8 @@ internal fun PopularPage(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    // 省略号 / 长按统一走 Activity 根部的形变菜单，和首页同一套动画。
-    val morphMenu = rememberVideoCardMorphMenuHandler(rememberVideoShareMorphItems())
+    // 省略号 / 长按统一走 Activity 根部的形变菜单，和首页同一套动画；菜单内容与首页一致，只是没有发布日期。
+    val morphMenu = rememberVideoCardMorphMenuHandler(rememberPopularVideoMorphItems(state))
     val colors = MiuixTheme.colorScheme
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val wide = LocalConfiguration.current.screenWidthDp >= 600
@@ -149,11 +149,13 @@ private fun rememberPopularPullSession(
     ui: DiscoverPullUi,
 ): com.aritxonly.bdfun.feature.home.presentation.PullRefreshSession {
     val density = LocalDensity.current
-    return remember(state) {
+    val pullHaptic = com.aritxonly.bdfun.feature.home.presentation.rememberPullRefreshHaptic()
+    return remember(state, pullHaptic) {
         com.aritxonly.bdfun.feature.home.presentation.PullRefreshSession(
             thresholdPx = with(density) { 88.dp.toPx() },
             maxPullPx = with(density) { 260.dp.toPx() },
             density = density,
+            onThreshold = pullHaptic,
             currentOffset = { ui.offset },
             onPull = { px, dp, fraction ->
                 ui.offset = px
@@ -208,5 +210,56 @@ private fun PopularPageEffects(
             .collect { last ->
                 if (canLoadMore && size > 0 && last >= size - 4) state.loadMore()
             }
+    }
+}
+
+/**
+ * 「热门」卡片的更多菜单：和推荐页同步（BV 复制、稍后再看、不感兴趣），
+ * 但不显示发布日期；热门接口没有反馈原因，不感兴趣只从本次列表移除。
+ */
+@Composable
+private fun rememberPopularVideoMorphItems(
+    state: PopularPageStateHolder,
+): (com.aritxonly.bdfun.core.model.video.VideoItem) -> List<com.aritxonly.teak.common.navigation.TeakMorphMenuItem> {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    return remember(context, scope, state) {
+        { video ->
+            listOf(
+                com.aritxonly.teak.common.navigation.TeakMorphMenuItem(text = video.bvid) {
+                    val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
+                    clipboard?.setPrimaryClip(
+                        android.content.ClipData.newPlainText("BV 号", video.bvid),
+                    )
+                    android.widget.Toast.makeText(context, "已复制 BV 号", android.widget.Toast.LENGTH_SHORT).show()
+                },
+                com.aritxonly.teak.common.navigation.TeakMorphMenuItem(text = "添加至稍后再看") {
+                    scope.launch {
+                        val result = com.aritxonly.bdfun.AppGraph.videoActions.watchLater(video.aid)
+                        val message = if (result is com.aritxonly.bdfun.core.common.Outcome.Failure) {
+                            "添加失败，请稍后重试"
+                        } else {
+                            "已添加至稍后再看"
+                        }
+                        android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                },
+                com.aritxonly.teak.common.navigation.TeakMorphMenuItem(
+                    text = "拉黑 ${video.ownerName}",
+                    enabled = video.ownerMid > 0L,
+                    danger = true,
+                ) {
+                    scope.launch {
+                        val result = com.aritxonly.bdfun.AppGraph.blockUser(video.ownerMid)
+                        val message = if (result is com.aritxonly.bdfun.core.common.Outcome.Failure) {
+                            "拉黑失败，请稍后重试"
+                        } else {
+                            "已拉黑 ${video.ownerName}"
+                        }
+                        android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                },
+            )
+        }
     }
 }

@@ -137,8 +137,11 @@ private fun MainStatusBarScrollToTop(shell: MainShellState) {
             ui.showSearch -> shell.chrome.search
             page == 1 -> shell.chrome.dynamic
             page == 2 -> shell.chrome.mine
+            // 首页每一段都有自己的列表：漏掉一段就会回落到首页的滚动状态，状态栏点了像没反应。
+            ui.homeSection == 1 -> shell.chrome.live
             ui.homeSection == 2 -> shell.chrome.popular
             ui.homeSection == 3 -> shell.chrome.bangumi
+            ui.homeSection == 4 -> shell.chrome.cinema
             else -> shell.chrome.home
         },
         belowStatusBar = if (upPage) 0.dp else TeakChromeDefaults.TopBarHeight,

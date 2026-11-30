@@ -78,10 +78,9 @@ internal class AppContainer(
             com.aritxonly.bdfun.feature.video.application.VideoReadCacheOwner(it.user?.mid, it.revision)
         }
     }
-    val automaticVideoQuality = run {
-        val network = com.aritxonly.bdfun.infra.playback.AndroidNetworkBandwidthSource(context)
-        AutomaticVideoQualitySelector(network, network)
-    }
+    // 同一实例供自动选档与「默认清晰度按网络类型二选一」复用，避免两处各造一份网络读取逻辑。
+    val networkBandwidthSource = com.aritxonly.bdfun.infra.playback.AndroidNetworkBandwidthSource(context)
+    val automaticVideoQuality = AutomaticVideoQualitySelector(networkBandwidthSource, networkBandwidthSource)
     val playbackProgress: PlaybackProgressRepository = com.aritxonly.bdfun.infra.storage.AndroidPlaybackProgressRepository(context)
     val playbackTrackingRepository = com.aritxonly.bdfun.infra.bili.BiliPlaybackTrackingRepository(api)
     val videoEntryRepository: VideoEntryRepository = com.aritxonly.bdfun.infra.bili.BiliVideoEntryRepository(api::view, api::viewByAid)
@@ -152,14 +151,17 @@ internal class AppContainer(
         { offset -> api.dynamicPage("all", offset) },
     )
     private data class HomeSlot(val job: Job, val view: HomeFeedState)
+    /** 首页推荐与视频页「相关推荐」共用同一份反馈实现。 */
+    val recommendationActions: com.aritxonly.bdfun.core.domain.RecommendationActionsRepository =
+        BiliRecommendationActionsRepository(
+        api::addWatchLater, api::dislikeRecommendation, api::cancelDislikeRecommendation,
+    )
     private val homeSlot = SessionResourceSlot({ sessionController.identity }, {
         val job = SupervisorJob(presentationScope.coroutineContext[Job])
         val scope = CoroutineScope(presentationScope.coroutineContext + job)
         val view = com.aritxonly.bdfun.feature.home.presentation.createHomeFeedState(
             feedRepository, videoRepository,
-            BiliRecommendationActionsRepository(
-                api::addWatchLater, api::dislikeRecommendation, api::cancelDislikeRecommendation,
-            ), scope,
+            recommendationActions, scope,
             optimizer = recommendationOptimizer,
             cache = context?.let { createHomeRecommendationCache(it, sessionController.state.value.user?.mid ?: 0L,
                 settings.recommendWeb, recommendationOptimizer) },

@@ -4,9 +4,12 @@ import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Velocity
 import kotlinx.coroutines.delay
@@ -31,10 +34,25 @@ class PullRefreshSession(
     private val onRefresh: suspend () -> Unit,
     /** 松手没达到阈值：各页把进度归零。 */
     private val onCanceled: () -> Unit = {},
+    /** 下拉第一次越过可触发刷新的阈值：用系统触感提示一次（回退后再拉可以再触发）。 */
+    private val onThreshold: () -> Unit = {},
 ) {
+    /** 触感只在「从未过线」到「过线」的那一下响，避免在阈值附近抖动时连续震。 */
+    private var thresholdArmed = false
+
     private fun applyPullRaw(px: Float) {
         val next = px.coerceIn(0f, maxPullPx)
-        onPull(next, with(density) { next.toDp().value }, (next / thresholdPx).coerceIn(0f, 1f))
+        val fraction = (next / thresholdPx).coerceIn(0f, 1f)
+        onPull(next, with(density) { next.toDp().value }, fraction)
+        if (fraction >= 1f) {
+            if (!thresholdArmed) {
+                thresholdArmed = true
+                onThreshold()
+            }
+        } else if (fraction < 0.9f) {
+            // 留 10% 回差：手指在阈值附近轻抖不会反复触发。
+            thresholdArmed = false
+        }
     }
 
     suspend fun animatePullTo(
@@ -95,6 +113,20 @@ class PullRefreshSession(
 
             override suspend fun onPreFling(available: Velocity): Velocity = Velocity.Zero
         }
+}
+
+/**
+ * 下拉越过刷新阈值时的系统触感。
+ *
+ * 只走 Compose 的 [LocalHapticFeedback]（系统 View 触感），不自建 Vibrator，
+ * 免得额外权限和各家马达强度不一致。
+ */
+@Composable
+fun rememberPullRefreshHaptic(): () -> Unit {
+    val haptic = LocalHapticFeedback.current
+    return remember(haptic) {
+        { haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
+    }
 }
 
 /**

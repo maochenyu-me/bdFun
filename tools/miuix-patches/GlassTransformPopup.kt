@@ -599,6 +599,8 @@ internal fun Modifier.glassPopupAnchorValue(anchor: GlassPopupAnchor, trackBound
 fun BoxScope.GlassTransformPopup(
     show: Boolean,
     onDismissRequest: () -> Unit,
+    /** 退场动画彻底结束（弹层已不再绘制）时回调；宿主据此才可卸载，避免截断回落弹簧。 */
+    onExitFinished: () -> Unit = {},
     anchor: GlassPopupAnchor,
     backdrop: Backdrop?,
     anchorContent: @Composable () -> Unit,
@@ -648,6 +650,14 @@ fun BoxScope.GlassTransformPopup(
     // 0.9.5 用 bounds 阈值判断 active 会在弹簧下穿到 0 之前就结束组合，
     // 锚点副本的收尾回弹被截掉；沿用旧版的 transition 生命周期，保留这段过冲。
     val active = show || transition.currentState || transition.isRunning
+    // 退场结束的唯一可靠信号是 active 由 true 落回 false（弹簧真正停住）。
+    // 外部宿主不能再按固定毫秒猜，否则慢弹簧会在最后一帧被拆掉。
+    val currentOnExitFinished by rememberUpdatedState(onExitFinished)
+    var wasActive by remember { mutableStateOf(false) }
+    LaunchedEffect(active) {
+        if (wasActive && !active) currentOnExitFinished()
+        wasActive = active
+    }
     val currentShow by rememberUpdatedState(show)
     val closeVelocity = remember { CloseVelocityTracker() }
     val travel = remember { TransformTravel() }

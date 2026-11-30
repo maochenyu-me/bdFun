@@ -39,10 +39,12 @@ fun HomeScreen(
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val ui = remember { HomePresentationStateHolder() }
+    val pullHaptic = rememberPullRefreshHaptic()
     val pull = PullRefreshSession(
         thresholdPx = with(density) { 88.dp.toPx() },
         maxPullPx = with(density) { 260.dp.toPx() },
         density = density,
+        onThreshold = pullHaptic,
         currentOffset = { ui.pullOffset },
         onPull = { px, dp, fraction ->
             ui.pullOffset = px

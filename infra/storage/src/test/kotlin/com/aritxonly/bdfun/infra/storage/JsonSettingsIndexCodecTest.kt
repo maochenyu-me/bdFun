@@ -88,7 +88,9 @@ class JsonSettingsIndexCodecTest {
         // 2026-11-29 新增「首页顶部轮播封面」与「轮播默认播放」两项后为 104。
         // 2026-11-30 合并上游：新增「大卡自动播放」「大卡自动播放在清晰度」两项，
         // 同时上游移除了「信息流帧率」（主界面固定 120），净增 1 后为 105。
-        assertEquals(105, index.settings.size)
+        // 2026-11-30 再合并上游 v1.0.7：默认清晰度由一项拆成「无线网络/移动网络」两项（+1），
+        // 本地轮播与大卡自动播放各项都保留，净增 1 后为 106。
+        assertEquals(106, index.settings.size)
         assertEquals("switch", index.settings.getValue("adaptive_buffering").type)
         // 「信息流帧率」已随上游移除：主界面固定 120Hz，不再有 60/自适应入口。
         // 这里反向断言一次，防止合并时把旧项又带回来导致设置页出现死开关。

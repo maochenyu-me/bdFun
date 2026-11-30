@@ -32,9 +32,11 @@ internal fun androidx.compose.foundation.layout.BoxScope.VideoDetailPlayerWindow
         // 窗口变矮时 PlayerView 会按高度贴合，视频底边始终贴住窗口底边（Tab 行）。
         val playerAssembly = assembleVideoPlayer(
             VideoPlayerContent(video, detail, playInfo, activeQuality, danmaku, selectionState,
-                interactionState, metadataState, content.loggedIn),
+                interactionState, metadataState, content.loggedIn,
+                // [合并] 上游：弹幕归属 cid，渲染层只接受与当前播放 cid 一致的列表。
+                danmakuCid = content.read.danmakuCid),
             VideoPlayerFlags(fullscreen, immersiveStatusBar, pictureInPicture,
-                // 朝向与系统栏立刻按意图走；画面铺多大仍看呈现值。
+                // [合并] 本地：朝向与系统栏立刻按意图走；画面铺多大仍看呈现值。
                 fullscreenIntent = presentation.fullscreenIntent),
         )
         VideoPlayer(

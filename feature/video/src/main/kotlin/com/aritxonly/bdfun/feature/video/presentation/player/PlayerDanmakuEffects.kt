@@ -48,11 +48,13 @@ fun BindPlayerDanmakuClock(
     playing: Boolean,
     danmakuVisible: Boolean,
     ui: VideoPlayerUiStateHolder,
+    danmakuCid: Long = 0L,
 ) {
     val boosting by ui.boosting
     val boostSpeed by ui.boostSpeed
     val speed by ui.speed
-    LaunchedEffect(playing, danmakuVisible) {
+    // 换集要重启时钟：lastMs 还停在上一集进度时，新集弹幕会按旧时间铺进窗口。
+    LaunchedEffect(playing, danmakuVisible, danmakuCid) {
         if (!playing || !danmakuVisible) return@LaunchedEffect
         var lastEmitNs = 0L
         val frameIntervalNs = 16_666_667L // 弹幕最多 60 帧，降低 120Hz 下的无效重绘

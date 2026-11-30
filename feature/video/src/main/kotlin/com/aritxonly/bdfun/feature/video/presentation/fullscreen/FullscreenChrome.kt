@@ -89,16 +89,20 @@ fun FullscreenPlayerChrome(
                     alpha = if (!panelVisible && !scrubOnly) 1f else 0f
                 },
         ) {
-        if (portraitChrome) {
+if (portraitChrome) {
+            // [合并] 本地竖屏 chrome 优先：竖屏视频在竖屏窗口里横向控件会挤成一排。
             PortraitFullscreenChrome(info, playback, actions, onPanelChanged, appearance, slots, scrub)
         } else {
-        FullscreenChromeMasks(appearance)
-        FullscreenHeader(info, actions, onPanelChanged, appearance)
-        FullscreenAuthor(info, actions, appearance, slots)
-        FullscreenTimeline(playback, actions, scrub)
+            // [合并] 上游新增 portrait/deviceStatus/danmakuEnabled 参数。本地的「竖屏窗口」判定
+            // 叫 portraitChrome（还叠了 portraitVideo），这里把窗口朝向单独传下去，
+            // 供上游的时钟/刘海留白分支使用。
+            FullscreenChromeMasks(appearance, windowPortrait, slots.deviceStatus)
+            FullscreenHeader(info, actions, onPanelChanged, appearance, windowPortrait, playback.danmakuEnabled)
+            FullscreenAuthor(info, actions, appearance, slots, windowPortrait)
+            FullscreenTimeline(playback, actions, scrub, windowPortrait)
+        }
 
         FullscreenBottomControls(info, playback, actions, onPanelChanged, appearance)
-        }
         }
 
         // 二级面板：统一右侧渐变遮罩

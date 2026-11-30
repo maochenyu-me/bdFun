@@ -264,14 +264,17 @@ class VideoActivity : OneTakeExitActivity() {
                 com.aritxonly.teak.common.navigation.TeakMorphMenuController()
             }
             // 相关推荐复用搜索结果的视频行，也走同一套省略号/长按形变菜单。
-            val videoMorph = com.aritxonly.bdfun.ui.rememberVideoCardMorphMenuHandler(
-                com.aritxonly.bdfun.ui.rememberVideoShareMorphItems(),
-            )
+            // 处理器必须在 LocalTeakMorphMenu 提供之后创建，否则读不到宿主、省略号不会出现。
             androidx.compose.runtime.CompositionLocalProvider(LocalVideoPageState provides pageState,
                 com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings provides settings,
                 com.aritxonly.teak.common.navigation.LocalTeakMorphMenu provides morphMenu,
-                com.aritxonly.bdfun.ui.LocalVideoCardMorphMenu provides videoMorph,
                 com.aritxonly.bdfun.ui.LocalRichTextDependencies provides AppGraph.richTextDependencies) {
+            val videoMorph = com.aritxonly.bdfun.ui.rememberVideoCardMorphMenuHandler(
+                com.aritxonly.bdfun.ui.rememberRelatedVideoMorphItems(),
+            )
+            androidx.compose.runtime.CompositionLocalProvider(
+                com.aritxonly.bdfun.ui.LocalVideoCardMorphMenu provides videoMorph,
+            ) {
             androidx.compose.foundation.layout.Box {
             com.aritxonly.bdfun.ui.VideoActivityContent(isLoggedIn, settings, route, requestedBvid, requestedAid, pipMode,
                 com.aritxonly.bdfun.ui.VideoActivityHostActions(
@@ -283,7 +286,9 @@ class VideoActivity : OneTakeExitActivity() {
                     openVideo = { navigateToVideo(this@VideoActivity, it) },
                     openedFromVideoPage = { intent?.getBooleanExtra("fromVideoPage", false) == true },
                     hasWindow = { window != null },
+                    isCellular = { AppGraph.networkSource.isCellular() },
                 ))
+            }
             }
             }
             }

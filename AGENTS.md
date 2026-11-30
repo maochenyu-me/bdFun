@@ -1094,6 +1094,7 @@ D
 - 设置项收口：删除「信息流帧率」`feed_refresh_rate`（主界面固定请求 `DEFAULT_FEED_REFRESH_RATE=120`，不再有 60/自适应入口；`normalizeFeedRefreshRate` 与对应单测一并删除），只保留「智能刷新率」；动态画质加 `visible_when: dynamic_auto_play`。文案：高级材质补「Deadliner 自研玻璃渲染管线，如使用时卡顿可尝试关闭」、进度条常显补「播放器底部显示播放进度」、播放控件补「唱片使用方法详见帮助中心」，删除显示评论数与大卡各选项的解释。
 - 验证：`:app:assembleDebug`、`:app:testDebugUnitTest`、`:core:domain:test`、`:TeakUI:testDebugUnitTest`、`checkLayering`（Kotlin PSI 0 violations）通过。装机（MuMu / 127.0.0.1:16448）：大卡手机竖屏 1 列、平板横屏 2 列（sw800）与 4 列（sw1066）、平板竖屏 1 列；自动播放 2s 后起播、静音按钮写回偏好；哔哩哔哩布局首页模糊范围收到单行顶栏；沉浸态评论首行位于 tab 下方；首页返回落到桌面且进程 PID 不变。已知与本轮无关：Windows 上 `FileRecommendationStorageTest` 因 `File.renameTo` 不能覆盖已存在文件而失败（Linux CI 正常）；视频页顶右「更多」等图标在沉浸态下点击无效的问题为修改前既有现象，本轮未动。
 
+
 ### 2026-11-30 上游合并结构与 Miuix 补丁同步
 
 - 上游 4 个提交（`cc97658b` 等）以 **两次提交** 落库，不要把它当一次普通 merge 回滚：
@@ -1118,3 +1119,36 @@ D
 - 真实成因：**清缓存前遗留的旧数据**。用户清掉应用缓存后现象消失。发布版与 debug 版同代码、只有速度差异，属于「旧缓存内容 + LazyGrid 首帧锚定」的叠加，不是代码 bug。
 - 期间试过并在确认原因后**全部回退**（不要重新加回来）：`HomeHeroAnchorEffect`（首屏数据到达后 2s 内持续 `scrollToItem(0)` 校正）、以及 `HomeVideoGrid` 里的 `BDGAP` 临时日志。这些都属于事后补偿，会与用户正常滚动抢控制权。
 - 教训：遇到「手动回顶就好了」这种症状，先对比**回顶后的坐标**是否与历史版本一致，一致就说明布局没错，优先怀疑缓存/时序，不要急着在布局里加补偿逻辑。
+
+### 2026-11-30 搜索筛选退场、评论面板配色、弹幕归属、投屏与全屏设备状态
+
+- 搜索筛选收起不再按 420ms 猜时长：`GlassTransformPopup` 新增 `onExitFinished`，`TeakMorphMenuHost` 透传，页面拿到「退场真正结束」才卸载宿主（`tools/miuix-patches/GlassTransformPopup.kt` 与 `.local` 快照必须同步，形状审计的 `FilterMenuExitKeepMillis` 已删）。筛选内容只压间距（chip 30→28、行距 8→6、节底 14→10、标题 8→6、外层 10→8），维持两列一屏。
+- 横屏全屏评论面板：评论子树包 `FullscreenCommentTheme`（只换 Miuix/Material 深色 + `LocalTeakContentColors(Color.Black, #161616)`），不要用完整 `TeakTheme`；折叠卡片与输入框在面板内经 `LocalFullscreenCommentPanel` 换成 `White 5.5%` 平面填充，禁止恢复 `LocalTeakBackdrop` 采样（浮层自采样会 SIGSEGV）。「共 x 条回复」整行空白现在与左侧链接同动作（打开楼中楼），内层「展开/收起」仍是子节点先消费。
+- 合集切集弹幕：`VideoDetailReadState.danmakuCid` 与 `DanmakuLayer.ownedCid` 守卫，`DanmakuSegmentFeed.seed` 允许用本 cid 首屏覆盖脏段；换清晰度（`reloadDanmaku=false`）不得清弹幕或改归属；离线/缓存恢复必须带 cid。渲染引擎与弹幕时钟按 cid 重置；守卫只多一次 Long 比较，不产生逐帧工作。
+- 评论/弹幕时间点：`PlaybackController.seekToAndPlay`（默认实现清 Ended→seek→play），Media3 覆写绕开播完回 0；画中画只 seek。收起态自动暂停不会把这次起播再按停。
+- 默认清晰度拆成「无线网络默认清晰度 / 移动网络默认清晰度」（`wifi_quality` / `cellular_quality`，默认 0=自动），旧 `quality` 保留兼容并由 `quality_split_v1` 一次性写入两键；UI 索引由 1 项变 2 项（设置计数 82）。读取点在 `VideoActivity` 注入 `isCellular`（不要在 ui 里回查 `AppGraph`，layering 会拦）。移动网自动档 116 封顶不变。
+- 直播飞弹幕字号：面板写入档位与布局读取档位同源（竖屏 inline，手机横屏/平板分屏/分屏全屏 fullscreen）；底部聊天列表仍是独立写死字号，不属于这条。
+- 状态栏点击回顶补齐：主壳 `homeSection` 1（直播）/4（影视）、空间手机布局（只 `Bind` 不重复 `Track`）、番剧排行榜、直播间（自带 pageChrome + 状态栏点击区）。
+- 全屏右上网络/电量：`AndroidDeviceStatusSource` 两条冷 flow（电量 sticky 广播 + 默认网络回调），进入组合才订阅、离开即注销，无轮询；只显示 WiFi/移动网络（不申请 `READ_PHONE_STATE`），电量用 MIUIX Glass `Battery10..100`/`Charging`（100% 充电档是 `Battery1000Charging`），胶囊 20dp/11sp。
+- 投屏对齐 PiliPlus：普通 playurl 拿不到带音 durl 时才补 `/x/tv/playurl`（`playurl_type` 1=UGC/2=PGC、`protocol=0`，>1080P60 按 80 请求）；manifest 补 `ACCESS_LOCAL_NETWORK`；DlnaCaster 补多 ST 搜索、DIDL-Lite 元数据与 `_urn:` 旧式 controlURL 归一化。不做暂停/进度/停止（与 PiliPlus 同）；API 37 的本地网络权限真机行为仍需验证。
+- 下拉刷新越过阈值时系统触感一次：`rememberPullRefreshHaptic()`（`HapticFeedbackType.LongPress`，10% 回差防抖），四个页面 + 消息刷新外壳共用，不建 Vibrator。
+- 尺寸门槛收口：`PlaybackQualitySettings`（清晰度三档存储）、`Media3DashSource`（MPD 落盘）、设备状态拆两条 flow；`checkLayering` 与 Kotlin PSI 均 0 violations。
+- 验证：`:app:assembleDebug`、`:app:testDebugUnitTest`、`:core:domain:test`、`:TeakUI:testDebugUnitTest`、storage 索引两项测试、`checkLayering`（PSI 0 violations）通过。本机无设备/AVD，UI 需真机复验；Windows 下 `FileRecommendationStorageTest` 偶发 `renameTo` 不能覆盖已存在文件的失败是既有环境问题，与本次无关。
+
+### 2026-11-30 合并 upstream v1.0.7（7 个提交）的冲突处理
+
+- 本轮把 `upstream/main`（`4fdd885e`，v1.0.7，含搜索筛选退场、横屏全屏评论配色、合集切集弹幕归属、评论时间点跳转、默认清晰度拆分、直播弹幕字号、状态栏回顶、全屏电量网络、投屏对齐、下拉触感）合入 `app`。备份 tag：`backup/before-upstream-1007-20261130`。
+- 9 处冲突全部按「两边取并集」处理，**没有删掉任何本地功能**（Music 听视频、首页轮播、大卡自动播放、竖屏 chrome、评论时间点跳转都保留）：
+  - `AGENTS.md`：本地三条记录 + 上游本次记录并存。
+  - `TeakMorphMenu.kt`：直接取上游版本（本地内容上游全都有，只多了 `onExitFinished`）。
+  - `FullscreenChrome.kt`：保留本地 `PortraitFullscreenChrome` 分流；横屏分支把上游新增的 `portrait`（这里传 `windowPortrait`）/`deviceStatus`/`danmakuEnabled` 传进去。
+  - `FullscreenChromeAssembly.kt`：`FullscreenCommentTheme`（上游，黑底评论配色）+ `CommentTimestampJumpHost` / `CommentInsetPolicy`（本地）同时保留；设备状态订阅抽成 `rememberFullscreenDeviceStatusFlow()` 以满足 80 行门槛。
+  - `VideoActivityBody.kt`：本地 `portraitComments` + 上游 `defaultQuality`（按 bvid 读一次网络类型）并存。
+  - `VideoDetailPlayerWindow.kt`：`danmakuCid = content.read.danmakuCid`（上游）+ `fullscreenIntent`（本地）同时传。
+  - `VideoPlayerEntry.kt`：保留本地「系统栏跟呈现值」的 `BindPlayerSystemBars(... presentation.portraitVideo)`，弹幕时钟吸收上游的 `media.danmakuCid`。**上游的 `page.seekAction` 没有接线**：本地 `PlayerPageHost` 用的是 `seekRequest`/`seekTargetMs` 请求号模型（由 `BindPlayerCommentSeek` 消费），补 `seekAction` 会变成两套并行跳转。
+  - `Media3PlaybackController.kt`：DASH 仍走本地的 `Media3DashPlayback`（`createMediaSource`/`attach`/`resetFrameFlag`/`clear`），上游在同文件里内联的 `constrainInitialVideo`/`armDashWatchdog`/`applyDashVideoQuality`/`clearDash` 整块丢弃——那些逻辑本地早就在 `Media3DashPlayback` 里。
+  - `app/build.gradle.kts`：保留本地「版本号跟随 git tag」的自动推导，只把兜底值 `1.0.5` 更新到 `1.0.7`；上游写死 `1.0.7` 的写法不采用（每次发版都要手改）。
+  - `JsonSettingsIndexCodecTest.kt`：断言按实际数量改为 **106**（本地 105 + 上游把默认清晰度拆成无线/移动两项）。
+- `tools/miuix-patches/GlassTransformPopup.kt` 上游新增 `onExitFinished`：**改完必须立刻跑 `python tools/apply-miuix-patches.py`**，否则 `TeakMorphMenu.kt` 传参会报 `No parameter with name 'onExitFinished'`（本轮就是先编译失败才发现）。
+- 验证：`:app:compileDebugKotlin`、`checkLayering`（PSI 0 violations）、`:core:domain:test` / `:TeakUI:testDebugUnitTest` / `:feature:home` / `:feature:music` / `:feature:video` / `:core:application:test` / `:app:testDebugUnitTest` 全过；`:app:assembleDebug`、`:app:assembleRelease` 通过。`:infra:storage:testDebugUnitTest` 仅 `FileRecommendationStorageTest.clearingCurrentAccountDoesNotDeleteOtherAccounts` 失败，是 Windows `renameTo` 既有环境问题（HEAD 同样失败）。
+- 真机待验：横屏全屏评论配色与时间点跳转、换集弹幕后不再串台、设置「无线/移动网络默认清晰度」两档、全屏右上电量与网络、投屏、下拉触感、状态栏回顶。

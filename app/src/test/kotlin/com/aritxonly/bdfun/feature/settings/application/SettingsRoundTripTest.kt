@@ -27,6 +27,8 @@ class SettingsRoundTripTest(private val case: SettingCase<*>) {
             SettingCase("danmakuEnabled", true, false, { it.danmakuEnabled }, { s, v -> s.danmakuEnabled = v }),
             SettingCase("adaptiveBuffering", false, true, { it.adaptiveBuffering }, { s, v -> s.adaptiveBuffering = v }),
             SettingCase("qualityPreference", 0, 80, { it.qualityPreference }, { s, v -> s.qualityPreference = v }),
+            SettingCase("wifiQualityPreference", 0, 80, { it.wifiQualityPreference }, { s, v -> s.wifiQualityPreference = v }),
+            SettingCase("cellularQualityPreference", 0, 64, { it.cellularQualityPreference }, { s, v -> s.cellularQualityPreference = v }),
             SettingCase("lowPower", false, true, { it.lowPower }, { s, v -> s.lowPower = v }),
             SettingCase("darkMode", 0, 1, { it.darkMode }, { s, v -> s.darkMode = v }),
             SettingCase("colorStyle", 0, 1, { it.colorStyle }, { s, v -> s.colorStyle = v }),

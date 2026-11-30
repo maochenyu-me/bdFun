@@ -24,7 +24,12 @@ import com.aritxonly.bdfun.ui.TeakActivityScaffold
 internal fun FeedDetailContent(dynamic: FeedItem, onBack: () -> Unit) {
     val pageScope = rememberCoroutineScope()
     val pageState = remember { AppGraph.videoPageState(pageScope) }
-    CompositionLocalProvider(LocalVideoPageState provides pageState) {
+    // 楼中楼的页面级覆盖宿主：动态详情的评论页和视频页共用同一套顶层渲染。
+    val commentThreadOverlayHost = remember { com.aritxonly.bdfun.ui.CommentThreadOverlayHost() }
+    CompositionLocalProvider(
+        LocalVideoPageState provides pageState,
+        com.aritxonly.bdfun.ui.LocalCommentThreadOverlayHost provides commentThreadOverlayHost,
+    ) {
         TeakActivityScaffold(
             settings = AppGraph.settings,
             onBack = onBack,
@@ -37,6 +42,8 @@ internal fun FeedDetailContent(dynamic: FeedItem, onBack: () -> Unit) {
             ),
             slots = ActivityPageSlots(
                 overlay = { CommentReplyBar(modifier = Modifier.align(Alignment.BottomCenter)) },
+                // 楼中楼画在页面最顶层：动态详情没有 Tab 条，但回复条同样会压住输入框。
+                topOverlay = { com.aritxonly.bdfun.ui.CommentThreadOverlaySlot() },
             ),
         ) {
             // 和视频详情同款平铺底色：评论区、折叠回复的分组灰都基于这份白色，

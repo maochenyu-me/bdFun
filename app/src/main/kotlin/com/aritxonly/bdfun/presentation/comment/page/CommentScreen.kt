@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Modifier
 import com.aritxonly.bdfun.core.common.messageOr
 import com.aritxonly.teak.common.chrome.TrackTeakPageScroll
@@ -20,8 +21,16 @@ internal fun CommentScreen(
     if (layout.insets.scrollTop) RegisterScrollTop(runtime.listState, "comment")
     if (layout.trackBackProgress) TrackTeakPageScroll(runtime.listState)
     if (!layout.bare) BackHandler(onBack = onBack)
+    val fullscreenThreadVisible = LocalFullscreenCommentPanel.current &&
+        LocalVideoPageState.current.commentThreadVisible
     Box(Modifier.fillMaxSize()) {
-        CommentPageList(runtime, layout, header, showCommentCount)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { alpha = if (fullscreenThreadVisible) 0f else 1f },
+        ) {
+            CommentPageList(runtime, layout, header, showCommentCount)
+        }
         CommentMenu(runtime.menu, LocalVideoPageState.current.dependencies.comments.session.value?.mid ?: 0L)
         CommentPageThread(runtime, layout)
     }

@@ -8,6 +8,7 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.core.model.message.MessageSession
 import com.aritxonly.bdfun.core.navigation.Route
@@ -109,8 +110,10 @@ private fun MessageCenterPages(
             override val opaqueDepth = Float.MAX_VALUE
         }
     }
+    // 双栏里被压到后面的页面会向左平移，裁剪右栏边界以保护左栏绘制和点击。
+    val paneModifier = if (split) Modifier.fillMaxSize().clipToBounds() else Modifier.fillMaxSize()
     NavDisplay(
-        stack, Modifier.fillMaxSize(), onBack = onBack, transition = transition,
+        stack, paneModifier, onBack = onBack, transition = transition,
         predictiveBackPreview = AppGraph.settings.predictiveBackEnabled,
         effects = effects,
     ) {

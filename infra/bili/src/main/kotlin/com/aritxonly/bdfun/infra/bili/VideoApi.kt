@@ -139,10 +139,11 @@ internal suspend fun BiliApiContext.playInfo(
             "audio=${parsed.audioUrl != null} fallback=${parsed.fallbackUrl != null} " +
             "accept=${parsed.acceptQuality}",
     )
-    if (parsed.fallbackUrl == null && parsed.qualities.isNotEmpty()) {
+    if (parsed.fallbackUrl != null) return@withContext parsed
+    val progressive = if (parsed.qualities.isNotEmpty()) {
         // DASH 解码失败时的兜底。只取 1080P：原来会串行再试 720P/480P，
         // 但绝大多数视频 1080P 就能拿到，失败时再靠播放器降档，不必每次都多发两个请求。
-        val fallbackUrl = cancellableCatching {
+        cancellableCatching {
             dataRequest(
                 "/x/player/playurl",
                 mapOf(
@@ -154,10 +155,14 @@ internal suspend fun BiliApiContext.playInfo(
                 ),
             )
         }.getOrNull()?.let(::readProgressiveFallback).orEmpty()
-        if (fallbackUrl.isNotBlank()) parsed.copy(fallbackUrl = fallbackUrl) else parsed
     } else {
-        parsed
+        ""
     }
+    if (progressive.isNotBlank()) return@withContext parsed.copy(fallbackUrl = progressive)
+    // 普通 playurl 没给带音 durl（少数稿件/版权限制）时再试 TV 端：
+    // 投屏设备只能播单文件渐进流，缺了它就只能投出无声画面。
+    val castUrl = tvCastUrl(detail, cid, preferredQuality)
+    if (castUrl.isNotBlank()) parsed.copy(fallbackUrl = castUrl) else parsed
 }
 
 internal suspend fun BiliApiContext.related(bvid: String): List<VideoItem> = withContext(Dispatchers.IO) {

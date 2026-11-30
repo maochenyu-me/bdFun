@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun
 
+import com.aritxonly.teak.common.chrome.BindTeakPageScrollState
 import com.aritxonly.teak.common.chrome.TrackTeakPageScroll
 
 import androidx.compose.runtime.Composable
@@ -31,7 +32,13 @@ internal fun SpaceScrollMaterialEffects(
         snapshotFlow { progress.blur.value }.distinctUntilChanged()
             .collect { onBarBlurFractionChange(it) }
     }
-    if (wideSpace) TrackTeakPageScroll(listState, pageChrome)
+    if (wideSpace) {
+        TrackTeakPageScroll(listState, pageChrome)
+    } else {
+        // 手机布局的顶栏进度由下面的手动 update 负责；这里只登记滚动状态，
+        // 状态栏点击回顶才能在手机上找到这个列表（不能在仓库里再叠一条 update 协程）。
+        BindTeakPageScrollState(listState, pageChrome)
+    }
     if (!wideSpace) {
         // 原来把这些每帧变化的值当 key 重启协程；改成一条协程持续观察。
         LaunchedEffect(header, listState, pageChrome, headerMaxCollapsePx, blurDensity) {

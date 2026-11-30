@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -21,6 +22,9 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.aritxonly.teak.common.navigation.TeakMorphMenuHost
 import com.aritxonly.teak.common.navigation.TeakMorphMenuState
+import com.aritxonly.teak.common.chrome.LocalTeakPageScrollState
+import com.aritxonly.teak.common.chrome.TeakStatusBarScrollToTop
+import com.aritxonly.teak.common.chrome.rememberTeakPageScrollState
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
 
 @Composable
@@ -42,6 +46,9 @@ internal fun LiveRoomScreen(
     val menuState = remember { TeakMorphMenuState() }
     val follow = remember(room.roomId) { LiveFollowStateHolder(room.following) }
     val render = LiveRoomRender(content, actions, player, menuState, ui, follow)
+    // 直播间不在 TeakPageScaffold 下：自带一个页面滚动状态，聊天列表绑定它，
+    // 状态栏点击就能回到聊天顶部。点击区只铺状态栏一条，不盖播放器控件。
+    val pageChrome = rememberTeakPageScrollState()
 
     // 分屏时保留系统栏（和视频详情左右分栏一致）；只有真正全屏才隐藏。
     val hideSystemBars = (landscape && !wideSplit) || (wideSplit && wideFullscreen)
@@ -62,19 +69,25 @@ internal fun LiveRoomScreen(
     }
 
     Box(modifier = modifier.fillMaxSize().background(Color.Black)) {
-        when {
-            wideSplit && wideFullscreen -> render.LandscapeLiveLayout { ui.wideFullscreen = false }
-            wideSplit -> render.WideLiveLayout { ui.wideFullscreen = true }
-            landscape -> render.LandscapeLiveLayout()
-            else -> render.PortraitLiveLayout()
+        CompositionLocalProvider(LocalTeakPageScrollState provides pageChrome) {
+            when {
+                wideSplit && wideFullscreen -> render.LandscapeLiveLayout { ui.wideFullscreen = false }
+                wideSplit -> render.WideLiveLayout { ui.wideFullscreen = true }
+                landscape -> render.LandscapeLiveLayout()
+                else -> render.PortraitLiveLayout()
+            }
         }
-        render.LiveRoomPanels(!wideSplit && landscape)
+        // 面板打开时它排在点击区之后，手势先给面板。
+        TeakStatusBarScrollToTop(pageState = pageChrome)
+        // 面板形态跟随窗口（分屏用底部弹层），但字号档位必须和正在渲染的弹幕层一致：
+        // 四种形态里只有竖屏用 inline 档，其余（手机横屏、平板分屏、分屏全屏）都是 fullscreen 档。
+        render.LiveRoomPanels(landscape = !wideSplit && landscape, danmakuFullscreen = landscape)
         render.LiveRoomMenu()
     }
 }
 
 @Composable
-internal fun LiveRoomRender.LiveRoomPanels(landscape: Boolean) {
+internal fun LiveRoomRender.LiveRoomPanels(landscape: Boolean, danmakuFullscreen: Boolean) {
         if (ui.settingsOpen) {
             LiveSettingsOverlay(
                 landscape = landscape,
@@ -91,6 +104,7 @@ internal fun LiveRoomRender.LiveRoomPanels(landscape: Boolean) {
         if (ui.danmakuSettingsOpen) {
             LiveDanmakuSettingsOverlay(
                 landscape = landscape,
+                fullscreen = danmakuFullscreen,
                 onDismiss = { ui.danmakuSettingsOpen = false },
             )
         }

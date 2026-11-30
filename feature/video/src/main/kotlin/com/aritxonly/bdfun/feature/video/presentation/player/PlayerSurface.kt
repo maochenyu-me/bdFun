@@ -71,7 +71,8 @@ fun PlayerSurface(
             val hot = if (picture.hotDanmakuEnabled && !ui.fsAudioOnly.value) ui.danmakuHit.hotPresentation.value
                 else HotDanmakuPresentation()
             slots.danmaku(danmaku, { ui.frameMs.longValue - btLatencyMs }, playing,
-                if (boosting) boostSpeed else speed, Modifier.fillMaxSize(), fullscreen, hot, ui.danmakuHit)
+                if (boosting) boostSpeed else speed, Modifier.fillMaxSize(), fullscreen, hot, ui.danmakuHit,
+                media.danmakuCid)
         }
 
         PlayerAlwaysProgress(ui, fullscreen, picture.progressBarMode, picture.accentColor)

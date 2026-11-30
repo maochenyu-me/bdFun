@@ -21,7 +21,9 @@ internal class PlaybackSettingsStateHolder(
             prefs.edit().putBoolean("adaptive_buffering", value).apply()
         }
 
-    private val qualityState = stateCell("qualityState", prefs.getInt("quality", 0))
+    // 默认清晰度按网络类型分两档；旧 quality 键由迁移一次性写入，之后只读它做兼容。
+    // 三份存储拆到 PlaybackQualitySettings，避免本文件超过 400 行的尺寸门槛。
+    private val qualitySettings = PlaybackQualitySettings(prefs) { key, initial -> stateCell(key, initial) }
 
     private val lowPowerState = stateCell("lowPowerState", prefs.getBoolean("low_power", false))
 
@@ -123,14 +125,9 @@ internal class PlaybackSettingsStateHolder(
 
     /** 「我的」页底部「我的评论与弹幕」入口是否显示（默认显示）。 */
 
-    override var qualityPreference: Int
-        get() = qualityState.value.let { if (it in 1..63) 64 else it }
-        set(value) {
-            // 0 = 自动；其余最低 720P(64)，避免别处写进 480P 以下。
-            val normalized = if (value in 1..63) 64 else value
-            qualityState.value = normalized
-            prefs.edit().putInt("quality", normalized).apply()
-        }
+    override var qualityPreference: Int by qualitySettings.legacy
+    override var wifiQualityPreference: Int by qualitySettings.wifi
+    override var cellularQualityPreference: Int by qualitySettings.cellular
 
     override var lowPower: Boolean
         get() = lowPowerState.value

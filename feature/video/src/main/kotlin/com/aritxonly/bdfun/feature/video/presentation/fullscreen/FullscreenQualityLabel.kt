@@ -36,24 +36,35 @@ fun QualityAction(label: String, onClick: () -> Unit) {
             maxLines = 1,
         )
         if (badge != null) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .offset(x = 10.dp, y = (-7).dp)
-                    .clip(Capsule())
-                    .background(Color.Black.copy(alpha = 0.52f))
-                    .border(0.7.dp, Color.White.copy(alpha = 0.55f), Capsule())
-                    .padding(horizontal = 4.dp, vertical = 0.5.dp),
-            ) {
-                Text(
-                    text = badge,
-                    color = Color.White,
-                    fontSize = 7.sp,
-                    lineHeight = 8.sp,
-                    maxLines = 1,
-                )
-            }
+            QualityBadge(
+                text = badge,
+                modifier = Modifier.align(Alignment.TopEnd).offset(x = 10.dp, y = (-7).dp),
+            )
         }
+    }
+}
+
+@Composable
+internal fun QualityBadge(
+    text: String,
+    modifier: Modifier = Modifier,
+    fontSize: androidx.compose.ui.unit.TextUnit = 7.sp,
+    lineHeight: androidx.compose.ui.unit.TextUnit = 8.sp,
+) {
+    Box(
+        modifier = modifier
+            .clip(Capsule())
+            .background(Color.Black.copy(alpha = 0.52f))
+            .border(0.7.dp, Color.White.copy(alpha = 0.55f), Capsule())
+            .padding(horizontal = 4.dp, vertical = 0.5.dp),
+    ) {
+        Text(
+            text = text,
+            color = Color.White,
+            fontSize = fontSize,
+            lineHeight = lineHeight,
+            maxLines = 1,
+        )
     }
 }
 

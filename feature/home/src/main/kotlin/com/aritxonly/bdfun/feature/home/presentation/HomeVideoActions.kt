@@ -127,6 +127,8 @@ private fun HomeVideoMenuContent(
     GlassPopupItem(
         text = "不感兴趣",
         enabled = !busy,
+        // 和「拉黑」一样用警示红：这是会减少推荐的负反馈动作。
+        contentColor = Color(0xFFE5484D),
         onClick = { perform(HomeVideoAction.HideVideo) },
     )
     GlassPopupItem(

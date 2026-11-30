@@ -60,7 +60,12 @@ interface SponsorSkipSettings {
 
 interface PlaybackSettings : SponsorSkipSettings {
     var adaptiveBuffering: Boolean
+    /** 旧版单一默认清晰度；仅保留兼容读取与旧备份回滚，新逻辑不再写入。 */
     var qualityPreference: Int
+    /** 无线网络默认清晰度；0 = 自动。 */
+    var wifiQualityPreference: Int
+    /** 移动网络默认清晰度；0 = 自动。移动网自动档的封顶仍由选档器负责。 */
+    var cellularQualityPreference: Int
     var lowPower: Boolean
     var autoRotate: Boolean
     var videoImmersiveStatusBar: Boolean

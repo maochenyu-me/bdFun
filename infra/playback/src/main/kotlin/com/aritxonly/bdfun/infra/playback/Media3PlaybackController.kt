@@ -172,8 +172,9 @@ class Media3PlaybackController(
         buffering.begin(source.mediaKey ?: source.videoUrl)
         val data = dataSource(source)
         val dashSource = source.dash
-        // 听视频不换源：由 videoHandoff 关掉视频轨（setVideoEnabled），
-        // 所以这里不需要"只挂音轨"的渐进流分支，DASH 音频照常解码。
+        // [合并] 本地的 DASH 拆到了 Media3DashPlayback（原文件超 400 行门槛）：
+        // MPD 落盘、档位约束、首帧看门狗都在那里。听视频不换源：由 videoHandoff 关掉视频轨
+        // （setVideoEnabled），所以这里不需要"只挂音轨"的渐进流分支，DASH 音频照常解码。
         val media = (dashSource?.let { dash.createMediaSource(it, data) })
             ?: createProgressiveMediaSource(source, data)
         mutableState.value = mutableState.value.copy(error = null)
@@ -216,6 +217,7 @@ class Media3PlaybackController(
         return if (audioUrl.isNullOrBlank()) video else MergingMediaSource(video,
             ProgressiveMediaSource.Factory(data).createMediaSource(MediaItem.fromUri(audioUrl)))
     }
+
 
     private fun retryNetworkFailure(failure: PlaybackFailure): Boolean {
         if (released || lastSource == null) return false
@@ -263,6 +265,18 @@ class Media3PlaybackController(
             videoHandoff.seek(positionMs)
             refresh()
         }
+    }
+    override fun seekToAndPlay(positionMs: Long) {
+        if (released) return
+        val target = positionMs.coerceAtLeast(0L)
+        // 先 seek 再 play：seek 让 ExoPlayer 离开 Ended，play() 里的「回到起点重看」分支就不会命中；
+        // 结束后每次点击时间点都被拉回 0 的问题也一起没了。
+        player.seekTo(target)
+        videoHandoff.seek(target)
+        mutableState.value = mutableState.value.copy(ended = false)
+        player.playWhenReady = true
+        player.play()
+        refresh()
     }
     override fun setSpeed(speed: Float) {
         if (!released) {

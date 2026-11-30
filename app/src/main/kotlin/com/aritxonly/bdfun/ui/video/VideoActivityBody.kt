@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,10 +43,18 @@ internal fun VideoActivityBody(
     val loadedVideo = scene.video
     val commentRequest = scene.commentRequest
     var comments by ui.comments
-    // 竖屏评论走底部面板：播放器压到 38% 高度，评论从播放器底边往上铺。
+    // [合并] 竖屏评论走底部面板：播放器压到 38% 高度，评论从播放器底边往上铺。
     val windowPortrait = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
         android.content.res.Configuration.ORIENTATION_PORTRAIT
     val portraitComments = windowPortrait && !splitPanes
+    // [合并] 默认清晰度按「打开这个视频时」的网络二选一：网络类型只随 bvid 变化读一次，
+    // 避免组合期反复访问系统网络接口；设置值本身仍参与观察，改完后新打开的视频即时生效。
+    val cellularNetwork = remember(loadedVideo?.bvid) { host.isCellular() }
+    val defaultQuality = com.aritxonly.bdfun.core.domain.defaultVideoQuality(
+        cellular = cellularNetwork,
+        wifiQuality = settings.wifiQualityPreference,
+        cellularQuality = settings.cellularQualityPreference,
+    )
 
     VideoPageBody(layout, ui, commentsVisible = pager.currentPage == 1, playerBottomPx = { VideoPageBus.playerBottomPx },
         contentBackdrop = contentBackdrop,
@@ -58,7 +67,7 @@ internal fun VideoActivityBody(
             isLoggedIn = isLoggedIn,
             request = com.aritxonly.bdfun.ui.VideoScreenRequest(
                 video = loadedVideo,
-                defaultQuality = settings.qualityPreference,
+                defaultQuality = defaultQuality,
                 openedFromVideoPage = host.openedFromVideoPage(),
                 initialCommentRoot = commentRequest.first,
                 initialCommentTarget = commentRequest.second,

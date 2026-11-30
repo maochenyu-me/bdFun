@@ -15,15 +15,13 @@ import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.core.domain.SearchFilterState
 import com.aritxonly.teak.common.navigation.TeakMorphMenuHost
 import com.aritxonly.teak.common.navigation.TeakMorphMenuState
-import kotlinx.coroutines.delay
 
 /**
- * 收起后仍保留宿主的时间，够 Miuix 的回落弹簧落回按钮。
+ * 收起后宿主交给 Miuix 的退场回调释放，不再按毫秒猜。
  *
- * 窄屏宿主在 Popup 里，窗口要等这段时间结束才缩回 header 大小，期间会挡住页面触摸，
- * 所以压到回落动画的主体时长，不跟 TeakMorphMenuRegistry 的 1200ms 对齐。
+ * 之前用 420ms 固定寿命，比 center 回落弹簧（约 520ms）短，宿主被提前移出组合，
+ * 面板和按钮副本在最后一帧硬切；现在监听形变弹层的「退场结束」信号。
  */
-private const val FilterMenuExitKeepMillis = 420L
 
 /**
  * 搜索结果页筛选形变菜单的会话状态。
@@ -45,6 +43,11 @@ internal class SearchFilterMenuController internal constructor(
 
     /** 菜单自己收起（点面板外 / 返回键）时回写外部开关。 */
     internal fun requestClose() = onOpenChange(false)
+
+    /** 形变弹层退场结束：此时才允许卸载宿主，窄屏 Popup 也随之缩回 header。 */
+    internal fun onExitFinished() {
+        if (!state.isOpen) keepAlive = false
+    }
 }
 
 /**
@@ -85,14 +88,10 @@ internal fun rememberSearchFilterMenuController(
             wasOpen = open
         }
     }
-    // 收起动画播完前保留宿主，否则回落弹簧会被提前拆掉、按钮会闪一下。
+    // 收起动画播完前保留宿主；结束时由形变弹层的 onExitFinished 释放，
+    // 不再按固定毫秒卸载，避免慢弹簧被截断。
     LaunchedEffect(filterOpen, state.isOpen) {
-        if (filterOpen || state.isOpen) {
-            controller.keepAlive = true
-        } else if (controller.keepAlive) {
-            delay(FilterMenuExitKeepMillis)
-            if (!state.isOpen) controller.keepAlive = false
-        }
+        if (filterOpen || state.isOpen) controller.keepAlive = true
     }
     return controller
 }
@@ -113,6 +112,7 @@ internal fun SearchFilterMorphHost(
     onFiltersChange: (SearchFilterState) -> Unit,
     onApplyFilters: (SearchFilterState) -> Unit,
     modifier: Modifier = Modifier,
+    onExitFinished: () -> Unit = {},
 ) {
     if (!visible) return
     TeakMorphMenuHost(
@@ -122,6 +122,7 @@ internal fun SearchFilterMorphHost(
         maxWidth = 340.dp,
         maxHeight = 520.dp,
         onDismiss = onDismiss,
+        onExitFinished = onExitFinished,
     ) { _ ->
         FilterMenu(
             value = filters,

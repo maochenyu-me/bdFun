@@ -67,20 +67,25 @@ internal suspend fun BiliApiContext.pgcPlayInfo(
         "fourk" to "1",
     )
     val parsed = parsePlayInfo(pgcStreamResult(params), preferredQuality, detail, durationSec, codecPreference, cdnService)
-    if (parsed.fallbackUrl != null || parsed.qualities.isEmpty()) return@withContext parsed
+    if (parsed.fallbackUrl != null) return@withContext parsed
     // DASH 解析失败时用同一 PGC 接口退回渐进式；不能拿 bvid 走普通视频接口，番剧会 404/低清。
     var fallbackUrl = ""
-    for (qn in listOf("80", "64", "32")) {
-        val result = cancellableCatching {
-            pgcStreamResult(params + mapOf("qn" to qn, "fnval" to "1"))
-        }.getOrNull() ?: continue
-        val candidate = readProgressiveFallback(result)
-        if (candidate.isNotBlank()) {
-            fallbackUrl = candidate
-            break
+    if (parsed.qualities.isNotEmpty()) {
+        for (qn in listOf("80", "64", "32")) {
+            val result = cancellableCatching {
+                pgcStreamResult(params + mapOf("qn" to qn, "fnval" to "1"))
+            }.getOrNull() ?: continue
+            val candidate = readProgressiveFallback(result)
+            if (candidate.isNotBlank()) {
+                fallbackUrl = candidate
+                break
+            }
         }
     }
-    if (fallbackUrl.isNotBlank()) parsed.copy(fallbackUrl = fallbackUrl) else parsed
+    if (fallbackUrl.isNotBlank()) return@withContext parsed.copy(fallbackUrl = fallbackUrl)
+    // 仍未拿到 durl 时再试 TV 端：投屏只能吃单文件渐进流，缺了它番剧会投成无声画面。
+    val castUrl = tvCastUrl(detail, cid, preferredQuality)
+    if (castUrl.isNotBlank()) parsed.copy(fallbackUrl = castUrl) else parsed
 }
 
 private suspend fun BiliApiContext.pgcStreamResult(params: Map<String, String>): JSONObject {

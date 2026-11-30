@@ -24,10 +24,11 @@ internal fun DanmakuSelectionActions(playback: PlaybackController, cid: Long) {
     LaunchedEffect(controller) { controller.loadRules() }
     fun choose(item: DanmakuItem, action: DanmakuMenuAction) {
         when (action) {
-            DanmakuMenuAction.Seek -> playback.seekTo(item.timeMs.coerceAtLeast(0))
+            // 跳转类操作也顺带起播：暂停/播完时只挪进度条等于没反应。
+            DanmakuMenuAction.Seek -> playback.seekToAndPlay(item.timeMs.coerceAtLeast(0))
             DanmakuMenuAction.Timestamp -> {
                 val position = danmakuTimestampMs(item.text, playback.refresh().durationMs)
-                if (position != null) playback.seekTo(position)
+                if (position != null) playback.seekToAndPlay(position)
                 else context.showToast("无有效时间链接")
             }
             DanmakuMenuAction.FollowSend -> followText = item.text

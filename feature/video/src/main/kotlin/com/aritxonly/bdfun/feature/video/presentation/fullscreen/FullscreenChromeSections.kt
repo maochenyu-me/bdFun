@@ -47,7 +47,11 @@ import androidx.compose.runtime.setValue
 
 
 @Composable
-internal fun BoxScope.FullscreenChromeMasks(appearance: FullscreenAppearance, portrait: Boolean = false) {
+internal fun BoxScope.FullscreenChromeMasks(
+    appearance: FullscreenAppearance,
+    portrait: Boolean = false,
+    deviceStatus: @Composable () -> FullscreenDeviceStatus = { FullscreenDeviceStatus() },
+) {
     val edge = if (portrait) 14.dp else 42.dp
     // 顶部 / 底部压暗，保证白字在亮画面上仍可读（参考图一有同款渐层）
     Box(
@@ -77,22 +81,29 @@ internal fun BoxScope.FullscreenChromeMasks(appearance: FullscreenAppearance, po
             ),
     )
     // 横屏时间居中；竖屏没有系统状态栏，把时间放到左上角并给挖孔/前摄留出高度。
+    val timeTopInset = if (portrait) {
+        val status = androidx.compose.foundation.layout.WindowInsets.statusBars
+            .asPaddingValues().calculateTopPadding()
+        val cutout = androidx.compose.foundation.layout.WindowInsets.displayCutout
+            .asPaddingValues().calculateTopPadding()
+        maxOf(status, cutout, 30.dp)
+    } else 0.dp
     if (appearance.showTime) {
-        val topInset = if (portrait) {
-            val status = androidx.compose.foundation.layout.WindowInsets.statusBars
-                .asPaddingValues().calculateTopPadding()
-            val cutout = androidx.compose.foundation.layout.WindowInsets.displayCutout
-                .asPaddingValues().calculateTopPadding()
-            maxOf(status, cutout, 30.dp)
-        } else 0.dp
         FullscreenStatusLine(
             modifier = Modifier
                 .align(if (portrait) Alignment.TopStart else Alignment.TopCenter)
                 .fillMaxWidth()
-                .padding(start = if (portrait) 18.dp else edge, top = if (portrait) 2.dp else topInset),
+                .padding(start = if (portrait) 18.dp else edge, top = if (portrait) 2.dp else timeTopInset),
             alignStart = portrait,
         )
     }
+    // 网络/电量缩在右上角，和时钟同一行；竖屏时钟在左上，它仍贴右上，不与互动按钮抢行。
+    FullscreenDeviceStatusBadge(
+        status = deviceStatus(),
+        modifier = Modifier
+            .align(Alignment.TopEnd)
+            .padding(end = if (portrait) 28.dp else 52.dp, top = if (portrait) 2.dp else timeTopInset),
+    )
 
 }
 

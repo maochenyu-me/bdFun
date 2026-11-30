@@ -42,31 +42,40 @@ internal fun VideoActivityContent(
         drawRect(contentBackground)
         drawContent()
     }
+    // 楼中楼的页面级覆盖宿主：评论页把运行时登记进来，渲染放在页面最顶层。
+    val commentThreadOverlayHost = remember { CommentThreadOverlayHost() }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val paneLayout = resolveVideoPaneLayout(maxWidth.value, maxHeight.value, smallestWidthDp)
         val layout = VideoActivityLayout(paneLayout, statusBarDp, fullscreen, pipMode, alpha, playerTopInset)
         androidx.compose.runtime.SideEffect { host.syncSystemBars(layout.splitPanes) }
-        TeakActivityScaffold(
-            settings = settings,
-            onBack = { host.onBack() },
-            options = ActivityPageOptions(
-                backRevealed = false,
-                showBackButton = false,
-                showTopBar = false,
-                // 全屏时评论页不可见，回到顶部控件也必须一起消失。
-                showScrollTop = !pipMode && !fullscreen,
-            ),
-            disc = ActivityDiscOptions(
-                showBackgroundDisc = false,
-            ),
-            slots = ActivityPageSlots(
-                overlay = { VideoActivityOverlay(layout, ui, pager, scope, contentBackdrop) },
-            ),
+        androidx.compose.runtime.CompositionLocalProvider(
+            LocalCommentThreadOverlayHost provides commentThreadOverlayHost,
         ) {
-            VideoActivityBody(isLoggedIn, settings,
-                VideoActivityScene(video, commentRequest, route?.epId ?: 0L, route?.seasonId ?: 0L),
-                layout, ui, pager, scope, host,
-                contentBackdrop = contentBackdrop)
+            TeakActivityScaffold(
+                settings = settings,
+                onBack = { host.onBack() },
+                options = ActivityPageOptions(
+                    backRevealed = false,
+                    showBackButton = false,
+                    showTopBar = false,
+                    // 全屏时评论页不可见，回到顶部控件也必须一起消失。
+                    showScrollTop = !pipMode && !fullscreen,
+                ),
+                disc = ActivityDiscOptions(
+                    showBackgroundDisc = false,
+                ),
+                slots = ActivityPageSlots(
+                    overlay = { VideoActivityOverlay(layout, ui, pager, scope, contentBackdrop) },
+                    // 楼中楼改成页面内覆盖层后画在最顶层：层级在 Tab 条、回复条、弹幕输入层之后，
+                    // 和改造前的独立窗口一致；放到评论页里会被这些层压住。
+                    topOverlay = { CommentThreadOverlaySlot() },
+                ),
+            ) {
+                VideoActivityBody(isLoggedIn, settings,
+                    VideoActivityScene(video, commentRequest, route?.epId ?: 0L, route?.seasonId ?: 0L),
+                    layout, ui, pager, scope, host,
+                    contentBackdrop = contentBackdrop)
+            }
         }
     }
 }

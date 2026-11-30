@@ -47,6 +47,11 @@ internal class PopularPageStateHolder(private val repository: PopularRepository)
         refreshRequest++
     }
 
+    /** 「更多 → 不感兴趣」：热门接口没有反馈原因，先在本次浏览里移除，刷新后会重新出现。 */
+    fun dismiss(video: VideoItem) {
+        videos = videos.filterNot { it.bvid == video.bvid }
+    }
+
     suspend fun ensureLoaded() {
         if (loadedOnce || loading) return
         reload()

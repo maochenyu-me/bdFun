@@ -367,9 +367,45 @@
             "default": true
           },
           {
-            "pref_name": "quality",
+            "pref_name": "wifi_quality",
             "type": "dropdown",
-            "title": "默认清晰度",
+            "title": "无线网络默认清晰度",
+            "default": 0,
+            "options": [
+              {
+                "title": "自动",
+                "value": 0
+              },
+              {
+                "title": "HDR",
+                "value": 125
+              },
+              {
+                "title": "4K",
+                "value": 120
+              },
+              {
+                "title": "1080P 60FPS",
+                "value": 116
+              },
+              {
+                "title": "1080P+",
+                "value": 112
+              },
+              {
+                "title": "1080P",
+                "value": 80
+              },
+              {
+                "title": "720P",
+                "value": 64
+              }
+            ]
+          },
+          {
+            "pref_name": "cellular_quality",
+            "type": "dropdown",
+            "title": "移动网络默认清晰度",
             "default": 0,
             "options": [
               {

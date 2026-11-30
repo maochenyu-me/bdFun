@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 internal fun LiveDanmakuSettingsOverlay(
     landscape: Boolean,
+    fullscreen: Boolean,
     onDismiss: () -> Unit,
 ) {
     if (landscape) {
@@ -59,7 +60,7 @@ internal fun LiveDanmakuSettingsOverlay(
                     .verticalScroll(rememberScrollState()),
             ) {
                 DanmakuSettingsContent(
-                    fullscreen = true,
+                    fullscreen = fullscreen,
                     onInteract = {},
                     liveMode = true,
                 )
@@ -86,7 +87,7 @@ internal fun LiveDanmakuSettingsOverlay(
                     .verticalScroll(rememberScrollState()),
             ) {
                 DanmakuSettingsContent(
-                    fullscreen = false,
+                    fullscreen = fullscreen,
                     onInteract = {},
                     liveMode = true,
                 )

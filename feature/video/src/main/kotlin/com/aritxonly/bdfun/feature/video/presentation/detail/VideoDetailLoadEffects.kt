@@ -29,7 +29,10 @@ fun LoadInitialVideo(
                 "source=offline bvid=${video.bvid} qualities=${offlinePlay.qualities.size} " +
                     "audio=${offlinePlay.audioUrl != null}",
             )
-            detailController.restore(ports.downloads().detail(offline), offlinePlay, emptyList(), emptyList())
+            detailController.restore(
+                ports.downloads().detail(offline), offlinePlay, emptyList(), emptyList(),
+                danmakuCid = offline.cid,
+            )
             selectionController.restoreCid(offline.cid, video.cid)
             return@LaunchedEffect
         }
@@ -43,7 +46,10 @@ fun LoadInitialVideo(
                     "audio=${cached.playInfo?.audioUrl != null}",
             )
             detailController.restore(cached.detail, cached.playInfo, cached.danmaku,
-                cached.related.ifEmpty { readCache.related(video.bvid).orEmpty() })
+                cached.related.ifEmpty { readCache.related(video.bvid).orEmpty() },
+                // 缓存里的弹幕与 playbackCid 同源，恢复时一起带回来，否则守卫会把正常弹幕判成非本集。
+                danmakuCid = cached.playbackCid,
+            )
             val part = cached.detail.forPlaybackPart(video.cid)
             selectionController.restoreCid(part.cid, video.cid)
             if (settings.resumePlayback && selectionController.state.value.resumePositionMs <= 0L) {

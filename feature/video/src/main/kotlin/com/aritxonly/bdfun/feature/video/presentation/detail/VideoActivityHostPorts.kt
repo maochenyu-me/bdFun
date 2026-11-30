@@ -8,4 +8,6 @@ class VideoActivityHostActions(
     val applyStatusBarStyle: (Boolean) -> Unit, val resyncSystemBars: () -> Unit,
     val syncSystemBars: (Boolean) -> Unit, val openVideo: (VideoItem) -> Unit,
     val openedFromVideoPage: () -> Boolean, val hasWindow: () -> Boolean,
+    /** 当前是否蜂窝网络：默认清晰度按网络类型二选一，由 Activity 层注入系统读取。 */
+    val isCellular: () -> Boolean = { false },
 )

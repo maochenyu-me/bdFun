@@ -20,7 +20,8 @@ internal fun InlineBackGlyph() {
 /** 半屏「返回首页」用 Miuix 玻璃图标集的空心 HomeOutline，和实心的常规 Home 区分开。 */
 @Composable
 internal fun InlineHomeGlyph(tint: Color = Color.White) {
-    AppGlyph(MiuixIcons.Glass.HomeOutline, tint, size = 21.dp)
+    // 玻璃图标带 28dp 画布（图形只占约 24/28），24dp 才和 24dp 画布的返回/耳机等视觉同大。
+    AppGlyph(MiuixIcons.Glass.HomeOutline, tint, size = 24.dp)
 }
 
 /** 相同耳机语义共用同一 Lucide 资源。 */
