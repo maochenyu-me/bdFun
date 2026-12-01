@@ -19,6 +19,36 @@ enum class VideoCardLabel(val text: String) {
  */
 data class VideoCardBadge(val kind: VideoCardLabel, val text: String = kind.text)
 
+/** 动态 archive 卡上的纯文本角标：服务端原文或充电兜底，二者共用一个槽位（对齐 BiliPai）。 */
+data class ArchiveBadge(val text: String, val isCharge: Boolean)
+
+/**
+ * 动态 archive 卡的角标（对齐 BiliPai `resolveDynamicArchiveBadgeLabel`）。
+ *
+ * ① 服务端 `badge.text` 优先：只要非空且不是默认文案「投稿视频」就原样显示
+ *    （「合作视频」「直播回放」「充电专属」「付费」「独家」…都照原文）。
+ *    是否显示这类服务端角标由 [showServerBadge]（合作角标开关）决定。
+ * ② badge 缺失/无效时用充电字段兜底为「充电专属」，由 [showCharge] 控制。
+ *
+ * 返回 null 表示不显示任何角标。
+ */
+fun archiveCardBadge(
+    badgeText: String,
+    isCharge: Boolean,
+    showServerBadge: Boolean,
+    showCharge: Boolean,
+): ArchiveBadge? {
+    val text = badgeText.trim()
+    if (text.isNotBlank() && text != "投稿视频") {
+        val chargeText = text.contains("充电")
+        // 充电类文案由充电开关控制，其余服务端文案（合作视频/直播回放/付费/独家…）由服务端角标开关控制。
+        if (chargeText && showCharge) return ArchiveBadge(text, isCharge = true)
+        if (!chargeText && showServerBadge) return ArchiveBadge(text, isCharge = false)
+    }
+    if (showCharge && isCharge) return ArchiveBadge(VideoCardLabel.Charge.text, isCharge = true)
+    return null
+}
+
 /**
  * 按开关与视频状态计算要显示的角标。
  *
