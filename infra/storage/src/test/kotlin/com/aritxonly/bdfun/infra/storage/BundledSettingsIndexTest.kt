@@ -41,7 +41,8 @@ class BundledSettingsIndexTest {
         val index = SettingsIndex(decoded.categories)
         val sponsor = index.categories.first { it.route == "settings/sponsor" }
         assertEquals(listOf("跳过行为", "片段类别"), sponsor.groups.map { it.title })
-        listOf("sponsor_skip_mode", "sponsor_min_duration", "sponsor_skip_notice",
+        listOf("sponsor_submit_enabled", "sponsor_submission_identity", "sponsor_submission_identity_reset",
+            "sponsor_skip_mode", "sponsor_min_duration", "sponsor_skip_notice",
             "sponsor_cat_sponsor", "sponsor_cat_selfpromo", "sponsor_cat_intro", "sponsor_cat_outro",
             "sponsor_cat_interaction", "sponsor_cat_preview", "sponsor_cat_filler", "sponsor_cat_music")
             .forEach { assertTrue(it, it in index.settings) }

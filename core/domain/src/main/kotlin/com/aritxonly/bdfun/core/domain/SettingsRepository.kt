@@ -48,6 +48,8 @@ interface AppearanceSettings {
  * [PlaybackSettings] 继承它，所以 `playback.sponsorSkipMode` 这类调用路径不变。
  */
 interface SponsorSkipSettings {
+    /** [本地修改] 独立提交功能开关；关闭时播放器不展示录制入口。 */
+    var sponsorSubmitEnabled: Boolean
     /** 空降助手：0 关闭 / 1 提示 / 2 自动跳过。 */
     var sponsorSkipMode: Int
     /** 空降助手：短于该秒数的片段不处理，0 表示不限。 */

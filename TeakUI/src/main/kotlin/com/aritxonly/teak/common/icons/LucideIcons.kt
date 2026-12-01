@@ -28,6 +28,7 @@ object LucideIcons {
     val Repeat2 = R.drawable.hybrid_repeat_2
     val Send = R.drawable.hybrid_send
     val Star = R.drawable.hybrid_star
+    val Scissors = R.drawable.hybrid_scissors
     val Sun = R.drawable.hybrid_sun
     val Timer = R.drawable.hybrid_timer
     val Users = R.drawable.hybrid_users

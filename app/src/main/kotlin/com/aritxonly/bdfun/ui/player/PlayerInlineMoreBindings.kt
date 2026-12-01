@@ -66,6 +66,7 @@ internal fun PlayerInlineMore(
                 backgroundPlay = settings.backgroundPlay,
                 subtitlesOn = fsSubtitlesOn,
                 sleepAtMs = fsSleepAt,
+                sponsorSubmitEnabled = settings.sponsorSubmitEnabled,
             ),
             quick = inlineMoreQuickActions(context, cacheQualities.isNotEmpty(), actions, fsActions, ui) {
                 cachePickerOpen = true
@@ -74,6 +75,8 @@ internal fun PlayerInlineMore(
                 danmakuSheetOpen = true
             }, {
                 cdnSheetOpen = true
+            }, onSponsorSubmit = {
+                if (settings.sponsorSubmitEnabled && !media.isPgc) ui.sponsorSubmitOpen.value = true
             }),
         )
         // 弹幕设置 / CDN / 缓存画质三个二级面板挂在一起，主函数只负责状态。
@@ -214,6 +217,7 @@ private fun inlineMoreSettingsActions(
     settings: com.aritxonly.bdfun.core.domain.SettingsRepository,
     onOpenDanmakuSettings: () -> Unit,
     onOpenCdnSettings: () -> Unit,
+    onSponsorSubmit: () -> Unit = {},
 ): HalfMoreSettingsActions {
     var speed by ui.speed
     var fsAutoPlayNext by ui.fsAutoPlayNext
@@ -238,5 +242,6 @@ private fun inlineMoreSettingsActions(
         onSleepAt = { target ->
             fsSleepAt = target
         },
+        onSponsorSubmit = onSponsorSubmit,
     )
 }

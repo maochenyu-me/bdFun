@@ -14,6 +14,9 @@ data class VideoPlayerContent(
     val danmaku: List<DanmakuItem>, val selection: VideoPlaybackSelection,
     val interaction: VideoInteractionState, val metadata: VideoMetadataState, val loggedIn: Boolean,
     val danmakuCid: Long = 0L,
+    /** [本地修改] 提交入口仅适用于普通 UGC。 */
+    val isPgc: Boolean = false,
+    val durationSeconds: Int = 0,
 )
 data class VideoPlayerFlags(
     val fullscreen: Boolean,
@@ -31,6 +34,8 @@ fun assembleVideoPlayer(content: VideoPlayerContent, flags: VideoPlayerFlags): V
     val media = VideoMediaInput(content.selection.bvid, content.playInfo, content.quality, content.selection.autoQuality,
         detail?.cover ?: video.cover, detail?.title ?: video.title, detail?.ownerName ?: video.ownerName, content.danmaku,
         danmakuCid = content.danmakuCid,
+        isPgc = content.isPgc,
+        durationSeconds = content.durationSeconds,
         // 多 P 按分 P 数；番剧 / UGC 合集按单集数。
         cacheEpisodeCount = detail?.let { if (it.pages.size > 1) it.pages.size else it.episodes.size } ?: 0)
     return VideoPlayerAssembly(media, VideoPlayerPresentation(

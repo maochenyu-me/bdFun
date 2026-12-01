@@ -30,6 +30,20 @@ class PlaybackTrackingStateHolder(
             if (snapshot.bvid == bvid) snapshot.segments else emptyList(), positionMs, dismissed, preferences,
         )
 
+    /** 提交成功直接用服务端返回的片段合并，不再额外请求；同 uuid 去重。 */
+    fun refreshSegmentsAfterSubmission(bvid: String, submitted: List<SponsorSegment>) {
+        // 版本号必须推进：进入视频时的那次 GET 可能还在飞，不能让它的旧结果
+        // 覆盖刚合并进来的新片段。
+        ++segmentRevision
+        mutableState.update { current ->
+            // 页面内 bvid 恒定；空态说明首次 GET 尚未回来，同样应该接受合并。
+            if (current.bvid == bvid || current.bvid.isEmpty()) {
+                val merged = (current.segments + submitted).distinctBy { it.uuid }
+                current.copy(bvid = bvid, segments = merged)
+            } else current
+        }
+    }
+
     suspend fun loadSegments(bvid: String, enabled: Boolean) {
         val version = ++segmentRevision
         if (!enabled) {

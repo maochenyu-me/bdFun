@@ -135,6 +135,8 @@ SettingCase("searchHotFirst", true, false, { it.searchHotFirst }, { s, v -> s.se
             SettingCase("commentTimestampJump", true, false, { it.commentTimestampJump }, { s, v -> s.commentTimestampJump = v }),
             SettingCase("progressBarMode", 0, 1, { it.progressBarMode }, { s, v -> s.progressBarMode = v }),
             SettingCase("sponsorSkipMode", 1, 2, { it.sponsorSkipMode }, { s, v -> s.sponsorSkipMode = v }),
+            // [本地新增] 提交片段开关：默认关闭，往返覆盖与其它开关一致。
+            SettingCase("sponsorSubmitEnabled", false, true, { it.sponsorSubmitEnabled }, { s, v -> s.sponsorSubmitEnabled = v }),
             SettingCase("sponsorMinimumDuration", 0, 3, { it.sponsorMinimumDuration }, { s, v -> s.sponsorMinimumDuration = v }),
             SettingCase("sponsorSkipNotice", true, false, { it.sponsorSkipNotice }, { s, v -> s.sponsorSkipNotice = v }),
             SettingCase("sponsorCategories", SPONSOR_CATEGORIES.toSet(), setOf("sponsor"), { it.sponsorCategories }, { s, v -> s.sponsorCategories = v }),

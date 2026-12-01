@@ -34,7 +34,9 @@ internal fun androidx.compose.foundation.layout.BoxScope.VideoDetailPlayerWindow
             VideoPlayerContent(video, detail, playInfo, activeQuality, danmaku, selectionState,
                 interactionState, metadataState, content.loggedIn,
                 // [合并] 上游：弹幕归属 cid，渲染层只接受与当前播放 cid 一致的列表。
-                danmakuCid = content.read.danmakuCid),
+                danmakuCid = content.read.danmakuCid,
+                isPgc = detail?.isPgc == true,
+                durationSeconds = detail?.duration ?: 0),
             VideoPlayerFlags(fullscreen, immersiveStatusBar, pictureInPicture,
                 // [合并] 本地：朝向与系统栏立刻按意图走；画面铺多大仍看呈现值。
                 fullscreenIntent = presentation.fullscreenIntent),

@@ -33,6 +33,8 @@ internal class VideoFullscreenActionBindings(
     private val VideoPageBus: VideoPagePresentationState,
     /** 杜比视界走直通表面，缩放/镜像/色觉辅助都作用不到画面，需要挡一下并提示。 */
     private val dolbyVision: () -> Boolean = { false },
+    /** [本地新增] SponsorBlock 提交入口是否可用；由装配层按「设置开关 + 仅 UGC」现读。 */
+    private val sponsorSubmitAvailable: () -> Boolean = { false },
 ) {
     private val settings get() = VideoPageBus.settings
     private val activity = context as? Activity
@@ -49,6 +51,7 @@ internal class VideoFullscreenActionBindings(
     private var fsResizeMode by ui.fsResizeMode
     private var fsColorAssist by ui.fsColorAssist
     private var fsSleepAt by ui.fsSleepAt
+    private var sponsorSubmitOpen by ui.sponsorSubmitOpen
 
     private fun touch() { ui.interactionTick.intValue++ }
 
@@ -246,6 +249,10 @@ internal class VideoFullscreenActionBindings(
             onPageSelected = onPageSelected,
             onPictureInPicture = onPictureInPicture,
             onCast = onCast,
+            sponsorSubmit = SponsorSubmitNavigationAction(
+                open = { if (sponsorSubmitAvailable()) sponsorSubmitOpen = true },
+                enabled = sponsorSubmitAvailable(),
+            ),
         ),
         playback = FullscreenTransportActions(
             onPlayPause = onPlayPause,

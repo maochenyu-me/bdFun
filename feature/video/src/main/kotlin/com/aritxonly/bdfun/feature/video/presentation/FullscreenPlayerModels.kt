@@ -200,6 +200,8 @@ class FullscreenActions(
     val onCast get() = navigation.onCast
     /** [本地修改] 听视频入口是否交给 Music 页。 */
     val onOpenMusicListen get() = navigation.onOpenMusicListen
+    val sponsorSubmitEnabled get() = navigation.sponsorSubmit.enabled
+    val onSponsorSubmit get() = navigation.sponsorSubmit.open
     val onAudioOnlyChanged get() = preferences.onAudioOnlyChanged
     val onAutoPlayNextChanged get() = preferences.onAutoPlayNextChanged
     val onLoopModeChanged get() = preferences.onLoopModeChanged
@@ -210,6 +212,8 @@ class FullscreenActions(
     val onBackgroundPlayChanged get() = preferences.onBackgroundPlayChanged
     val onSeekRelative get() = playback.onSeekRelative
 }
+
+data class SponsorSubmitNavigationAction(val open: () -> Unit = {}, val enabled: Boolean = false)
 
 data class FullscreenNavigationActions(
     val onBack: () -> Unit,
@@ -229,6 +233,8 @@ data class FullscreenNavigationActions(
      * 默认 false，保证未接线时行为与上游完全一致。上游合并时保留此参数。
      */
     val onOpenMusicListen: () -> Boolean = { false },
+    /** [本地修改] 由播放器宿主打开 SponsorBlock 提交编辑面板。 */
+    val sponsorSubmit: SponsorSubmitNavigationAction = SponsorSubmitNavigationAction(),
 )
 
 data class FullscreenSocialActions(

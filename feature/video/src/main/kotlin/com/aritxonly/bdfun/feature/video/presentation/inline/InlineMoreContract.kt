@@ -1,6 +1,8 @@
 package com.aritxonly.bdfun.ui
 
 data class HalfMoreState(
+    /** [本地修改] 提交入口开关独立于既有跳过设置。 */
+    val sponsorSubmitEnabled: Boolean = false,
     val speed: Float,
     val autoPlayNext: Boolean,
     val loopMode: Int,
@@ -30,4 +32,5 @@ data class HalfMoreSettingsActions(
     /** 关闭「更多」并打开 CDN 设置：只有这一刻才允许测速。 */
     val onCdnSettings: () -> Unit = {},
     val onSleepAt: (Long) -> Unit,
+    val onSponsorSubmit: () -> Unit = {},
 )

@@ -44,6 +44,7 @@ fun HalfScreenMoreSheet(
             Spacer(Modifier.height(2.dp))
             HalfMorePlaybackSettings(state, settings, timerMinutes, accentColor)
             HalfMoreExtraSettings(state, settings, accentColor)
+            if (state.sponsorSubmitEnabled) SponsorSubmitAction(onDismiss) { settings.onSponsorSubmit() }
         }
     }
 }

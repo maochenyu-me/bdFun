@@ -20,7 +20,7 @@ internal class MessageUserCache {
     }
 }
 
-internal class SponsorSegmentCache {
+class SponsorSegmentCache {
     private val values = object : LinkedHashMap<String, List<SponsorSegment>>(100, 0.75f, true) {
         override fun removeEldestEntry(
             eldest: MutableMap.MutableEntry<String, List<SponsorSegment>>?,
@@ -33,6 +33,12 @@ internal class SponsorSegmentCache {
     @Synchronized
     fun put(bvid: String, list: List<SponsorSegment>) {
         values[bvid] = list
+    }
+
+    /** 提交成功后必须失效，否则永久缓存会继续返回进入视频时的空列表。 */
+    @Synchronized
+    fun invalidate(bvid: String) {
+        values.remove(bvid)
     }
 }
 

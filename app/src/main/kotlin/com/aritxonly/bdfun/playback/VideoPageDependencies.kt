@@ -22,6 +22,8 @@ internal class VideoPageDependencies(
     val comments: CommentDependencies,
     /** 分段弹幕窗口：播放推进时按需补齐当前段前后。 */
     val danmakuFeed: com.aritxonly.bdfun.core.application.DanmakuSegmentFeed,
+    /** [本地修改] 页面实例使用显式装配的片段提交端口与身份生成器。 */
+    val sponsorSubmit: SponsorSubmitRuntime,
 ) {
     val downloads get() = downloadsProvider()
     val sentHistory get() = sentHistoryProvider()

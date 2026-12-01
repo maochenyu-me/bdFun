@@ -46,7 +46,12 @@ private fun appearanceBindings(repository: SettingsRepository) = mapOf(
         { repository.appearance.homeLargeAutoPlayQuality = (it as SettingValue.Number).value }),
 )
 
-private fun playbackBindings(repository: SettingsRepository) = mapOf(
+private fun playbackBindings(repository: SettingsRepository) = playbackMappings(repository) + mapOf(
+    "sponsor_submit_enabled" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.sponsorSubmitEnabled) },
+        { repository.playback.sponsorSubmitEnabled = (it as SettingValue.Flag).value }),
+) + sponsorCategoryBindings(repository)
+
+private fun playbackMappings(repository: SettingsRepository) = mapOf(
     "show_disc_after_video" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.showDiscAfterVideo) },
         { repository.playback.showDiscAfterVideo = (it as SettingValue.Flag).value }),
     "background_pip" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.backgroundPip) },
@@ -123,7 +128,7 @@ private fun playbackBindings(repository: SettingsRepository) = mapOf(
         { repository.playback.dynamicAutoPlay = (it as SettingValue.Flag).value }),
     "dynamic_auto_play_quality" to IndexedSettingBinding({ SettingValue.Number(repository.playback.dynamicAutoPlayQuality) },
         { repository.playback.dynamicAutoPlayQuality = (it as SettingValue.Number).value }),
-) + sponsorCategoryBindings(repository)
+)
 
 /**
  * 设置页把 8 个类别做成 8 个开关，落盘却只有一个集合：

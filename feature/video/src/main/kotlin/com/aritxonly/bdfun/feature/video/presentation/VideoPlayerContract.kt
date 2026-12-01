@@ -7,6 +7,8 @@ data class VideoMediaInput(
     val cover: String, val title: String, val author: String, val danmaku: List<DanmakuItem>,
     /** [danmaku] 的归属 cid；渲染层只接受与当前播放 cid 一致的列表。 */
     val danmakuCid: Long = 0L,
+    val isPgc: Boolean = false,
+    val durationSeconds: Int = 0,
     /** 可缓存的总集数（多 P / 合集单集）；≤1 时不显示“缓存全部”。 */
     val cacheEpisodeCount: Int = 0,
 )
