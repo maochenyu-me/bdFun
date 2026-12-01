@@ -16,10 +16,18 @@ data class CommentTimestamp(val start: Int, val end: Int, val positionMs: Long)
  * 前后不能再接数字或冒号，避免把 `1234:56`、`1:00:00:00` 这类串切出一段。
  *
  * 分组含义：1=小时（可选）、2=分、3=秒。
+ *
+ * [本地修改] Android 的 ICU 正则引擎无法编译带 `(?<![\d:])` / `(?![\d:])` lookaround 且
+ * 内含 `\d` 的表达式：release 构建打开视频页渲染评论时会抛 PatternSyntaxException →
+ * ExceptionInInitializerError 直接闪退。改为不含 lookaround 的等价正则，边界判定移到
+ * Kotlin 代码，行为保持一致；合并 upstream 时保留本段。
  */
 internal val textTimestampPattern = Regex(
-    """(?<![\d:])(?:(\d{1,3})\s*[:：]\s*)?(\d{1,3})\s*[:：]\s*([0-5]\d?)(?![\d:])""",
+    """(?:([0-9]{1,3})\s*[:：]\s*)?([0-9]{1,3})\s*[:：]\s*([0-5][0-9]?)""",
 )
+
+/** [本地修改] 原来由 lookaround 保证的边界：数字或冒号紧邻时不算时间点。 */
+private fun isTimestampBoundary(char: Char): Boolean = char in '0'..'9' || char == ':'
 
 /**
  * 扫出正文里的全部时间点。
@@ -31,6 +39,10 @@ internal val textTimestampPattern = Regex(
 fun commentTimestamps(text: String, durationMs: Long = 0L): List<CommentTimestamp> {
     val result = ArrayList<CommentTimestamp>(2)
     for (match in textTimestampPattern.findAll(text)) {
+        val end = match.range.last + 1
+        // [本地修改] 前后边界，等价于原先的 (?<![\d:]) 与 (?![\d:])。
+        if (match.range.first > 0 && isTimestampBoundary(text[match.range.first - 1])) continue
+        if (end < text.length && isTimestampBoundary(text[end])) continue
         val hours = match.groupValues[1].toLongOrNull() ?: 0L
         val minutes = match.groupValues[2].toLong()
         // 秒允许 1 位（`1:5`）：`toLong` 直接解析，不需要补零。
@@ -38,7 +50,7 @@ fun commentTimestamps(text: String, durationMs: Long = 0L): List<CommentTimestam
         if (hours > 0L && minutes >= 60L) continue
         val positionMs = ((hours * 60 + minutes) * 60 + seconds) * 1000L
         if (durationMs > 0L && positionMs > durationMs) continue
-        result += CommentTimestamp(match.range.first, match.range.last + 1, positionMs)
+        result += CommentTimestamp(match.range.first, end, positionMs)
     }
     return result
 }
