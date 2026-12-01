@@ -1206,3 +1206,13 @@ D
 - 「后台播放」= 原 `background_play`，和视频页「更多」里的后台播放同一个开关，只负责退出 App/锁屏后的播放，**不再参与**退出视频页的判断。新增 `background_pip`（「后台播放默认开启画中画」，默认关，索引里 `visible_when=background_play`）：开启后台播放后可勾选，用户离开 App 时 `VideoActivity.onUserLeaveHint` 自动进画中画。
 - 退出视频页：`applyVideoExitPlayback`（`playback/VideoExitPlayback.kt`）在窗口仍可见时先 `startKeepAlive` 再按「播放控件」进画中画或 finish。`PlayerLifecycleEffects` 的 `ON_STOP` 只有在「不是画中画、不是正在关闭视频页且开了继续播放」时才按后台播放开关暂停——之前 `background_play` 默认改成关后，它会在退出视频页时无条件暂停，导致「继续播放」无效。
 - 交接判定只看 `continueAfterVideoExit`（`PlayerExitHooks` / `PlayerObserverEffects` / `VideoDetailActions`），不再看 showDisc/stopOn 组合。
+### 2026-12-01 观看与阅读统计（feat/watch-stats）
+
+- 参考 BiliPai PersonalRecap 实现并在用户确认后裁剪：统计完全由云端历史（/x/web-interface/history/cursor，30 条/页、最多 10 页）进页面时实时聚合，本机不落地任何观看数据；观看时长按历史播放进度估算，UI 如实标注。阅读侧用云端历史的 article/article-list/opus（专栏与图文动态）代替 BiliPai 的 RSS；直播不计入观看时长。
+- 分层：core/model/watchstats 放 WatchStatsEntry（身份/作者分组值对象，不超过 12 参数）与统计快照；core/domain 的 WatchStatsPolicy 是聚合/分桶/窗口起点/往日拾遗挑选的纯函数（JVM 测试固定 Asia/Shanghai）；WatchStatsRepository 只读端口独立成接口，不复用 LibraryRepository——列表用 HistoryItem 没有 authorMid/face，加字段会动上游共享模型。infra/bili 走新分片 WatchStatsApi（不动 LibraryApi）+ WatchStatsHistoryMapper（不丢 blank-bvid 专栏条目）。
+- 页面在 presentation/watchstats（Activity 薄壳 + Route 装配 + 主页/UP 排名页/趋势图/卡片），趋势图是纯 Canvas 双系列柱状（阅读=primary、观看=secondary），UP 排名页是页内切换而非另开 Activity（共用同一窗口快照），返回键先收回排名页。顶栏刷新走 refreshTick 传令，与回到顶部同一套。
+- 入口挂载点（[本地修改]）：历史页列表「全部」分类顶部横幅 + 顶栏柱状图键；可见性由历史分类页经 LibraryWatchStatsTarget 写入（活跃页 + 开关开），未登录时分类页不组合、入口自然消失。关闭开关时两处入口完全不渲染，无后台逻辑。
+- 设置项 watch_stats_enabled 默认关闭，独立分组接口 WatchStatsSettings（不塞既有大分组），位于「首页动态与历史」分类的新组「观看统计」；索引计数 115→116。
+- 尺寸门槛处理：listen_* 与 watch_stats_enabled 从 playbackMappings 移入 otherBindings（不是播放行为设置）；AppContainer 工厂放同包扩展文件 AppContainerWatchStats.kt。
+- 验证：checkLayering（PSI 0 violations）、:core:domain:test、:infra:bili:testDebugUnitTest、:app:testDebugUnitTest 全过；infra:storage 仅 Windows 既有 renameTo 环境问题失败。真机验证待做。
+- **已知的未适配边界**：bdFun 目前没有专栏长文阅读页（也没有 cv 正文排版），历史列表 mapper 甚至会丢掉 bvid 为空的专栏条目。统计里的「读了 N 篇专栏」统计的是账号云端历史（含其他客户端产生的阅读记录），数字真实但不代表本 App 内的阅读行为；未来实现专栏阅读属独立任务，不在本功能范围。装机走查发现列表首项缺 TeakLargeTitle 占位导致胶囊与顶栏重叠，已按页面骨架约定补上（UP 排名页同），且进入排名页时顶栏标题切为「最近爱看」。

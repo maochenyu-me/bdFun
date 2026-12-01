@@ -26,6 +26,15 @@ import top.yukonga.miuix.kmp.icon.extended.Search
 fun LibraryTopActions(menuState: TeakMorphMenuState) {
     val LibraryPageBus = LocalPageChromeState.current
 
+    // [本地修改] 观看统计顶栏入口：可见性由历史分类页写进目标槽（开关关闭或未登录时为 false）。
+    // 上游合并时保留本段与 LibraryWatchStatsGlyph。
+    val watchStatsTarget = com.aritxonly.bdfun.ui.LocalLibraryWatchStats.current
+    if (watchStatsTarget != null && watchStatsTarget.visible) {
+        val context = LocalContext.current
+        TeakTopGlassButton(onClick = { com.aritxonly.bdfun.navigateToWatchStats(context) }) {
+            LibraryWatchStatsGlyph()
+        }
+    }
     TeakTopGlassButton(onClick = { LibraryPageBus.requestSearch() }) {
         LibrarySearchGlyph()
     }
@@ -163,5 +172,16 @@ internal fun LibraryThreeDotsGlyph() {
         contentDescription = "更多",
         tint = teakGlassGlyphColor(),
         modifier = Modifier.size(22.dp),
+    )
+}
+
+/** [本地修改] 观看统计入口的柱状图图标；上游合并时保留。 */
+@Composable
+internal fun LibraryWatchStatsGlyph() {
+    com.aritxonly.teak.common.icons.AppGlyph(
+        icon = com.aritxonly.teak.common.icons.LucideIcons.ChartColumn,
+        contentDescription = "观看与阅读统计",
+        tint = teakGlassGlyphColor(),
+        size = 22.dp,
     )
 }

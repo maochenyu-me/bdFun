@@ -102,12 +102,6 @@ private fun playbackMappings(repository: SettingsRepository) = mapOf(
         { repository.playback.cdnService = (it as SettingValue.Text).value }),
     "auto_rotate" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.autoRotate) },
         { repository.playback.autoRotate = (it as SettingValue.Flag).value }),
-    // [本地修改] 听视频界面选择；上游合并时保留这一行。
-    "listen_player_style" to IndexedSettingBinding({ SettingValue.Number(repository.listenPlayer.listenPlayerStyle) },
-        { repository.listenPlayer.listenPlayerStyle = (it as SettingValue.Number).value }),
-    // [本地修改] 进入 Music 页是否自动播放；上游合并时保留。
-    "listen_auto_play" to IndexedSettingBinding({ SettingValue.Flag(repository.listenPlayer.listenAutoPlay) },
-        { repository.listenPlayer.listenAutoPlay = (it as SettingValue.Flag).value }),
     "auto_play" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.autoPlay) },
         { repository.playback.autoPlay = (it as SettingValue.Flag).value }),
     "loudness_eq" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.loudnessEq) },
@@ -151,6 +145,13 @@ private fun sponsorCategoryBindings(repository: SettingsRepository): Map<String,
     }
 
 private fun otherBindings(repository: SettingsRepository) = mapOf(
+    // [本地修改] 听视频与观看统计本来就在 playbackMappings 里占位超行数；它们不是播放行为设置，归到杂项。
+    "listen_player_style" to IndexedSettingBinding({ SettingValue.Number(repository.listenPlayer.listenPlayerStyle) },
+        { repository.listenPlayer.listenPlayerStyle = (it as SettingValue.Number).value }),
+    "listen_auto_play" to IndexedSettingBinding({ SettingValue.Flag(repository.listenPlayer.listenAutoPlay) },
+        { repository.listenPlayer.listenAutoPlay = (it as SettingValue.Flag).value }),
+    "watch_stats_enabled" to IndexedSettingBinding({ SettingValue.Flag(repository.watchStats.watchStatsEnabled) },
+        { repository.watchStats.watchStatsEnabled = (it as SettingValue.Flag).value }),
     "recommend_web" to IndexedSettingBinding({ SettingValue.Flag(repository.general.recommendWeb) },
         { repository.general.recommendWeb = (it as SettingValue.Flag).value }),
     "home_hero_carousel" to IndexedSettingBinding({ SettingValue.Flag(repository.general.homeHeroCarousel) },

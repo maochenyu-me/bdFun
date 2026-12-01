@@ -20,6 +20,8 @@ open class SettingsBindings internal constructor(
     override val danmaku: com.aritxonly.bdfun.core.domain.DanmakuSettings get() = this
     override val message: com.aritxonly.bdfun.core.domain.MessageSettings get() = this
     override val general: com.aritxonly.bdfun.core.domain.GeneralSettings get() = this
+    // [本地修改] 观看与阅读统计开关的分组访问器；上游合并时保留。
+    override val watchStats: com.aritxonly.bdfun.core.domain.WatchStatsSettings get() = this
     val state get() = controller.state
     private val projection = SettingsPresentationStateHolder(scope, state) { TeakMotion.enabled = controller.animationsEnabled }
     override var dynamicColor: Boolean by projection.property("dynamicColorState", { controller.dynamicColor }, { controller.dynamicColor = it })
@@ -174,6 +176,8 @@ override var searchHotFirst: Boolean by projection.property("searchHotFirstState
         { controller.listenAutoPlay },
         { controller.listenAutoPlay = it },
     )
+    // [本地修改] 观看与阅读统计开关；上游合并时保留。
+    override var watchStatsEnabled: Boolean by projection.property("watchStatsEnabledState", { controller.watchStatsEnabled }, { controller.watchStatsEnabled = it })
     override val searchHistory: List<String> by projection.readOnly("searchHistory") { controller.searchHistory }
     override fun isScrollTopPageEnabled(page: String): Boolean = controller.isScrollTopPageEnabled(page)
     override fun setScrollTopPageEnabled(page: String, enabled: Boolean) { controller.setScrollTopPageEnabled(page, enabled); projection.refresh() }

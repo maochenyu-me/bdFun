@@ -10,7 +10,9 @@ internal class SettingsStateHolder private constructor(private val groups: Setti
     ListenPlayerSettings by groups.listenPlayer,
     DanmakuSettings by groups.danmaku,
     MessageSettings by groups.message,
-    GeneralSettings by groups.general {
+    GeneralSettings by groups.general,
+    // [本地修改] 观看与阅读统计开关；上游合并时保留这两行。
+    WatchStatsSettings by groups.watchStats {
     val state get() = groups.values.state
     override val appearance: AppearanceSettings get() = groups.appearance
     override val playback: PlaybackSettings get() = groups.playback
@@ -18,6 +20,8 @@ internal class SettingsStateHolder private constructor(private val groups: Setti
     override val danmaku: DanmakuSettings get() = groups.danmaku
     override val message: MessageSettings get() = groups.message
     override val general: GeneralSettings get() = groups.general
+    // [本地修改] 观看与阅读统计开关；上游合并时保留。
+    override val watchStats: WatchStatsSettings get() = groups.watchStats
     fun flush() = groups.floats.flush()
 
     companion object {
@@ -39,6 +43,8 @@ internal class SettingsStateHolder private constructor(private val groups: Setti
                 DanmakuSettingsStateHolder(prefs, values, floats, codec),
                 MessageSettingsStateHolder(prefs, values, floats, codec),
                 GeneralSettingsStateHolder(prefs, values, floats, codec),
+                // [本地修改] 观看与阅读统计开关；上游合并时保留。
+                WatchStatsSettingsStateHolder(prefs, values, floats, codec),
             ))
         }
     }
@@ -53,4 +59,5 @@ private class SettingsGroups(
     val danmaku: DanmakuSettingsStateHolder,
     val message: MessageSettingsStateHolder,
     val general: GeneralSettingsStateHolder,
+    val watchStats: WatchStatsSettingsStateHolder,
 )

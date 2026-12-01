@@ -40,3 +40,18 @@ internal class LibraryListenTarget {
 /** [本地修改] 把目标交给菜单读的 CompositionLocal；未提供时菜单不显示该入口。 */
 internal val LocalLibraryListenTarget =
     androidx.compose.runtime.compositionLocalOf<LibraryListenTarget?> { null }
+
+/**
+ * [本地修改] 「观看与阅读统计」入口的可见性快照；上游合并时保留。
+ *
+ * 顶栏按钮画在页面壳里、入口横幅画在分类页列表里，两者都拿不到对方的状态，
+ * 所以由分类页在组合期把「历史页 + 开关开启」写进来，两处只读这一份。
+ * 未登录时分类页根本不组合，这个标志自然是 false，游客隐藏入口也随之成立。
+ */
+internal class LibraryWatchStatsTarget {
+    var visible by mutableStateOf(false)
+}
+
+/** [本地修改] 统计入口目标的 CompositionLocal；未提供时入口不出现。 */
+internal val LocalLibraryWatchStats =
+    androidx.compose.runtime.compositionLocalOf<LibraryWatchStatsTarget?> { null }

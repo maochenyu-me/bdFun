@@ -26,6 +26,11 @@ fun navigateToWatchLater(context: Context) {
     context.startActivity(Intent(context, WatchLaterActivity::class.java))
 }
 
+/** [本地修改] 观看与阅读统计页；上游合并时保留。 */
+fun navigateToWatchStats(context: Context) {
+    context.startActivity(Intent(context, com.aritxonly.bdfun.presentation.watchstats.WatchStatsActivity::class.java))
+}
+
 fun navigateToCache(context: Context) {
     context.startActivity(Intent(context, CacheActivity::class.java))
 }
