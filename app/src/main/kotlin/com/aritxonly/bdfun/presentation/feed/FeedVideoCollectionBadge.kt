@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.aritxonly.bdfun.core.domain.VideoCardBadge
 import com.aritxonly.bdfun.core.domain.VideoCardLabel
 import com.aritxonly.bdfun.core.domain.videoCardLabels
 import com.aritxonly.bdfun.core.model.video.VideoItem
@@ -28,19 +29,25 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 internal fun BoxScope.FeedVideoBadges(
     isCollection: Boolean, isCharge: Boolean, video: VideoItem? = null,
+    archiveBadgeText: String = "",
 ) {
     val settings = LocalSettingsBindings.current
     // [本地新增] 恰饭角标：动态页在页面根部提供了查询入口，只有开关开启时才查。
     val sponsor = rememberSponsorFeedBadge(video?.bvid.orEmpty(), settings.showVideoSponsorLabel)
+    // [本地新增] 动态 archive 角标原文：服务端给「合作视频」时原样显示（对齐 BiliPai）。
+    // 过滤空白与默认文案「投稿视频」，避免给普通视频挂一个无意义角标。
+    val effectiveBadgeText = archiveBadgeText.trim()
+        .takeIf { it.isNotBlank() && it != "投稿视频" }.orEmpty()
     // [本地新增] 充电/合作按各自开关显示，关闭时与未加此功能时一致。
     val semantic = if (video != null) {
         videoCardLabels(
             isCharge = video.isCharge || isCharge,
-            isCooperation = video.isCooperation,
+            isCooperation = video.isCooperation || effectiveBadgeText.contains("合作"),
             showCharge = settings.showVideoChargeLabel,
             showCooperation = settings.showVideoCooperationLabel,
             isSponsor = sponsor == true,
             showSponsor = settings.showVideoSponsorLabel,
+            cooperationText = effectiveBadgeText,
         )
     } else {
         videoCardLabels(
@@ -56,15 +63,15 @@ internal fun BoxScope.FeedVideoBadges(
             .padding(top = 8.dp, end = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        semantic.forEach { label ->
+        semantic.forEach { badge ->
             FeedBadge(
-                text = label.text,
-                background = when (label) {
+                text = badge.text,
+                background = when (badge.kind) {
                     VideoCardLabel.Charge -> FeedChargeBadgeYellow
                     VideoCardLabel.Cooperation -> Color(0xFF2196F3).copy(alpha = 0.92f)
                     VideoCardLabel.Sponsor -> Color(0xFFFF7043).copy(alpha = 0.92f)
                 },
-                content = when (label) {
+                content = when (badge.kind) {
                     VideoCardLabel.Charge -> Color(0xFF3D2E00)
                     VideoCardLabel.Cooperation -> Color.White
                     VideoCardLabel.Sponsor -> Color.White

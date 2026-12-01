@@ -30,6 +30,7 @@ internal fun FeedVideoCard(
     video: VideoItem,
     isCollection: Boolean,
     isCharge: Boolean = false,
+    archiveBadgeText: String = "",
     autoPlay: Boolean,
     muted: Boolean,
     onOpenVideo: (VideoItem) -> Unit,
@@ -60,8 +61,8 @@ internal fun FeedVideoCard(
                 modifier = Modifier.fillMaxSize(),
             )
         }
-        // [本地修改] 动态投稿卡新增合作/恰饭角标（传入 video）；上游合并冲突时保留本段。
-        FeedVideoBadges(isCollection = isCollection, isCharge = isCharge, video = video)
+        // [本地修改] 动态投稿卡新增合作/恰饭角标（传入 video 与 badge 原文）；上游合并冲突时保留本段。
+        FeedVideoBadges(isCollection = isCollection, isCharge = isCharge, video = video, archiveBadgeText = archiveBadgeText)
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)

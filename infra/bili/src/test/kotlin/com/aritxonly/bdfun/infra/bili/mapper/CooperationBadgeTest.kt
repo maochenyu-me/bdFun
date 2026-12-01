@@ -28,4 +28,13 @@ class CooperationBadgeTest {
         assertFalse(JSONObject("""{}""").hasCooperationBadge())
         assertFalse(JSONObject("""{"is_cooperation":0,"is_union_video":0,"rights":{"is_cooperation":0}}""").hasCooperationBadge())
     }
+
+    @Test
+    fun dynamicArchiveBadgeTextIsCooperation() {
+        // 动态 archive 没有布尔字段，合作信息只在 badge.text（如「合作视频」）里。
+        assertTrue(JSONObject("""{"badge":{"text":"合作视频"}}""").hasCooperationBadge())
+        assertTrue(JSONObject("""{"badge":{"text":"联合投稿"}}""").hasCooperationBadge())
+        // 默认文案「投稿视频」不算合作。
+        assertFalse(JSONObject("""{"badge":{"text":"投稿视频"}}""").hasCooperationBadge())
+    }
 }

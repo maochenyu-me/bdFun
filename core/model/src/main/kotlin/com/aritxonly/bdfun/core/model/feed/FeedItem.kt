@@ -28,6 +28,8 @@ data class FeedItem(
     val authorVip get() = author.authorVip
     val isCollection get() = attachments.isCollection
     val isCharge get() = attachments.isCharge
+    // [本地新增] 动态 archive 角标原文（合作视频等），供封面角标显示；上游合并时保留。
+    val archiveBadgeText get() = attachments.archiveBadgeText
     val pgcCover get() = attachments.pgcCover
     val pgcTitle get() = attachments.pgcTitle
     val pgcLabel get() = attachments.pgcLabel
@@ -64,6 +66,11 @@ data class FeedAttachments(
     val isCollection: Boolean = false,
     /** 包月充电专属视频，封面上显示黄色「充电」小胶囊。 */
     val isCharge: Boolean = false,
+    /**
+     * [本地新增] 动态 archive 服务端下发的角标原文（如「合作视频」「充电专属」）。
+     * 动态接口没有合作布尔字段，只能靠这段原文；空串或默认「投稿视频」时 UI 不显示。
+     */
+    val archiveBadgeText: String = "",
     /** 番剧 / 电影 / 纪录片等 PGC 内容（动态 PGC 卡）。 */
     val pgcCover: String = "",
     val pgcTitle: String = "",

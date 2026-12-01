@@ -75,6 +75,8 @@ internal fun ForwardedFeedBlock(
                 video = video,
                 isCollection = item.isCollection,
                 isCharge = item.isCharge,
+                // [本地修改] 传入动态 archive 角标原文（合作视频等）；上游合并时保留。
+                archiveBadgeText = item.archiveBadgeText,
                 autoPlay = autoPlay,
                 muted = muted,
                 onOpenVideo = onOpenVideo,

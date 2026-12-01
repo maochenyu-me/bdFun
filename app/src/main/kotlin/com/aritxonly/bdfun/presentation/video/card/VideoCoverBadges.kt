@@ -15,6 +15,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.aritxonly.bdfun.core.domain.VideoCardBadge
 import com.aritxonly.bdfun.core.domain.VideoCardLabel
 import com.aritxonly.bdfun.core.domain.videoCardLabels
 import com.aritxonly.bdfun.core.model.video.VideoItem
@@ -53,8 +54,8 @@ internal fun BoxScope.VideoCoverBadges(video: VideoItem) {
 }
 
 @Composable
-private fun Badge(label: VideoCardLabel) {
-    val (background, content) = when (label) {
+private fun Badge(badge: VideoCardBadge) {
+    val (background, content) = when (badge.kind) {
         VideoCardLabel.Charge -> ChargeBadgeYellow to Color(0xFF3D2E00)
         VideoCardLabel.Cooperation -> Color(0xFF2196F3).copy(alpha = 0.92f) to Color.White
         VideoCardLabel.Sponsor -> Color(0xFFFF7043).copy(alpha = 0.92f) to Color.White
@@ -65,6 +66,6 @@ private fun Badge(label: VideoCardLabel) {
             .background(background)
             .padding(horizontal = 6.dp, vertical = 1.5.dp),
     ) {
-        Text(text = label.text, color = content, fontSize = 9.sp, lineHeight = 10.sp)
+        Text(text = badge.text, color = content, fontSize = 9.sp, lineHeight = 10.sp)
     }
 }
