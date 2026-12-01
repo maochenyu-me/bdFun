@@ -100,9 +100,11 @@ if (portraitChrome) {
             FullscreenHeader(info, actions, onPanelChanged, appearance, windowPortrait, playback.danmakuEnabled)
             FullscreenAuthor(info, actions, appearance, slots, windowPortrait)
             FullscreenTimeline(playback, actions, scrub, windowPortrait)
+            // [本地修改] 底部横排控件只在横向 chrome 下画；竖屏 chrome 自带的
+            // PortraitChromeControls 已包含进度/播放/时间/入口，二者同画会重叠成两套。
+            // 上游合并冲突时保留本段（把这一行留在 else 分支内）。
+            FullscreenBottomControls(info, playback, actions, onPanelChanged, appearance, windowPortrait)
         }
-
-        FullscreenBottomControls(info, playback, actions, onPanelChanged, appearance)
         }
 
         // 二级面板：统一右侧渐变遮罩
