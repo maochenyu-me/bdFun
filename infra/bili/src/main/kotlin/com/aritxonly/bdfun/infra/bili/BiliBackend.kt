@@ -26,6 +26,7 @@ import com.aritxonly.bdfun.core.model.library.*
 /** 迁移期兼容门面；业务实现位于各网络分片。 */
 open class BiliBackend(context: Context, debug: Boolean, log: (String, String) -> Unit, cdnResolver: (String) -> CdnService) : FeedSource {
     internal val api = BiliApiContext(context, debug, log, cdnResolver)
+    // [本地修改] 提交端口由启动层取得，feature 不直接访问基础设施实现。
     val webSocketClient get() = api.webSocketClient
     val cookieJar get() = api.cookieJar
     /** 播放器拉流用的 Cookie 头（直播 CDN 需要）。 */
@@ -81,6 +82,11 @@ open class BiliBackend(context: Context, debug: Boolean, log: (String, String) -
     /** 单段弹幕：播放到新的一段时按需补齐（带 LRU 缓存）。 */
     suspend fun danmakuSegment(cid: Long, index: Int) = api.danmakuSegment(cid, index)
     suspend fun sponsorSegments(bvid: String) = api.sponsorSegments(bvid)
+    // [本地修改] SponsorBlock 上传复用 BiliHttpClient 与取消语义，不影响既有查询路径。
+    suspend fun submitSponsorSegments(bvid: String, cid: Long, userId: String, durationSeconds: Double, segments: List<com.aritxonly.bdfun.core.model.video.SponsorSubmissionSegment>) =
+        BiliSponsorSubmissionRepository(api.http, api.sponsorSegments).submit(bvid, cid, userId, durationSeconds, segments)
+    fun sponsorSubmissionRepository(): com.aritxonly.bdfun.core.domain.SponsorSubmissionRepository =
+        BiliSponsorSubmissionRepository(api.http, api.sponsorSegments)
     suspend fun comments( aid: Long, page: Int, upMid: Long = 0, sort: Int = 2, ) = api.comments(aid, page, upMid, sort)
     suspend fun commentsByOid( oid: String, type: Int, page: Int, upMid: Long = 0, sort: Int = 2, ) = api.commentsByOid(oid, type, page, upMid, sort)
     suspend fun replies(aid: Long, root: Long, page: Int = 1, upMid: Long = 0) = api.replies(aid, root, page, upMid)

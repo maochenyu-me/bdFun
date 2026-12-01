@@ -36,6 +36,12 @@ fun MorePanel(
         FullscreenMoreQuickActions(actions, onClose)
         Spacer(Modifier.height(14.dp))
         FullscreenMoreSettings(playback, actions, accentColor)
+        if (actions.sponsorSubmitEnabled) {
+            QuickAction("提交片段", Modifier.fillMaxWidth(), { SponsorSubmitGlyph() }) {
+                onClose()
+                actions.onSponsorSubmit()
+            }
+        }
         Spacer(Modifier.height(10.dp))
     }
 }

@@ -19,6 +19,7 @@ import com.aritxonly.bdfun.ui.SettingsDestination
 import com.aritxonly.bdfun.ui.SettingsNavigation
 import com.aritxonly.bdfun.ui.SettingsScreen
 import com.aritxonly.bdfun.ui.showToast
+import com.aritxonly.bdfun.ui.SponsorSubmissionIdentitySetting
 
 @Composable
 internal fun SettingsScreenRoute(activity: ComponentActivity) {
@@ -28,9 +29,13 @@ internal fun SettingsScreenRoute(activity: ComponentActivity) {
     val backup = com.aritxonly.bdfun.presentation.settings.backup.rememberSettingsBackupStateHolder(
         backupController, activity.contentResolver, notify,
     )
-    val extensions = remember(dependencies.recommendation, backup) {
+    val extensions = remember(dependencies.recommendation, backup, activity) {
         recommendationSettingsExtensions(dependencies.recommendation, notify) +
-            com.aritxonly.bdfun.presentation.settings.backup.backupSettingsExtensions(backup)
+            com.aritxonly.bdfun.presentation.settings.backup.backupSettingsExtensions(backup) +
+            mapOf<String, @Composable (com.aritxonly.bdfun.core.model.settings.Setting) -> Unit>(
+                "sponsor_submission_identity" to { entry -> SponsorSubmissionIdentitySetting(entry, activity, notify) },
+                "sponsor_submission_identity_reset" to { entry -> SponsorSubmissionIdentitySetting(entry, activity, notify) },
+            )
     }
     Box(modifier = Modifier.fillMaxSize()) {
         SettingsScreen(AppGraph.settings,

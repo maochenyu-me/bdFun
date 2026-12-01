@@ -599,6 +599,29 @@
         "title": "跳过行为",
         "settings": [
           {
+            "pref_name": "sponsor_submit_enabled",
+            "type": "switch",
+            "title": "允许提交片段",
+            "subtitle": "在视频播放器更多面板中记录并提交 SponsorBlock 片段",
+            "default": false
+          },
+          {
+            "pref_name": "sponsor_submission_identity",
+            "type": "extension",
+            "title": "查看/复制本机身份",
+            "subtitle": "SponsorBlock 使用独立随机身份，与 B 站账号无关",
+            "storage": "none",
+            "default": ""
+          },
+          {
+            "pref_name": "sponsor_submission_identity_reset",
+            "type": "extension",
+            "title": "重置本机身份",
+            "subtitle": "重置后将以新身份提交",
+            "storage": "none",
+            "default": ""
+          },
+          {
             "pref_name": "sponsor_skip_mode",
             "type": "dropdown",
             "title": "跳过方式",

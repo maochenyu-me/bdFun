@@ -50,6 +50,28 @@ class PlaybackTrackingStateHolderTest {
         assertEquals("two", holder.state.value.bvid)
         assertTrue(holder.state.value.segments.isEmpty())
     }
+    @Test fun submissionRefreshMergesReturnedSegmentsIntoCurrentVideo() = runBlocking {
+        val fake = Fake()
+        val holder = PlaybackTrackingStateHolder(fake, fake)
+        val existing = SponsorSegment(0, 500, "intro", "skip", "existing")
+        holder.refreshSegmentsAfterSubmission("submitted", listOf(existing))
+        val added = SponsorSegment(600, 900, "sponsor", "skip", "submitted")
+        holder.refreshSegmentsAfterSubmission("submitted", listOf(added))
+        assertEquals("submitted", holder.state.value.bvid)
+        assertEquals(listOf("existing", "submitted"), holder.state.value.segments.map { it.uuid })
+    }
+
+    @Test fun submissionRefreshDoesNotOverwriteOtherVideoState() = runBlocking {
+        val fake = Fake()
+        val holder = PlaybackTrackingStateHolder(fake, fake)
+        val added = SponsorSegment(600, 900, "sponsor", "skip", "submitted")
+        holder.refreshSegmentsAfterSubmission("submitted", listOf(added))
+        holder.loadSegments("other", true)
+        holder.refreshSegmentsAfterSubmission("submitted", listOf(added))
+        assertEquals("other", holder.state.value.bvid)
+        assertEquals(listOf("other"), holder.state.value.segments.map { it.uuid })
+    }
+
     @Test fun activeSegmentUsesMatchingSnapshotAndKeepsDismissalScopedToVideo() {
         val fake = Fake()
         val holder = PlaybackTrackingStateHolder(fake, fake)

@@ -17,6 +17,7 @@ import com.aritxonly.bdfun.infra.bili.BiliCommentRepository
 import com.aritxonly.bdfun.infra.bili.BiliFeedRepository
 import com.aritxonly.bdfun.infra.bili.BiliVideoRepository
 import com.aritxonly.bdfun.BuildConfig
+import com.aritxonly.bdfun.ui.SponsorSubmitRuntime
 import com.aritxonly.bdfun.AppThemePalette
 import com.aritxonly.bdfun.data.*
 import com.aritxonly.teak.common.settings.TeakDebugLog
@@ -347,11 +348,10 @@ internal class AppContainer(
             { checkNotNull(videoCache) { "视频下载存储尚未初始化" } },
             { checkNotNull(sentHistory) { "发送记录存储尚未初始化" } },
             backgroundPlayback, playbackQueue, localVideoCollection, ::createPlaybackController, LogCollector::record,
-            com.aritxonly.bdfun.ui.CommentDependencies(
-                com.aritxonly.bdfun.feature.comment.application.CommentStateFactory(
+            com.aritxonly.bdfun.ui.CommentDependencies(com.aritxonly.bdfun.feature.comment.application.CommentStateFactory(
                     commentContentRepository, commentImageRepository, commentLikesStore, ::commentAiBlockConfig),
                 session, commentLikes, commentLikesStore.generationState),
-            danmakuSegmentFeed)
+            danmakuSegmentFeed, SponsorSubmitRuntime(requireNotNull(context), api.sponsorSubmissionRepository()))
     }
     fun close() { closed = true; homeSlot.close(); dynamicFeedSlots.close(); videoReadCache.close(); settings.close(); presentationScope.cancel() }
     /** 评论屏蔽设置每次拉取时现读，用户改完下一次刷新/翻页就生效。 */

@@ -6005,6 +6005,40 @@
       "reviewed": false,
       "note": "",
       "replacement": null
+    },
+    {
+      "currentId": "current:SponsorSubmitGlyph",
+      "currentName": "SponsorSubmitGlyph",
+      "legacyName": null,
+      "implementation": null,
+      "semantic": "剪刀 / 切出片段（SponsorBlock 提交入口）",
+      "scenes": [
+        "半屏播放器更多面板",
+        "全屏播放器更多面板"
+      ],
+      "locations": [
+        {
+          "path": "feature/video/src/main/kotlin/com/aritxonly/bdfun/feature/video/presentation/inline/SponsorSubmitAction.kt",
+          "line": 12,
+          "snippet": "internal fun SponsorSubmitGlyph(tint: Color = Color.White) {",
+          "kind": "定义"
+        },
+        {
+          "path": "feature/video/src/main/kotlin/com/aritxonly/bdfun/feature/video/presentation/fullscreen/FullscreenMorePanel.kt",
+          "line": 40,
+          "snippet": "QuickAction(\"提交片段\", Modifier.fillMaxWidth(), { SponsorSubmitGlyph() }) {",
+          "kind": "引用"
+        }
+      ],
+      "mode": "replace",
+      "reviewed": true,
+      "note": "[本地新增] SponsorBlock 提交片段入口图标，随 feat/sponsor-segment-submit 加入预设。",
+      "replacement": {
+        "id": "lucide:scissors",
+        "family": "Lucide",
+        "name": "scissors",
+        "variant": "Outline"
+      }
     }
   ]
 }

@@ -144,6 +144,8 @@ override var searchHotFirst: Boolean by projection.property("searchHotFirstState
     override var showCommentCount: Boolean by projection.property("showCommentCountState", { controller.showCommentCount }, { controller.showCommentCount = it })
     override var commentTimestampJump: Boolean by projection.property("commentTimestampJumpState", { controller.commentTimestampJump }, { controller.commentTimestampJump = it })
     override var progressBarMode: Int by projection.property("progressBarModeState", { controller.progressBarMode }, { controller.progressBarMode = it })
+    // [本地修改] 空降助手提交开关只投影设置状态，不影响片段查询/跳过。
+    override var sponsorSubmitEnabled: Boolean by projection.property("sponsorSubmitEnabledState", { controller.sponsorSubmitEnabled }, { controller.sponsorSubmitEnabled = it })
     override var sponsorSkipMode: Int by projection.property("sponsorSkipModeState", { controller.sponsorSkipMode }, { controller.sponsorSkipMode = it })
     override var sponsorMinimumDuration: Int by projection.property("sponsorMinimumDurationState", { controller.sponsorMinimumDuration }, { controller.sponsorMinimumDuration = it })
     override var sponsorSkipNotice: Boolean by projection.property("sponsorSkipNoticeState", { controller.sponsorSkipNotice }, { controller.sponsorSkipNotice = it })

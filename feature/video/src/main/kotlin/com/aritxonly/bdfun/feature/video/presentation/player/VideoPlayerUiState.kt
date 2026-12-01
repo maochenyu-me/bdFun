@@ -30,6 +30,10 @@ class VideoPlayerUiStateHolder(
     val fsLockHint = mutableStateOf(false)
     val fsAudioOnly = mutableStateOf(false)
     val halfMoreOpen = mutableStateOf(false)
+    /** [本地修改] SponsorBlock 提交面板的页面级可见状态，不进入播放器画面层级。 */
+    val sponsorSubmitOpen = mutableStateOf(false)
+    /** [本地修改] 提交请求快照由组合外事件写入，effect 观察后执行。 */
+    val sponsorSubmitRequest = mutableStateOf<List<com.aritxonly.bdfun.core.model.video.SponsorSubmissionSegment>?>(null)
     val fsAutoPlayNext = mutableStateOf(initialAutoPlayNext)
     val fsLoopMode = mutableIntStateOf(initialLoopMode.coerceIn(0, 2))
     val fsMirror = mutableStateOf(false)

@@ -70,19 +70,19 @@ def drawable(icon):
 
 
 def generate():
-    icons = json.loads((ROOT / 'tools/icons/lucide-selected.json').read_text())['icons']
+    icons = json.loads((ROOT / 'tools/icons/lucide-selected.json').read_text(encoding='utf-8'))['icons']
     output = ROOT / 'TeakUI/src/main/res/drawable'
     output.mkdir(parents=True, exist_ok=True)
     props = []
     for icon in icons:
         name = 'hybrid_' + icon['name'].replace('-', '_')
-        (output / (name + '.xml')).write_text(drawable(icon))
+        (output / (name + '.xml')).write_text(drawable(icon), encoding='utf-8', newline='\n')
         prop = ''.join(p.capitalize() for p in icon['name'].split('-'))
         props.append(f'    val {prop} = R.drawable.{name}')
     (ROOT / 'TeakUI/src/main/kotlin/com/aritxonly/teak/common/icons/LucideIcons.kt').write_text(
         'package com.aritxonly.teak.common.icons\n\nimport com.aritxonly.teak.common.R\n\n'
         '/** 固定的已审阅素材；由 tools/icons/generate_lucide.py 生成，调用方共用同一资源。 */\n'
-        'object LucideIcons {\n' + '\n'.join(props) + '\n}\n')
+        'object LucideIcons {\n' + '\n'.join(props) + '\n}\n', encoding='utf-8', newline='\n')
 
 
 if __name__ == '__main__':

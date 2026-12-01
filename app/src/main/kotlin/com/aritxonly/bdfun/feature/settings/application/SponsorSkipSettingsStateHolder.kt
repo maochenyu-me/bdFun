@@ -17,6 +17,15 @@ internal class SponsorSkipSettingsStateHolder(
     codec: SearchHistoryCodec,
 ) : SettingsGroupStateHolder(prefs, values, floats, codec), SponsorSkipSettings {
 
+    // [本地修改] 提交开关与旧跳过开关分离，默认关闭以保持既有行为。
+    private val sponsorSubmitEnabledState = stateCell("sponsorSubmitEnabledState", prefs.getBoolean("sponsor_submit_enabled", false))
+    override var sponsorSubmitEnabled: Boolean
+        get() = sponsorSubmitEnabledState.value
+        set(value) {
+            sponsorSubmitEnabledState.value = value
+            prefs.edit().putBoolean("sponsor_submit_enabled", value).apply()
+        }
+
     private val sponsorSkipModeState = stateCell("sponsorSkipModeState", prefs.getInt("sponsor_skip_mode", 1))
 
     private val sponsorMinimumDurationState =
