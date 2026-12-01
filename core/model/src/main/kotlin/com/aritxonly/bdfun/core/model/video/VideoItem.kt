@@ -25,6 +25,10 @@ data class VideoItem(
     val isCharge get() = extras.isCharge
     // [本地新增] 合作/联合投稿，用于封面角标；上游合并时保留。
     val isCooperation get() = extras.isCooperation
+    // [本地新增] 付费/互动/竖屏等状态角标（对齐 BiliPai VideoStatusBadges）；上游合并时保留。
+    val isPaid get() = extras.cardFlags.isPaid
+    val isInteractive get() = extras.cardFlags.isInteractive
+    val isVertical get() = extras.cardFlags.isVertical
 }
 
 /** 列表来源/跳转与推荐扩展；不改变各字段的存储键与默认值。 */
@@ -45,4 +49,22 @@ data class VideoItemExtras(
      * 仅当接口返回 `is_cooperation` / `is_union_video` / `rights.is_cooperation` 时才为 true，缺失一律 false。
      */
     val isCooperation: Boolean = false,
+    /**
+     * [本地新增] 付费/互动/竖屏等状态角标（对齐 BiliPai VideoStatusBadges）。
+     * 收成子对象避免 VideoItemExtras 构造参数超过 12 个；上游合并时保留。
+     */
+    val cardFlags: VideoCardFlags = VideoCardFlags(),
+)
+
+/**
+ * [本地新增] 视频卡片状态角标的扩展标志位（对齐 BiliPai）。
+ * 仅当接口真实返回对应字段时为 true，缺失一律 false（不猜）。
+ */
+data class VideoCardFlags(
+    /** 付费视频：`rights.pay > 0` 或 `rights.arc_pay > 0`。 */
+    val isPaid: Boolean = false,
+    /** 互动视频：`rights.is_stein_gate == 1`。 */
+    val isInteractive: Boolean = false,
+    /** 竖屏视频：`dimension.height > dimension.width`。 */
+    val isVertical: Boolean = false,
 )

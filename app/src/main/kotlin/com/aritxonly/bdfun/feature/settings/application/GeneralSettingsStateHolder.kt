@@ -61,6 +61,7 @@ private val searchHotFirstState = stateCell("searchHotFirstState", prefs.getBool
     private val showVideoChargeLabelState = stateCell("showVideoChargeLabelState", prefs.getBoolean("show_video_charge_label", true))
     private val showVideoCooperationLabelState = stateCell("showVideoCooperationLabelState", prefs.getBoolean("show_video_cooperation_label", false))
     private val showVideoSponsorLabelState = stateCell("showVideoSponsorLabelState", prefs.getBoolean("show_video_sponsor_label", false))
+    private val showVideoExtraStatusState = stateCell("showVideoExtraStatusState", prefs.getBoolean("show_video_extra_status", false))
 
     private val autoCheckUpdateState = stateCell("autoCheckUpdateState", prefs.getBoolean("auto_check_update", true))
 
@@ -227,6 +228,13 @@ private val searchHotFirstState = stateCell("searchHotFirstState", prefs.getBool
         set(value) {
             showVideoSponsorLabelState.value = value
             prefs.edit().putBoolean("show_video_sponsor_label", value).apply()
+        }
+
+    override var showVideoExtraStatus: Boolean
+        get() = showVideoExtraStatusState.value
+        set(value) {
+            showVideoExtraStatusState.value = value
+            prefs.edit().putBoolean("show_video_extra_status", value).apply()
         }
 
     override var autoCheckUpdate: Boolean

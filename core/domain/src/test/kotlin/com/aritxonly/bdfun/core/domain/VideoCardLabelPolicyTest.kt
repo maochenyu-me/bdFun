@@ -81,4 +81,37 @@ class VideoCardLabelPolicyTest {
     fun archiveBadgeServerTextHiddenWhenServerSwitchOff() {
         assertEquals(null, archiveCardBadge("合作视频", false, showServerBadge = false, showCharge = true))
     }
+
+    // [本地新增] 付费/互动/竖屏（对齐 BiliPai VideoStatusBadges）。
+    @Test
+    fun chargeTakesPriorityOverPaid() {
+        val kinds = videoCardLabels(
+            isCharge = true, isCooperation = false, showCharge = true, showCooperation = true,
+            isPaid = true, showExtraStatus = true,
+        ).map { it.kind }
+        assertEquals(listOf(VideoCardLabel.Charge), kinds)
+    }
+
+    @Test
+    fun paidShownWhenNotCharge() {
+        val kinds = videoCardLabels(
+            isCharge = false, isCooperation = false, showCharge = true, showCooperation = true,
+            isPaid = true, showExtraStatus = true,
+        ).map { it.kind }
+        assertEquals(listOf(VideoCardLabel.Paid), kinds)
+    }
+
+    @Test
+    fun interactiveAndVerticalGatedByExtraSwitch() {
+        val on = videoCardLabels(
+            isCharge = false, isCooperation = false, showCharge = true, showCooperation = true,
+            isInteractive = true, isVertical = true, showExtraStatus = true,
+        ).map { it.kind }
+        assertEquals(listOf(VideoCardLabel.Interactive, VideoCardLabel.Vertical), on)
+        val off = videoCardLabels(
+            isCharge = false, isCooperation = false, showCharge = true, showCooperation = true,
+            isInteractive = true, isVertical = true, showExtraStatus = false,
+        )
+        assertEquals(emptyList<VideoCardBadge>(), off)
+    }
 }

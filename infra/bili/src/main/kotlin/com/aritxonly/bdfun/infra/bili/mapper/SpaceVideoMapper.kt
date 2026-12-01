@@ -28,6 +28,7 @@ internal fun mapSpaceVideo(item: JSONObject, cleanHtml: (String) -> String): Vid
             isCharge = item.hasChargeBadge(),
             // [本地新增] 合作/联合投稿角标；字段缺失时 false，上游合并时保留。
             isCooperation = item.hasCooperationBadge(),
+            cardFlags = item.videoCardFlags(),
         ),
     )
 }

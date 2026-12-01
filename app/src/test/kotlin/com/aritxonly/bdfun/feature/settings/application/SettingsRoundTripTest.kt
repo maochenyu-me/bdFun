@@ -111,6 +111,8 @@ SettingCase("searchHotFirst", true, false, { it.searchHotFirst }, { s, v -> s.se
             SettingCase("showVideoChargeLabel", true, false, { it.showVideoChargeLabel }, { s, v -> s.showVideoChargeLabel = v }),
             SettingCase("showVideoCooperationLabel", false, true, { it.showVideoCooperationLabel }, { s, v -> s.showVideoCooperationLabel = v }),
             SettingCase("showVideoSponsorLabel", false, true, { it.showVideoSponsorLabel }, { s, v -> s.showVideoSponsorLabel = v }),
+            // [本地新增] 付费/互动/竖屏角标开关；默认关闭。
+            SettingCase("showVideoExtraStatus", false, true, { it.showVideoExtraStatus }, { s, v -> s.showVideoExtraStatus = v }),
             SettingCase("autoCheckUpdate", true, false, { it.autoCheckUpdate }, { s, v -> s.autoCheckUpdate = v }),
             SettingCase("onboardingAcked", false, true, { it.onboardingAcked }, { s, v -> s.onboardingAcked = v }),
             SettingCase("termsAckedVersion", "", "saved-value", { it.termsAckedVersion }, { s, v -> s.termsAckedVersion = v }),

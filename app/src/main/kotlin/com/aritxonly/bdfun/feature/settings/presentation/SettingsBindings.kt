@@ -124,6 +124,7 @@ override var searchHotFirst: Boolean by projection.property("searchHotFirstState
     override var showVideoChargeLabel: Boolean by projection.property("showVideoChargeLabelState", { controller.showVideoChargeLabel }, { controller.showVideoChargeLabel = it })
     override var showVideoCooperationLabel: Boolean by projection.property("showVideoCooperationLabelState", { controller.showVideoCooperationLabel }, { controller.showVideoCooperationLabel = it })
     override var showVideoSponsorLabel: Boolean by projection.property("showVideoSponsorLabelState", { controller.showVideoSponsorLabel }, { controller.showVideoSponsorLabel = it })
+    override var showVideoExtraStatus: Boolean by projection.property("showVideoExtraStatusState", { controller.showVideoExtraStatus }, { controller.showVideoExtraStatus = it })
     override var autoCheckUpdate: Boolean by projection.property("autoCheckUpdateState", { controller.autoCheckUpdate }, { controller.autoCheckUpdate = it })
     override var onboardingAcked: Boolean by projection.property("onboardingAcked", { controller.onboardingAcked }, { controller.onboardingAcked = it })
     override var termsAckedVersion: String by projection.property("termsAckedVersionState", { controller.termsAckedVersion }, { controller.termsAckedVersion = it })

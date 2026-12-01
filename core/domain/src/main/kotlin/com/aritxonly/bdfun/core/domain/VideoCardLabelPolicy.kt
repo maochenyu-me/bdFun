@@ -2,14 +2,17 @@
 package com.aritxonly.bdfun.core.domain
 
 /**
- * 视频卡片封面角标的语义标签（合作 / 充电专属 / 恰饭）。
+ * 视频卡片封面角标的语义标签（对齐 BiliPai `resolveVideoStatusLabels`）。
  *
  * 纯领域类型：不含 Compose / Android 依赖，便于 JVM 单测。
- * 顺序即显示顺序：充电专属 → 合作 → 恰饭（对齐 grill 决策 Q6）。
+ * 顺序即显示顺序：充电专属/付费 → 合作 → 互动 → 竖屏 → 恰饭。
  */
 enum class VideoCardLabel(val text: String) {
     Charge("充电专属"),
+    Paid("付费"),
     Cooperation("合作"),
+    Interactive("互动"),
+    Vertical("竖屏"),
     Sponsor("恰饭"),
 }
 
@@ -66,11 +69,22 @@ fun videoCardLabels(
     isSponsor: Boolean = false,
     showSponsor: Boolean = false,
     cooperationText: String = "",
+    isPaid: Boolean = false,
+    isInteractive: Boolean = false,
+    isVertical: Boolean = false,
+    showExtraStatus: Boolean = false,
 ): List<VideoCardBadge> = buildList {
-    if (showCharge && isCharge) add(VideoCardBadge(VideoCardLabel.Charge))
+    // 充电专属优先于付费（对齐 BiliPai：charging 命中则不再加 paid）。
+    if (showCharge && isCharge) {
+        add(VideoCardBadge(VideoCardLabel.Charge))
+    } else if (showCharge && isPaid) {
+        add(VideoCardBadge(VideoCardLabel.Paid))
+    }
     if (showCooperation && isCooperation) {
         val text = cooperationText.trim().takeIf { it.isNotBlank() } ?: VideoCardLabel.Cooperation.text
         add(VideoCardBadge(VideoCardLabel.Cooperation, text))
     }
+    if (showExtraStatus && isInteractive) add(VideoCardBadge(VideoCardLabel.Interactive))
+    if (showExtraStatus && isVertical) add(VideoCardBadge(VideoCardLabel.Vertical))
     if (showSponsor && isSponsor) add(VideoCardBadge(VideoCardLabel.Sponsor))
 }

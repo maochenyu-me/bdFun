@@ -197,6 +197,8 @@ interface GeneralSettings {
     var showVideoCooperationLabel: Boolean
     /** [本地新增] 视频卡片封面是否显示 SponsorBlock「恰饭」角标。默认关闭；仅首页/搜索/动态查询。 */
     var showVideoSponsorLabel: Boolean
+    /** [本地新增] 视频卡片是否显示「付费」「互动」「竖屏」等额外状态角标。默认关闭。 */
+    var showVideoExtraStatus: Boolean
     var autoCheckUpdate: Boolean
     var onboardingAcked: Boolean
     var termsAckedVersion: String

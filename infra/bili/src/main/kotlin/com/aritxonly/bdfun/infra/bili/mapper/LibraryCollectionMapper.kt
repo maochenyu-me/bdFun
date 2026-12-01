@@ -60,6 +60,7 @@ internal fun mapFavoriteVideos(data: JSONObject): Pair<List<VideoItem>, Boolean>
             extras = VideoItemExtras(
                 isCharge = media.hasChargeBadge(),
                 isCooperation = media.hasCooperationBadge(),
+                cardFlags = media.videoCardFlags(),
             ),
         )
     }

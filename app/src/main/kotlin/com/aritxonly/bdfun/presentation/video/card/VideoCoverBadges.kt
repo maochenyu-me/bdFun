@@ -41,6 +41,10 @@ internal fun BoxScope.VideoCoverBadges(video: VideoItem) {
         showCooperation = settings.showVideoCooperationLabel,
         isSponsor = sponsor == true,
         showSponsor = settings.showVideoSponsorLabel,
+        isPaid = video.isPaid,
+        isInteractive = video.isInteractive,
+        isVertical = video.isVertical,
+        showExtraStatus = settings.showVideoExtraStatus,
     )
     if (labels.isEmpty()) return
     Row(
@@ -57,7 +61,10 @@ internal fun BoxScope.VideoCoverBadges(video: VideoItem) {
 private fun Badge(badge: VideoCardBadge) {
     val (background, content) = when (badge.kind) {
         VideoCardLabel.Charge -> ChargeBadgeYellow to Color(0xFF3D2E00)
+        VideoCardLabel.Paid -> Color(0xFFE91E63).copy(alpha = 0.92f) to Color.White
         VideoCardLabel.Cooperation -> Color(0xFF2196F3).copy(alpha = 0.92f) to Color.White
+        VideoCardLabel.Interactive -> Color(0xFF9C27B0).copy(alpha = 0.92f) to Color.White
+        VideoCardLabel.Vertical -> Color(0xFF607D8B).copy(alpha = 0.92f) to Color.White
         VideoCardLabel.Sponsor -> Color(0xFFFF7043).copy(alpha = 0.92f) to Color.White
     }
     Box(

@@ -187,6 +187,8 @@ private fun otherBindings(repository: SettingsRepository) = mapOf(
         { repository.general.showVideoCooperationLabel = (it as SettingValue.Flag).value }),
     "show_video_sponsor_label" to IndexedSettingBinding({ SettingValue.Flag(repository.general.showVideoSponsorLabel) },
         { repository.general.showVideoSponsorLabel = (it as SettingValue.Flag).value }),
+    "show_video_extra_status" to IndexedSettingBinding({ SettingValue.Flag(repository.general.showVideoExtraStatus) },
+        { repository.general.showVideoExtraStatus = (it as SettingValue.Flag).value }),
     "sent_history_entry" to IndexedSettingBinding({ SettingValue.Flag(repository.message.sentHistoryEntry) },
         { repository.message.sentHistoryEntry = (it as SettingValue.Flag).value }),
     "comment_ai_block" to IndexedSettingBinding({ SettingValue.Flag(repository.message.commentAiBlockEnabled) },

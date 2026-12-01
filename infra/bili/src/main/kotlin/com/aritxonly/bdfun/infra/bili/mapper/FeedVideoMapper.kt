@@ -19,7 +19,7 @@ internal fun readFeedVideo(item: JSONObject): VideoFeedDto? {
         VideoTimingDto(item.l("pubdate"), item.optInt("duration", 0), item.l("cid")),
         item.s("tname"), item.s("track_id"), item.optJSONObject("rcmd_reason")?.s("content").orEmpty(),
         item.optBoolean("is_followed", false),
-        VideoBadgeFlags(item.hasChargeBadge(), item.hasCooperationBadge()),
+        VideoBadgeFlags(item.hasChargeBadge(), item.hasCooperationBadge(), item.videoCardFlags()),
     )
 }
 
@@ -44,5 +44,6 @@ internal fun mapFeedVideo(dto: VideoFeedDto, cleanHtml: (String) -> String): Vid
         isCharge = dto.badges.isCharge,
         // [本地新增] 合作/联合投稿角标；上游合并时保留。
         isCooperation = dto.badges.isCooperation,
+        cardFlags = dto.badges.cardFlags,
     ),
 )

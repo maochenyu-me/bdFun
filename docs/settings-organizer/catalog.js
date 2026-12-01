@@ -1012,6 +1012,13 @@ window.SETTINGS_CATALOG = [
             "title": "显示恰饭角标",
             "subtitle": "在首页推荐、搜索与动态页按空降助手数据标记含赞助片段的视频；需联网查询",
             "default": false
+          },
+          {
+            "pref_name": "show_video_extra_status",
+            "type": "switch",
+            "title": "显示付费/互动/竖屏角标",
+            "subtitle": "视频卡片额外显示「付费」「互动」「竖屏」等状态标识",
+            "default": false
           }
         ]
       },

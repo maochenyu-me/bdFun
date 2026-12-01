@@ -27,7 +27,11 @@ internal data class VideoCollectionDto(
 )
 internal data class VideoInteractionDto(val liked: Boolean, val coined: Boolean, val favorited: Boolean)
 /** [本地新增] 视频角标状态分组：把充电/合作从 VideoFeedDto 的构造参数里收拢，避免超过 12 参数门槛。 */
-internal data class VideoBadgeFlags(val isCharge: Boolean = false, val isCooperation: Boolean = false)
+internal data class VideoBadgeFlags(
+    val isCharge: Boolean = false,
+    val isCooperation: Boolean = false,
+    val cardFlags: com.aritxonly.bdfun.core.model.video.VideoCardFlags = com.aritxonly.bdfun.core.model.video.VideoCardFlags(),
+)
 
 internal data class VideoFeedDto(
     val bvid: String, val aid: Long, val title: String, val cover: String,
