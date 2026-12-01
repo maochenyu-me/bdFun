@@ -544,14 +544,23 @@ window.SETTINGS_CATALOG = [
           {
             "pref_name": "background_play",
             "type": "switch",
-            "title": "离开 App 或锁屏后继续播放",
-            "default": true
+            "title": "后台播放",
+            "subtitle": "离开 App 或锁屏后继续播放",
+            "default": false
+          },
+          {
+            "pref_name": "background_pip",
+            "type": "switch",
+            "title": "后台播放默认开启画中画",
+            "subtitle": "退出 App 时自动进入画中画",
+            "default": false,
+            "visible_when": "background_play"
           },
           {
             "pref_name": "show_disc_after_video",
             "type": "switch",
             "title": "退出视频页后继续播放",
-            "default": true
+            "default": false
           },
           {
             "pref_name": "exit_video_control",
@@ -596,6 +605,29 @@ window.SETTINGS_CATALOG = [
       {
         "title": "跳过行为",
         "settings": [
+          {
+            "pref_name": "sponsor_submit_enabled",
+            "type": "switch",
+            "title": "允许提交片段",
+            "subtitle": "在视频播放器更多面板中记录并提交 SponsorBlock 片段",
+            "default": false
+          },
+          {
+            "pref_name": "sponsor_submission_identity",
+            "type": "extension",
+            "title": "查看/复制本机身份",
+            "subtitle": "SponsorBlock 使用独立随机身份，与 B 站账号无关",
+            "storage": "none",
+            "default": ""
+          },
+          {
+            "pref_name": "sponsor_submission_identity_reset",
+            "type": "extension",
+            "title": "重置本机身份",
+            "subtitle": "重置后将以新身份提交",
+            "storage": "none",
+            "default": ""
+          },
           {
             "pref_name": "sponsor_skip_mode",
             "type": "dropdown",
@@ -1088,6 +1120,18 @@ window.SETTINGS_CATALOG = [
             "title": "热搜排在搜索记录上方",
             "subtitle": "关闭后搜索记录在上、热搜在下。",
             "default": true
+          }
+        ]
+      },
+      {
+        "title": "观看统计",
+        "settings": [
+          {
+            "pref_name": "watch_stats_enabled",
+            "type": "switch",
+            "title": "观看与阅读统计",
+            "subtitle": "在历史页显示统计入口；统计由云端观看与专栏历史实时聚合，不在本机记录数据",
+            "default": false
           }
         ]
       }

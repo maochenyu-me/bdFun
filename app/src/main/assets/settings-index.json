@@ -1115,6 +1115,18 @@
             "default": true
           }
         ]
+      },
+      {
+        "title": "观看统计",
+        "settings": [
+          {
+            "pref_name": "watch_stats_enabled",
+            "type": "switch",
+            "title": "观看与阅读统计",
+            "subtitle": "在历史页显示统计入口；统计由云端观看与专栏历史实时聚合，不在本机记录数据",
+            "default": false
+          }
+        ]
       }
     ]
   },

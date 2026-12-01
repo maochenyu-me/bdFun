@@ -92,7 +92,8 @@ class JsonSettingsIndexCodecTest {
         // 本地轮播与大卡自动播放各项都保留，净增 1 后为 106。
         // 2026-11-30 [本地新增] 新增「隐藏充电专属视频」开关后为 107。
         // 2026-12-01 [本地修改] 上游 v1.0.8 新增 background_pip，后续设置扩展项累计后合计 115。
-        assertEquals(115, index.settings.size)
+        // [本地新增] 观看与阅读统计开关 watch_stats_enabled（+1）为 116。
+        assertEquals(116, index.settings.size)
         assertEquals("switch", index.settings.getValue("adaptive_buffering").type)
         // 「信息流帧率」已随上游移除：主界面固定 120Hz，不再有 60/自适应入口。
         // 这里反向断言一次，防止合并时把旧项又带回来导致设置页出现死开关。

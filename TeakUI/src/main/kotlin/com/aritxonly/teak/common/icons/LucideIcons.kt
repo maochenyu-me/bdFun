@@ -37,4 +37,8 @@ object LucideIcons {
     val ArrowDownToLine = R.drawable.hybrid_arrow_down_to_line
     val LocateFixedFilled = R.drawable.hybrid_locate_fixed_filled
     val ChevronDown = R.drawable.hybrid_chevron_down
+    val ChartColumn = R.drawable.hybrid_chart_column
+    val BookOpen = R.drawable.hybrid_book_open
+    val MonitorPlay = R.drawable.hybrid_monitor_play
+    val Sparkles = R.drawable.hybrid_sparkles
 }

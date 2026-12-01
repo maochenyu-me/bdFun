@@ -155,6 +155,8 @@ SettingCase("searchHotFirst", true, false, { it.searchHotFirst }, { s, v -> s.se
             SettingCase("listenPlayerStyle", 0, 1, { it.listenPlayer.listenPlayerStyle }, { s, v -> s.listenPlayer.listenPlayerStyle = v }),
             // [本地修改] 听视频打开时是否自动播放；默认 true，往返后仍可读回。
             SettingCase("listenAutoPlay", true, false, { it.listenPlayer.listenAutoPlay }, { s, v -> s.listenPlayer.listenAutoPlay = v }),
+            // [本地修改] 观看与阅读统计开关；默认关闭，上游合并时保留。
+            SettingCase("watchStatsEnabled", false, true, { it.watchStats.watchStatsEnabled }, { s, v -> s.watchStats.watchStatsEnabled = v }),
             )
             val setters = SettingsRepository::class.java.methods
                 .filter { it.name.startsWith("set") && it.parameterCount == 1 }

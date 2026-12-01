@@ -109,6 +109,8 @@ private fun LibraryGridBody(
             listenTarget.folderId = content.folders.getOrNull(content.folderIndex)?.id ?: 0L
         }
     }
+    // [本地修改] 观看统计入口的页面级可见性写入；上游合并时保留这一行调用。
+    LibraryWatchStatsVisibilityEffect(layout)
     // 只对「用户手动删除」炸：切页签/收藏夹/历史分类是整页换内容，generation 一变只重置基线。
     val rowKeys = remember(rows) { rows.map { it.bvid } }
     // 删除声明在 sync 之前登记：数据真正少掉这一项的那一帧才能找到对应锚点。
@@ -144,6 +146,21 @@ private fun LibraryGridBody(
                 },
             )
             libraryModeGridItems(content, layout, actions, historyCategory, rows, queueRows, switchItem, particle)
+        }
+    }
+}
+
+/**
+ * [本地修改] 观看统计入口的页面级可见性：活跃历史页 + 设置开关开启。
+ * 顶栏按钮拿不到分类页内部状态，只读这个目标槽；上游合并时保留。
+ */
+@Composable
+private fun LibraryWatchStatsVisibilityEffect(layout: LibraryModeLayout) {
+    val watchStatsTarget = com.aritxonly.bdfun.ui.LocalLibraryWatchStats.current
+    if (watchStatsTarget != null && layout.isActive) {
+        val statsEnabled = com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings.current.watchStatsEnabled
+        androidx.compose.runtime.SideEffect {
+            watchStatsTarget.visible = layout.mode == 1 && statsEnabled
         }
     }
 }
@@ -230,6 +247,20 @@ internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.libraryGridHead
     if (mode == 1) {
         item(key = "history-categories", span = { GridItemSpan(maxLineSpan) }) {
             LibraryHistoryCategoryBar(historyCategory, onHistoryCategory)
+        }
+        // [本地修改] 观看统计入口横幅：只在「全部」分类且开关开启时出现；
+        // 与上游合并冲突时整段删除即恢复原状。
+        if (historyCategory == HistoryCategory.All) {
+            item(key = "watch-stats-entry", span = { GridItemSpan(maxLineSpan) }) {
+                val statsEnabled = com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings.current.watchStatsEnabled
+                if (statsEnabled) {
+                    val context = androidx.compose.ui.platform.LocalContext.current
+                    com.aritxonly.bdfun.presentation.watchstats.WatchStatsEntryBanner(
+                        onClick = { com.aritxonly.bdfun.navigateToWatchStats(context) },
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    )
+                }
+            }
         }
     }
 

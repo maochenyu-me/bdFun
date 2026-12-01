@@ -3,6 +3,7 @@ package com.aritxonly.bdfun
 import android.content.Context
 import com.aritxonly.bdfun.data.BiliApi
 import com.aritxonly.bdfun.data.SentHistoryStore
+import com.aritxonly.bdfun.di.watchStatsStateHolder
 import com.aritxonly.bdfun.data.SettingsStore
 import com.aritxonly.bdfun.data.UserProfile
 import com.aritxonly.bdfun.data.VideoItem
@@ -62,6 +63,8 @@ object AppGraph {
     internal val mineLayout get() = checkNotNull(container) { "AppGraph 尚未初始化" }.mineLayout
     internal val mineDependencies get() = checkNotNull(container) { "AppGraph 尚未初始化" }.mineDependencies
     internal val libraryDependencies get() = checkNotNull(container) { "AppGraph 尚未初始化" }.libraryDependencies
+    // [本地修改] 观看与阅读统计容器转发；上游合并时保留。
+    internal fun watchStatsStateHolder() = checkNotNull(container) { "AppGraph 尚未初始化" }.watchStatsStateHolder()
     internal fun spacePageResources(mid: Long) = checkNotNull(container) { "AppGraph 尚未初始化" }.spacePageResources(mid)
     internal fun currentAutomaticCdn() = checkNotNull(container) { "AppGraph 尚未初始化" }.automaticCdn.currentService()
     internal val networkSource get() = checkNotNull(container) { "AppGraph 尚未初始化" }.networkBandwidthSource

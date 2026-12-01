@@ -48,9 +48,12 @@ internal fun LibraryPageShell(
     val searchHost = remember { LibrarySearchOverlayHost() }
     // [本地修改] 整页听视频的目标槽；由当前分类页写入、省略号菜单读取。上游合并时保留。
     val listenTarget = remember { LibraryListenTarget() }
+    // [本地修改] 观看统计入口的目标槽；由历史分类页写入、顶栏与列表横幅读取。上游合并时保留。
+    val watchStatsTarget = remember { LibraryWatchStatsTarget() }
     val (search, overlayVisible) = rememberLibrarySearchTransition(searchHost.searching)
     androidx.compose.runtime.CompositionLocalProvider(
         com.aritxonly.bdfun.ui.LocalLibraryListenTarget provides listenTarget,
+        com.aritxonly.bdfun.ui.LocalLibraryWatchStats provides watchStatsTarget,
     ) {
     TeakActivityScaffold(
         settings = settings,

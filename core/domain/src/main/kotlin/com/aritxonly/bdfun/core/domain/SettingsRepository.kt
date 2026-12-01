@@ -231,7 +231,7 @@ interface GeneralSettings {
     fun clearSearchHistory(scope: String)
 }
 
-interface SettingsRepository : AppearanceSettings, PlaybackSettings, ListenPlayerSettings, DanmakuSettings, MessageSettings, GeneralSettings {
+interface SettingsRepository : AppearanceSettings, PlaybackSettings, ListenPlayerSettings, DanmakuSettings, MessageSettings, GeneralSettings, WatchStatsSettings {
     val appearance: AppearanceSettings
     val playback: PlaybackSettings
     // [本地修改] 听视频界面选择；上游合并时保留。
@@ -239,4 +239,6 @@ interface SettingsRepository : AppearanceSettings, PlaybackSettings, ListenPlaye
     val danmaku: DanmakuSettings
     val message: MessageSettings
     val general: GeneralSettings
+    // [本地修改] 观看与阅读统计开关；上游合并时保留。
+    val watchStats: WatchStatsSettings
 }
