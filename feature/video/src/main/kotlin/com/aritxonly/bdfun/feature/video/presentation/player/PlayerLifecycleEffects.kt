@@ -13,6 +13,7 @@ fun BindPlayerLifecycle(
     playback: PlaybackController,
     page: PlayerPageHost,
     backgroundPlay: () -> Boolean,
+    continueAfterVideoExit: () -> Boolean,
 ) {
     val activity = LocalContext.current as? Activity
     DisposableEffect(playback) {
@@ -53,7 +54,15 @@ fun BindPlayerLifecycle(
                     if (playbackIntentIsPlaying(tick.ended, tick.playWhenReady)) {
                         page.setPendingResume { playback.play() }
                     }
-                    if (!backgroundPlay()) playback.pause()
+                    // 画中画 / 正在关闭视频页且开了「退出视频页后继续播放」时不能暂停；
+                    // 只有「App 退到后台且后台播放关闭」才真正暂停。
+                    val leavingPage = activity?.isFinishing == true
+                    val inPip = activity?.isInPictureInPictureMode == true
+                    if (!backgroundPlay() && !inPip &&
+                        !(leavingPage && continueAfterVideoExit())
+                    ) {
+                        playback.pause()
+                    }
                 }
                 androidx.lifecycle.Lifecycle.Event.ON_RESUME -> page.resumeIfPending()
                 else -> Unit

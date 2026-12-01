@@ -20,6 +20,10 @@ internal class DanmakuSettingsStateHolder(
 
     private val dmScaleFullscreenState = stateCell("dmScaleFullscreenState", prefs.getFloat("dm_scale_fullscreen", 1f))
 
+    private val liveDmScaleInlineState = stateCell("liveDmScaleInlineState", prefs.getFloat("live_dm_scale_inline", 1f))
+
+    private val liveDmScaleFullscreenState = stateCell("liveDmScaleFullscreenState", prefs.getFloat("live_dm_scale_fullscreen", 1f))
+
     private val dmAreaState = stateCell("dmAreaState", prefs.getFloat("dm_area", 1f))
 
     private val dmSpeedState = stateCell("dmSpeedState", prefs.getFloat("dm_speed", 1f))
@@ -99,6 +103,21 @@ internal class DanmakuSettingsStateHolder(
         set(value) {
             dmScaleFullscreenState.value = value.coerceIn(0.6f, 2f)
             persistFloatEventually("dm_scale_fullscreen", dmScaleFullscreenState.value)
+        }
+
+    /** 直播弹幕字号：和视频分开存，调直播不改变视频的字号。 */
+    override var liveDanmakuScaleInline: Float
+        get() = liveDmScaleInlineState.value
+        set(value) {
+            liveDmScaleInlineState.value = value.coerceIn(0.6f, 2f)
+            persistFloatEventually("live_dm_scale_inline", liveDmScaleInlineState.value)
+        }
+
+    override var liveDanmakuScaleFullscreen: Float
+        get() = liveDmScaleFullscreenState.value
+        set(value) {
+            liveDmScaleFullscreenState.value = value.coerceIn(0.6f, 2f)
+            persistFloatEventually("live_dm_scale_fullscreen", liveDmScaleFullscreenState.value)
         }
 
     override var danmakuArea: Float

@@ -76,11 +76,8 @@ fun BindPlayerSource(
         val localResume = if (resumePlayback() && previousKey != mediaKey && resumePositionMs <= 0L) {
             progress.resumeFor(bvid, presentation.fullscreenInfo.currentCid)
         } else 0L
-        val sameFullscreenVideo = previousKey == mediaKey && presentation.fullscreen &&
-            !usingOriginal && !usingFallback
-        val target = quality?.videoTarget(ui.requestedVideoQualityId.intValue, sameFullscreenVideo)
+        val target = quality?.videoTarget()
         ui.preparedMediaKey.value = mediaKey
-        ui.requestedVideoQualityId.intValue = quality?.id ?: 0
         ui.preparedVideoUrl.value = url
         ui.preparedAudioUrl.value = audioUrl
         playback.prepare(PlaybackSource(
@@ -96,7 +93,7 @@ fun BindPlayerSource(
 
 }
 
-internal fun Quality.videoTarget(previousId: Int, sameFullscreenVideo: Boolean) = PlaybackVideoTarget(
+internal fun Quality.videoTarget() = PlaybackVideoTarget(
     qualityId = id,
     mode = when {
         isDolbyVisionQuality(this) -> PlaybackVideoOutputMode.DolbyVision
@@ -104,5 +101,4 @@ internal fun Quality.videoTarget(previousId: Int, sameFullscreenVideo: Boolean) 
             codec.contains("dovi", ignoreCase = true) -> PlaybackVideoOutputMode.Hdr
         else -> PlaybackVideoOutputMode.Standard
     },
-    upgradeInBackground = sameFullscreenVideo && previousId in 1..64 && id > 64,
 )

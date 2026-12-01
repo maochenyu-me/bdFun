@@ -1,0 +1,51 @@
+package com.aritxonly.bdfun.playback
+
+import android.app.PictureInPictureParams
+import android.util.Rational
+import com.aritxonly.bdfun.AppGraph
+import com.aritxonly.bdfun.VideoActivity
+import com.aritxonly.bdfun.ui.BackgroundPlayback
+
+/**
+ * 退出视频页：关掉「退出视频页后继续播放」就暂停并关闭；
+ * 开着则先在窗口可见时启动后台保活，再按「播放控件」进画中画或交给唱片。
+ */
+internal fun VideoActivity.applyVideoExitPlayback(portraitVideo: Boolean, pause: () -> Unit) {
+    val settings = AppGraph.settings
+    if (!settings.continueAfterVideoExit) {
+        BackgroundPlayback.cancelHandOff()
+        pause()
+        finish()
+        return
+    }
+    BackgroundPlayback.startKeepAlive(this)
+    if (settings.exitVideoControl == 0) {
+        // [本地修改] 竖屏视频给 9:16，系统才会把窗口做成竖着的窄条；上游合并时保留本段。
+        val ratio = if (portraitVideo) Rational(9, 16) else Rational(16, 9)
+        val ok = runCatching {
+            enterPictureInPictureMode(
+                PictureInPictureParams.Builder().setAspectRatio(ratio).build(),
+            )
+        }.getOrDefault(false)
+        if (ok) return
+    }
+    finish()
+}
+
+/**
+ * 后台播放开着、且勾了「后台播放默认开启画中画」时，用户离开 App 自动进画中画。
+ *
+ * 退出视频页（finish）不触发；暂停/播完也不触发，免得小窗里是个停住的画面。
+ */
+internal fun VideoActivity.tryEnterBackgroundPip() {
+    val settings = AppGraph.settings
+    if (!settings.backgroundPlay || !settings.backgroundPip) return
+    if (isFinishing || isInPictureInPictureMode) return
+    val session = BackgroundPlayback.state.value
+    if (!session.active || !session.playback.playWhenReady) return
+    runCatching {
+        enterPictureInPictureMode(
+            PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build(),
+        )
+    }
+}

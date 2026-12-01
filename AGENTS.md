@@ -1161,3 +1161,48 @@ D
 - 全屏评论面板那条路径不需要动：`FullscreenChromeAssembly` 里 `CommentTimestampJumpHost` 本来就包住了 `CommentScreen`，而 `CommentPageThread` 在 `LocalFullscreenCommentPanel` 为真时就地渲染楼中楼、不经过页面顶层槽位，自然继承到该 Local。
 - 已知的小副作用（未修，属于放宽写法的固有代价）：「比分 1:2」「比例 3:1」这类两位数以内的冒号串现在也会被识别成可点击时间点。B 站评论里时间点远比这类写法常见，且点击后仍走 `commentSeekTarget` 的时长校验；如果要规避，需要额外加「分钟数必须有前导 0 或带小时段」之类的启发式，代价是 `1:5` 这种写法也会被一起排除。
 - 测试：`CommentTimestampPolicyTest` 新增 6 项（全角冒号、冒号两侧空格、单位数秒、放宽后仍拒绝溢出、小时+全角冒号+单位数秒、放宽后仍拒绝长串）。`:core:domain:test` / `:core:application:test` / `:app:testDebugUnitTest` / `:feature:video:testDebugUnitTest` / `:TeakUI:testDebugUnitTest` 全过，`checkLayering` PSI 0 violations。
+### 2026-11-30 楼中楼统一输入框 / 输入文字淡入淡出 / 开始页播放设置 / 直播弹幕字号独立
+
+- 楼中楼不再有独立输入框：`CommentThreadComposer`、`CommentThreadTextField` 已删除，回复统一写入 `page.replyTarget`（根固定为楼中楼根评论、父为被回复者），由主评论区 composer（`CommentReplyBar`）负责草稿、表情、发送。发送成功且对应根评论的楼中楼展开时，`CommentPageEffects` 会 `replies.reload()` 一次，保证刚发的回复可见。
+- 输入框始终在最上层：楼中楼覆盖层从页面 `topOverlay` 移到 `VideoPageOverlaySlots.thread`（画在 Tab 之后、回复条/弹幕输入层之前），视频页与动态详情都按「先楼中楼、后 composer」的顺序组合；全屏评论面板本来就把 composer 排在评论内容之后，不需要改。楼中楼列表底部固定留 88dp 给 composer，`CommentThreadFades` 里原来的底部渐变/点空白退出层已删除。
+- 楼中楼长按/省略号改走主评论区同一个 `CommentMenuStateHolder` + `TeakMorphMenuState` 形变菜单（长按从手指位置、省略号从图标展开），`CommentThreadMenu*` 三个文件已删除。别再给楼中楼单独造菜单或输入框。
+- 输入框文字被整体替换（切回复对象、插表情/@、发送清空）时按 60ms 淡出 + 90ms 淡入；逐字输入只改一个字符，不触发，避免打字闪烁（`CommentComposerTextField` 里按长度差/前后缀判断）。
+- 楼中楼面板顶边不再与播放器重叠 2dp：半屏常显进度条就画在画面最底部 2dp，重叠会把它盖住（`rememberCommentThreadPanelRect` 的 `overlapPx = 0`）。
+- 开始页「基础设置」新增「播放」卡：`退出视频后继续播放`（`continue_after_video_exit`，默认关）、`退出 APP 后播放`（复用 `background_play`，默认改为关）。`VideoActivity.exitVideoPage` 与 `onStop` 都按这两项决定是否暂停；`onPause` 的 keep-alive 仍只看 `background_play`。
+- 播放器手势默认关：`gesture_center_fullscreen`（中间上下划切/退全屏）与 `gesture_boost_swipe`（长按后左右滑调倍速）默认值改 false；`gesture_brightness_volume` 不变。已有用户存过值的不受影响。
+- 直播弹幕字号独立：新增 `live_dm_scale_inline` / `live_dm_scale_fullscreen`（默认 1.0），直播设置面板（`liveMode=true`）写这组、`LiveDanmakuConfig` 读这组；视频仍用 `dm_scale_*`。
+- 验证：`:app:assembleDebug` 通过（本轮新增/改动均为 UI/设置接线）；楼中楼与全屏面板的输入框层级、菜单形变、进度条遮挡需真机复核。
+
+### 2026-11-30 移除半屏 720P 清晰度上限与双播放器接力
+
+- 半屏（内联）播放不再强制压到 720P：用户在设置里选多少就播多少，「自动」档仍由 `AutomaticVideoQualitySelector` 按网络选档。`INLINE_QUALITY_CAP` / `capInlineQuality` 已删除，`VideoDetailEntry` 不再有 `enteredFullscreen` 与 900ms 延迟升级逻辑。
+- 之前那套「半屏 720P 起播、全屏后升级」是为了小窗省码率，但会让手动选的最高清晰度在小窗里被悄悄降掉，已按用户要求整体移除；不要在 UI 层重新加内联清晰度上限。
+- 随之删除「720P → 用户档位」的双播放器接力：`PlaybackVideoTarget.upgradeInBackground`、`Media3PlaybackController.prepare` 的 stage 分支、`Media3VideoHandoff` 的候选播放器/首帧同步/漂移回退全部移除，`Media3VideoHandoff` 现在只剩单播放器的输出绑定与 HDR/杜比模式切换；`Media3VideoOutput` 也不再持有 staged 视图。换清晰度一律在同一个 ExoPlayer 内完成（DASH 改轨）。
+- `requestedVideoQualityId` 与 `Media3VideoHandoffPolicyTest` 一并删除；`Quality.videoTarget()` 不再带 `previousId/sameFullscreenVideo`。
+
+### 2026-12-01 动态评论通知跳转楼层
+
+- 消息中心点「动态评论被点赞/回复」时，原来只打开动态详情、不定位评论。现在 `Route.Feed` 增加 `commentRoot/commentTarget`（`RouteJsonCodec` 同步编解码），`navigateToFeed` 可带楼层，`FeedDetailActivity → FeedDetailContent → FeedDetailScreen` 一路传进 `CommentScreenRequest.focusRootRpid/focusTargetRpid`，复用视频评论页同一套「滚到该楼 + 闪灰 + 展开楼中楼」逻辑。
+- 动态 id 除了从 `nativeUri` 的 `dynamic/opus` 或 `dynamic_id` 参数取，还会回退到 `navigation.aid`（仅当它超出 32 位 av 范围，即新动态 id），避免部分消息没有可解析链接时直接弹「未提供动态链接」。
+- 回复/收到赞页里很多动态评论消息的 `aid`/`bvid` 都是空，`messageOpenTarget` 会先判成 `MissingVideo`。`openMessageItem` 现在只要能从 `nativeUri`（`dynamic/opus`、`t.bilibili.com`、`dynamic_id`、`type=17` 时的 `oid`）或 64 位 `aid` 认出动态 id，就改为打开动态详情并带楼层，不再弹「没有可打开的视频」。
+
+### 2026-12-01 楼中楼展开时输入框玻璃采样展开页
+
+- 楼中楼覆盖层画在页面录制层之上，输入框玻璃原来一直采样它下面的主评论区，所以楼中楼展开后看起来「糊的还是后面那层」。视频页 `VideoPageOverlay` 和动态详情 `FeedDetailContent` 现在在楼中楼可见时（`commentThreadVisible`）把楼中楼子树单独包一层 `rememberLayerBackdrop + layerBackdrop`，并通过 `LocalTeakBackdrop` 只给回复条/输入层这一份底片；楼中楼收起时回退原来的页面底片。
+- `VideoPageOverlayHost` 增加 `commentThreadVisible`（`VideoPagePresentationState` 已有该状态并实现），不要用 StateFlow 裸 `.value` 之外的写法绕过重组。
+- 输入框高度问题同期修过：淡入淡出只能加在 `BasicTextField` 的 `graphicsLayer.alpha` 上，**不要**再包 `fillMaxSize`，否则会把胶囊撑到 `heightIn(max)`。
+- 为什么不能「把楼中楼也塞进页面录制层」：页面底片录的是 Tab 条/回复条之下的正文树，楼中楼必须压在 Tab 之上、输入框之下；塞进去会被 Tab 盖住，而且楼上的玻璃（Tab/回复条）会采样到包含自己的底片形成自引用（AGENTS §6 浮层玻璃自采样，SIGSEGV）。把整个页面连浮层一起录又会让这些玻璃采样到自己，且每帧录全屏更贵，所以只给楼中楼单独录一份、仅提供给输入层是最小安全解。
+
+### 2026-12-01 宽屏底栏唱片与搜索键
+
+- 宽屏（`wideNavigation`）且非经典布局时，唱片不再隐藏：`MainBottomNavigationVisual.discWide` 标出这种场景，唱片改由 `MainWideNavigation` 画在右下角搜索槽里。
+- 哔哩哔哩布局（`interfaceStyle=0`）：唱片占搜索键的位置，搜索键随 `discSlot` 淡出，底部不再提供搜索键（搜索只走顶部搜索框）。
+- HyperOS 4（`interfaceStyle=2`）：搜索键保留，唱片压在它上方 8dp（`liftAboveSearch = Height + 8dp`）。
+- 经典布局宽屏仍走贴边底栏，不参与这套；窄屏的 `MainDockStack` / `MainNavigationDisc` 逻辑不变。
+
+### 2026-12-01 播放设置收口：退出视频 / 后台播放 / 自动画中画
+
+- 「退出视频页后继续播放」只有一份存储 `show_disc_after_video`（默认关）：设置页和开始页读写同一份；`continue_after_video_exit`、`stop_on_video_page_exit` 都不再单独存，后者只做 `!showDiscAfterVideo` 的反向别名，避免三个开关互相否决。
+- 「后台播放」= 原 `background_play`，和视频页「更多」里的后台播放同一个开关，只负责退出 App/锁屏后的播放，**不再参与**退出视频页的判断。新增 `background_pip`（「后台播放默认开启画中画」，默认关，索引里 `visible_when=background_play`）：开启后台播放后可勾选，用户离开 App 时 `VideoActivity.onUserLeaveHint` 自动进画中画。
+- 退出视频页：`applyVideoExitPlayback`（`playback/VideoExitPlayback.kt`）在窗口仍可见时先 `startKeepAlive` 再按「播放控件」进画中画或 finish。`PlayerLifecycleEffects` 的 `ON_STOP` 只有在「不是画中画、不是正在关闭视频页且开了继续播放」时才按后台播放开关暂停——之前 `background_play` 默认改成关后，它会在退出视频页时无条件暂停，导致「继续播放」无效。
+- 交接判定只看 `continueAfterVideoExit`（`PlayerExitHooks` / `PlayerObserverEffects` / `VideoDetailActions`），不再看 showDisc/stopOn 组合。

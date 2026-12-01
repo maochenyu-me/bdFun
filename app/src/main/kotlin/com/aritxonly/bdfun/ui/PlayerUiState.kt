@@ -153,7 +153,7 @@ internal class VideoPagePresentationState(
             seekTargetMs = positionMs,
         ))
     }
-    var commentThreadVisible: Boolean
+    override var commentThreadVisible: Boolean
         get() = snapshot.commentThreadVisible
         set(value) = update { it.copy(
             reply = it.reply.copy(

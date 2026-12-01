@@ -537,14 +537,23 @@
           {
             "pref_name": "background_play",
             "type": "switch",
-            "title": "离开 App 或锁屏后继续播放",
-            "default": true
+            "title": "后台播放",
+            "subtitle": "离开 App 或锁屏后继续播放",
+            "default": false
+          },
+          {
+            "pref_name": "background_pip",
+            "type": "switch",
+            "title": "后台播放默认开启画中画",
+            "subtitle": "退出 App 时自动进入画中画",
+            "default": false,
+            "visible_when": "background_play"
           },
           {
             "pref_name": "show_disc_after_video",
             "type": "switch",
             "title": "退出视频页后继续播放",
-            "default": true
+            "default": false
           },
           {
             "pref_name": "exit_video_control",

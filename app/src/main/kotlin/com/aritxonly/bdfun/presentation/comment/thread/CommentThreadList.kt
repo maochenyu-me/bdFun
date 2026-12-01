@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
@@ -21,6 +20,7 @@ internal fun CommentThreadList(render: CommentThreadRender) {
     val loading = content.loading
     val transient = render.transient
     val callbacks = render.callbacks
+    val runtime = render.runtime
     val listState = render.listState
     val headerHeight = 46.dp
     val horizontalPadding = commentListHorizontalPadding(render.layout.flatList)
@@ -31,19 +31,20 @@ internal fun CommentThreadList(render: CommentThreadRender) {
             start = horizontalPadding,
             end = horizontalPadding,
             top = headerHeight + 8.dp,
-            bottom = if (transient.replyTarget != null) 78.dp else 16.dp,
+            // 输入框统一用主评论区那个、画在楼中楼之上：列表尾部必须始终给它让位。
+            bottom = 88.dp,
         ),
     ) {
         item(key = "thread-op") {
-            CommentThreadParentCard(content.comment, transient, callbacks)
+            CommentThreadParentCard(content.comment, content.comment, runtime, transient, callbacks)
         }
 
         item(key = "thread-head") {
             CommentThreadSortRow(content, callbacks.onToggleSort, flatList = render.layout.flatList)
         }
 
-        itemsIndexed(allReplies, key = { _, r -> r.rpid }) { index, reply ->
-            CommentThreadReplyCard(reply, index, allReplies.lastIndex, end, transient, callbacks)
+        itemsIndexed(allReplies, key = { _, r -> r.rpid }) { _, reply ->
+            CommentThreadReplyCard(reply, content.comment, runtime, transient, callbacks)
         }
 
         if (loading) {

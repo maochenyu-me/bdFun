@@ -5,20 +5,19 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalDensity
-import com.aritxonly.bdfun.core.common.messageOr
 
 /** 展开窗口继续跟随播放器底边，挂载、退场与原 220ms 减速动画保持一致。 */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun CommentThreadSheet(
     input: CommentThreadInput, viewport: CommentThreadViewport, navigation: CommentThreadNavigation,
+    runtime: CommentPageRuntime,
     /** 和主评论区同一套左右留白：视频详情是平铺列表（4dp），其它入口 12dp。 */
     flatList: Boolean = false,
     animationsEnabled: Boolean = true,
 ) {
-    val runtime = rememberCommentThreadRuntime(input)
-    val state by key(runtime.controller) { runtime.controller.state.collectAsState() }
-    val actions by key(runtime.actions) { runtime.actions.state.collectAsState() }
+    val thread = rememberCommentThreadRuntime(input)
+    val state by key(thread.controller) { thread.controller.state.collectAsState() }
     val page = LocalVideoPageState.current
     val navBottom = rememberNavigationBarBottom()
     // 只有输入法真的占了高度才算「键盘弹起」：部分 ROM/模拟器会报 isImeVisible=true 但 inset 为 0，
@@ -43,31 +42,25 @@ internal fun CommentThreadSheet(
         page.commentThreadVisible = input.visible || progress > 0.005f
     }
     if (!input.visible && progress <= 0.005f) return
-val allReplies = remember(input.replies, state.extra, state.deleted) {
+    val allReplies = remember(input.replies, state.extra, state.deleted) {
         mergeThreadReplies(input.replies, state.extra, state.deleted)
     }
-    CommentThreadEffects(runtime, input, viewport, allReplies, navigation)
+    CommentThreadEffects(thread, input, viewport, allReplies, navigation)
     // 展开页里的根评论、回复行共用同一个高亮目标；定位失败时也能退化到根评论。
     androidx.compose.runtime.CompositionLocalProvider(
         LocalCommentFlashTarget provides CommentFlashTarget(
-            runtime.transient.flashRpid, runtime.transient.flashSeq,
+            thread.transient.flashRpid, thread.transient.flashSeq,
         ),
     ) {
-    val targetRpid = runtime.transient.replyTarget?.rpid
-    // 切到另一个回复对象时先把上一条草稿存好、再取回这一条上次写的内容（issue #144）。
-    LaunchedEffect(runtime.transient, targetRpid) {
-        if (targetRpid != null) runtime.transient.bindDraft(targetRpid)
+        CommentThreadDialog(
+            runtime = runtime,
+            content = ThreadSheetContent(input.comment, allReplies, state.extra.size, input.loading, input.end,
+                input.sortHot),
+            layout = ThreadSheetLayout(progress, viewport.minTopPx, viewport.playerBottomDp, viewport.paneWidth,
+                imeVisible, navBottom, flatList),
+            transient = thread.transient, listState = thread.listState,
+            callbacks = ThreadSheetCallbacks(navigation.onDismiss, navigation.onToggleSort, thread::toggleLike),
+            animationsEnabled = animationsEnabled,
+        )
     }
-    CommentThreadDialog(
-        content = ThreadSheetContent(input.comment, allReplies, state.extra.size, input.loading, input.end,
-            input.sortHot, actions.sending, actions.sendError?.messageOr("发送失败，请重试")),
-        layout = ThreadSheetLayout(progress, viewport.minTopPx, viewport.playerBottomDp, viewport.paneWidth, imeVisible, navBottom, flatList),
-        transient = runtime.transient, listState = runtime.listState,
-        focusRequester = runtime.focusRequester,
-        callbacks = ThreadSheetCallbacks(navigation.onDismiss, navigation.onToggleSort, runtime::exitReply,
-            { runtime.send(input, actions.sending) }, runtime::toggleLike),
-        animationsEnabled = animationsEnabled,
-    )
-    }
-    CommentThreadMenu(runtime, input)
 }

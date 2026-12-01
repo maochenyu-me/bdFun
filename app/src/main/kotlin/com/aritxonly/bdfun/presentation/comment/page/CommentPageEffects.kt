@@ -100,6 +100,11 @@ private fun CommentSenderEffect(runtime: CommentPageRuntime) {
                         if (!runtime.actions.isActive) return@sender false
                     }
                 }
+                // 楼中楼展开时也要看到刚发的回复：同一根评论的回复列表重新拉一次。
+                if (root > 0L && ui.replySheetVisible && ui.replySheetTarget?.rpid == root) {
+                    runtime.replies.reload()
+                    currentCoroutineContext().ensureActive()
+                }
                 runtime.context.showToast("回复成功")
                 true
             }

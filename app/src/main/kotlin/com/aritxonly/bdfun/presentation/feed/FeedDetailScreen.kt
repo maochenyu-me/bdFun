@@ -14,7 +14,10 @@ import com.aritxonly.bdfun.ui.CommentScreenRequest
 import com.aritxonly.bdfun.ui.CommentScreenLayout
 
 @Composable
-internal fun FeedDetailScreen(dynamic: FeedItem, onBack: () -> Unit) {
+internal fun FeedDetailScreen(
+    dynamic: FeedItem, onBack: () -> Unit,
+    commentRoot: Long = 0L, commentTarget: Long = 0L,
+) {
     val context = LocalContext.current
     val runtime = rememberFeedDetailRuntime(dynamic)
     val controller = runtime.controller
@@ -33,6 +36,9 @@ internal fun FeedDetailScreen(dynamic: FeedItem, onBack: () -> Unit) {
                 bvid = "",
                 commentOid = detail.commentOid.ifBlank { detail.id },
                 commentType = detail.commentType,
+                // 消息中心点动态评论的点赞/回复：进来直接滚到那一楼并闪灰。
+                focusRootRpid = commentRoot,
+                focusTargetRpid = commentTarget,
             ),
             onBack = onBack,
             showCommentCount = false,

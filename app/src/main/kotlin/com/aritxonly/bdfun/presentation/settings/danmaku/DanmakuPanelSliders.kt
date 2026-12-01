@@ -13,7 +13,13 @@ internal fun DanmakuPanelSliders(runtime: DanmakuPanelRuntime) {
     val settings = runtime.settings
     val onInteract = runtime.onInteract
     val fullscreen = runtime.fullscreen
-    val fontScale = if (fullscreen) settings.danmakuScaleFullscreen else settings.danmakuScaleInline
+    // 直播与视频的弹幕字号分开存：直播面板只改直播那组，视频面板只改视频那组。
+    val live = runtime.liveMode
+    val fontScale = if (live) {
+        if (fullscreen) settings.liveDanmakuScaleFullscreen else settings.liveDanmakuScaleInline
+    } else {
+        if (fullscreen) settings.danmakuScaleFullscreen else settings.danmakuScaleInline
+    }
     DmGroup(title = "弹幕设置") {
         DmSliderRow(
             label = "显示区域",
@@ -38,7 +44,10 @@ internal fun DanmakuPanelSliders(runtime: DanmakuPanelRuntime) {
             range = 0.6f..2f,
             onChangeStart = onInteract,
         ) {
-            if (fullscreen) {
+            if (live) {
+                if (fullscreen) settings.liveDanmakuScaleFullscreen = it
+                else settings.liveDanmakuScaleInline = it
+            } else if (fullscreen) {
                 settings.danmakuScaleFullscreen = it
             } else {
                 settings.danmakuScaleInline = it

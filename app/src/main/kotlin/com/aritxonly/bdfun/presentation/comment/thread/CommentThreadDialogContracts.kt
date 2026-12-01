@@ -1,12 +1,10 @@
 package com.aritxonly.bdfun.ui
 
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import com.aritxonly.bdfun.core.model.comment.CommentItem
 
 internal data class ThreadSheetContent(
     val comment: CommentItem, val allReplies: List<CommentItem>, val extraCount: Int,
-    val loading: Boolean, val end: Boolean, val sortHot: Boolean, val sending: Boolean, val sendError: String? = null,
+    val loading: Boolean, val end: Boolean, val sortHot: Boolean,
 )
 internal data class ThreadSheetLayout(
     val progress: Float, val minTopPx: Float, val playerBottomDp: androidx.compose.ui.unit.Dp?,
@@ -15,13 +13,14 @@ internal data class ThreadSheetLayout(
     val flatList: Boolean = false,
 )
 internal class ThreadSheetCallbacks(
-    val onDismiss: () -> Unit, val onToggleSort: () -> Unit, val onExitReply: () -> Unit,
-    val onSend: () -> Unit, val onLike: (CommentItem) -> Unit,
+    val onDismiss: () -> Unit, val onToggleSort: () -> Unit,
+    val onLike: (CommentItem) -> Unit,
 )
 
 internal data class CommentThreadRender(
+    val runtime: CommentPageRuntime,
     val content: ThreadSheetContent, val layout: ThreadSheetLayout,
     val transient: CommentThreadPresentationStateHolder,
     val listState: androidx.compose.foundation.lazy.LazyListState,
-    val focusRequester: FocusRequester, val callbacks: ThreadSheetCallbacks,
+    val callbacks: ThreadSheetCallbacks,
 )

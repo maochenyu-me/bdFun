@@ -16,17 +16,12 @@ internal fun CommentThreadEffects(
     val end = input.end
     val loading = input.loading
     val focusRpid = viewport.focusRpid
-    val onDismiss = navigation.onDismiss
-    val onLoadMore = navigation.onLoadMore
-    val focusRequester = runtime.focusRequester
-    // 返回键：先退出回复框；没有回复框时才关闭整个展开页。
-    androidx.activity.compose.BackHandler {
-        if (runtime.transient.replyTarget != null) {
-            runtime.exitReply()
-        } else {
-            onDismiss()
-        }
-    }
+    // 返回键：输入框打开时先交给页面 composer 处理（它注册得更早、优先级更低），
+    // 只有没在回复时才由这里关闭展开页。
+    val page = LocalVideoPageState.current
+    androidx.activity.compose.BackHandler(
+        enabled = !page.replyEditing && page.replyTarget.name == null,
+    ) { navigation.onDismiss() }
 
     LaunchedEffect(runtime.controller, listState, commentOid, commentType, comment.rpid, allReplies.size, end, loading) {
         snapshotFlow {
@@ -34,7 +29,7 @@ internal fun CommentThreadEffects(
             (info.visibleItemsInfo.lastOrNull()?.index ?: -1) to info.totalItemsCount
         }.collect { (last, count) ->
             if (!end && !loading && allReplies.isNotEmpty() && last >= count - 1) {
-                onLoadMore()
+                navigation.onLoadMore()
             }
         }
     }
@@ -55,19 +50,11 @@ internal fun CommentThreadEffects(
                 runtime.flash(focusRpid)
             }
         } else if (!end && !loading) {
-            onLoadMore()
+            navigation.onLoadMore()
         } else if (end && !loading) {
             // 目标回复确实不在列表里（已删除/被折叠）：至少闪一下它所在的根评论楼。
             runtime.transient.consumedFocusRpid = focusRpid
             runtime.flash(comment.rpid)
         }
     }
-
-    LaunchedEffect(runtime.controller, runtime.transient.replyTarget) {
-        if (runtime.transient.replyTarget != null) {
-            delay(60)
-            runCatching { focusRequester.requestFocus() }
-        }
-    }
-
 }

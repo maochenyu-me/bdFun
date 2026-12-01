@@ -15,13 +15,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.aritxonly.teak.common.theme.LocalTeakContentColors
+import com.aritxonly.teak.common.material.LocalTeakBackdrop
 import com.aritxonly.bdfun.core.model.feed.FeedItem
 import com.aritxonly.bdfun.ui.CommentReplyBar
 import com.aritxonly.bdfun.ui.LocalVideoPageState
 import com.aritxonly.bdfun.ui.TeakActivityScaffold
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 
 @Composable
-internal fun FeedDetailContent(dynamic: FeedItem, onBack: () -> Unit) {
+internal fun FeedDetailContent(
+    dynamic: FeedItem, onBack: () -> Unit,
+    commentRoot: Long = 0L, commentTarget: Long = 0L,
+) {
     val pageScope = rememberCoroutineScope()
     val pageState = remember { AppGraph.videoPageState(pageScope) }
     // 楼中楼的页面级覆盖宿主：动态详情的评论页和视频页共用同一套顶层渲染。
@@ -41,15 +47,33 @@ internal fun FeedDetailContent(dynamic: FeedItem, onBack: () -> Unit) {
                 discEndPadding = 0.dp,
             ),
             slots = ActivityPageSlots(
-                overlay = { CommentReplyBar(modifier = Modifier.align(Alignment.BottomCenter)) },
-                // 楼中楼画在页面最顶层：动态详情没有 Tab 条，但回复条同样会压住输入框。
-                topOverlay = { com.aritxonly.bdfun.ui.CommentThreadOverlaySlot() },
+                // 楼中楼先画、回复条后画：展开楼中楼时主评论输入框仍浮在最上层，不会消失。
+                // 展开时给输入框单独录一份楼中楼底片，玻璃才会模糊展开的内容而不是被盖住的主评论区。
+                overlay = {
+                    val threadVisible = pageState.commentThreadVisible
+                    val threadBackdrop = rememberLayerBackdrop { drawContent() }
+                    if (threadVisible) {
+                        Box(Modifier.fillMaxSize().layerBackdrop(threadBackdrop)) {
+                            com.aritxonly.bdfun.ui.CommentThreadOverlaySlot()
+                        }
+                    } else {
+                        com.aritxonly.bdfun.ui.CommentThreadOverlaySlot()
+                    }
+                    CompositionLocalProvider(
+                        LocalTeakBackdrop provides if (threadVisible) threadBackdrop else LocalTeakBackdrop.current,
+                    ) {
+                        CommentReplyBar(modifier = Modifier.align(Alignment.BottomCenter))
+                    }
+                },
             ),
         ) {
             // 和视频详情同款平铺底色：评论区、折叠回复的分组灰都基于这份白色，
             // 不然页面会落回外壳的 grouped 灰，折叠回复和背景同色看不见。
             Box(Modifier.fillMaxSize().background(LocalTeakContentColors.current.background)) {
-                FeedDetailScreen(dynamic = dynamic, onBack = onBack)
+                FeedDetailScreen(
+                    dynamic = dynamic, onBack = onBack,
+                    commentRoot = commentRoot, commentTarget = commentTarget,
+                )
             }
         }
     }

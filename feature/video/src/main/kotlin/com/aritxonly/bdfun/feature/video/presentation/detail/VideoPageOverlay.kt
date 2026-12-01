@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.aritxonly.teak.common.interaction.blockTouches
 import com.aritxonly.teak.common.chrome.rememberManualProgress
+import top.yukonga.miuix.kmp.blur.layerBackdrop
 
 @Composable
 fun androidx.compose.foundation.layout.BoxScope.VideoPageOverlay(
@@ -42,10 +43,25 @@ fun androidx.compose.foundation.layout.BoxScope.VideoPageOverlay(
     val commentSheetOpen = ui.comments.value != null
     if (layout.overlayAlpha > 0.01f) {
         // 进独占全屏的那一瞬间 overlayAlpha 还要淡出 200ms，中间播放器已经铺满，
-        // 这一条却还在原位闪一下；全屏时直接不画。
+        // 这一条却还在原位闪一下；全屏时直接不画。竖屏评论面板打开时也让位。
         if (!commentSheetOpen && !layout.fullscreen) slots.tabs(this)
-        VideoActivityReplyLayer(layout, pager, host, slots, commentSheetOpen)
-        VideoActivityInputLayer(layout, ui, host, slots)
+        // 楼中楼画在回复条之下：主评论区输入框要始终浮在展开页上面，展开后也不能消失。
+        // 展开时单独录一份楼中楼底片给输入框：否则玻璃仍然采样被盖住的主评论区，
+        // 看起来就是「楼中楼开了，输入框还是糊着后面的列表」。
+        val threadVisible = host.commentThreadVisible
+        val threadBackdrop = top.yukonga.miuix.kmp.blur.rememberLayerBackdrop { drawContent() }
+        if (threadVisible) {
+            Box(Modifier.fillMaxSize().layerBackdrop(threadBackdrop)) { slots.thread(this) }
+        } else {
+            slots.thread(this)
+        }
+        androidx.compose.runtime.CompositionLocalProvider(
+            com.aritxonly.teak.common.material.LocalTeakBackdrop provides
+                if (threadVisible) threadBackdrop else com.aritxonly.teak.common.material.LocalTeakBackdrop.current,
+        ) {
+            VideoActivityReplyLayer(layout, pager, host, slots, commentSheetOpen)
+            VideoActivityInputLayer(layout, ui, host, slots)
+        }
     }
 }
 

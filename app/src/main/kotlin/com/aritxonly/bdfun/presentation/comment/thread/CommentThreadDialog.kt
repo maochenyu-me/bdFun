@@ -15,7 +15,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.window.Dialog
@@ -25,12 +24,13 @@ import kotlin.math.roundToInt
 
 @Composable
 internal fun CommentThreadDialog(
+    runtime: CommentPageRuntime,
     content: ThreadSheetContent, layout: ThreadSheetLayout, transient: CommentThreadPresentationStateHolder,
     listState: androidx.compose.foundation.lazy.LazyListState,
-    focusRequester: FocusRequester, callbacks: ThreadSheetCallbacks,
+    callbacks: ThreadSheetCallbacks,
     animationsEnabled: Boolean = true,
 ) {
-    val render = CommentThreadRender(content, layout, transient, listState, focusRequester, callbacks)
+    val render = CommentThreadRender(runtime, content, layout, transient, listState, callbacks)
     // 楼中楼自己的图片查看器状态：列表里的缩略图只负责发起请求。
     val viewer = remember { PhotoViewerStateHolder() }
     var viewerVisible by remember { mutableStateOf(false) }
@@ -90,7 +90,12 @@ internal fun CommentThreadDialog(
     }
 }
 
-/** 楼中楼内容本体：全屏评论面板与页面覆盖层共用同一份，外观不分叉。 */
+/**
+ * 楼中楼内容本体：全屏评论面板与页面覆盖层共用同一份，外观不分叉。
+ *
+ * 不再有独立输入框：回复输入统一用主评论区的 composer（画在楼中楼之上），
+ * 这里只铺列表；底部留白由列表自己让给 composer。
+ */
 @Composable
 private fun CommentThreadLayer(
     render: CommentThreadRender,
@@ -101,10 +106,6 @@ private fun CommentThreadLayer(
         CompositionLocalProvider(LocalPhotoViewer provides viewer) {
             Box(modifier = Modifier.fillMaxSize()) {
                 CommentThreadContent(render)
-                CommentThreadComposer(
-                    render.transient, render.layout.imeVisible, render.layout.navBottom,
-                    render.focusRequester, render.content.sending, render.content.sendError, render.callbacks.onSend,
-                )
             }
         }
     }

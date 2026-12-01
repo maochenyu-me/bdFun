@@ -70,7 +70,12 @@ interface PlaybackSettings : SponsorSkipSettings {
     var autoRotate: Boolean
     var videoImmersiveStatusBar: Boolean
     var backgroundPlay: Boolean
+    /** 后台播放（退出 App/锁屏）时自动进入画中画；只在 [backgroundPlay] 开启时出现。 */
+    var backgroundPip: Boolean
+    /** 旧开关：退出视频页停止。现在只是 continueAfterVideoExit 的反向别名。 */
     var stopOnVideoPageExit: Boolean
+    /** 退出视频页后是否继续播放（默认关）。开始页和设置页是同一个设置。 */
+    var continueAfterVideoExit: Boolean
     var showDiscAfterVideo: Boolean
     var exitVideoControl: Int
     var discBreathEnabled: Boolean
@@ -123,6 +128,9 @@ interface DanmakuSettings {
     var danmakuOn: Boolean
     var danmakuScaleInline: Float
     var danmakuScaleFullscreen: Float
+    /** 直播弹幕字号与视频分开（直播默认 1 倍）。 */
+    var liveDanmakuScaleInline: Float
+    var liveDanmakuScaleFullscreen: Float
     var danmakuArea: Float
     var danmakuSpeedPref: Float
     var danmakuOpacity: Float

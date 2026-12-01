@@ -332,8 +332,8 @@ internal class AppContainer(
     }, { it.close() })
     fun onboardingStateHolder(scope: CoroutineScope, step: Int) =
         com.aritxonly.bdfun.feature.onboarding.application.OnboardingStateHolder(
-            settings.repository.appearance, settings.repository.general, settings.state.map { Unit }, scope, step,
-        )
+            settings.repository.appearance, settings.repository.general, settings.repository.playback,
+            settings.state.map { Unit }, scope, step)
     val videoStateFactory by lazy {
         com.aritxonly.bdfun.feature.video.application.VideoStateFactory(
             videoEntryRepository, videoRepository, videoPlaybackRepository, videoMetadataRepository,

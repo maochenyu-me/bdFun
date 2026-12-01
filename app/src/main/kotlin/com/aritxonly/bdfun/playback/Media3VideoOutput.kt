@@ -23,15 +23,12 @@ internal class Media3VideoOutput(
 ) : VideoOutput, Media3VideoHandoffOutput {
     override val view = FrameLayout(context)
     private var visible: PlayerView? = null
-    private var staged: PlayerView? = null
     private var visibleMode = PlaybackVideoOutputMode.Standard
-    private var stagedMode = PlaybackVideoOutputMode.Standard
 
     override var resizeMode: Int = 0
         set(value) {
             field = value
             visible?.resizeMode = aspectMode()
-            staged?.resizeMode = aspectMode()
         }
 
     init {
@@ -39,31 +36,10 @@ internal class Media3VideoOutput(
     }
 
     override fun show(player: Player, mode: PlaybackVideoOutputMode) {
-        clearStaged()
         if (visible?.player === player && visibleMode == mode) return
         remove(visible)
         visibleMode = mode
         visible = newView(player, mode).also { view.addView(it, size()) }
-    }
-
-    override fun stage(player: Player, mode: PlaybackVideoOutputMode) {
-        clearStaged()
-        stagedMode = mode
-        // 保持新表面可解码，但放在旧视频视图后面。接力时不搬动已出帧的新表面。
-        staged = newView(player, mode).also { view.addView(it, 0, size()) }
-    }
-
-    override fun promote() {
-        val next = staged ?: return
-        remove(visible)
-        visible = next
-        visibleMode = stagedMode
-        staged = null
-    }
-
-    override fun clearStaged() {
-        remove(staged)
-        staged = null
     }
 
     override fun captureThirdSize(): Bitmap? {
@@ -76,7 +52,6 @@ internal class Media3VideoOutput(
 
     override fun release() {
         controller.detachVideoOutput(this)
-        clearStaged()
         remove(visible)
         visible = null
     }

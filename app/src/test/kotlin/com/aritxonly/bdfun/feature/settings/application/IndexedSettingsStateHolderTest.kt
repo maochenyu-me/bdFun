@@ -17,6 +17,8 @@ class IndexedSettingsStateHolderTest {
             val index = SettingsIndex(listOf(SettingsCategory("播放", "settings/player", null,
                 listOf(SettingsGroup("后台", settings)))))
             val controller = IndexedSettingsStateHolder(index, repository, repository.state, scope)
+            // 后台播放默认已改为关闭：先显式打开，验证两个开关互不写入。
+            controller.update("background_play", SettingValue.Flag(true))
             controller.update("show_disc_after_video", SettingValue.Flag(false))
             assertTrue(repository.stopOnVideoPageExit)
             assertTrue(repository.backgroundPlay)

@@ -61,6 +61,7 @@ internal fun CommentThreadSheetFor(runtime: CommentPageRuntime, layout: CommentS
                     ui.replySheetFocusRpid = 0L
                 },
             ),
+            runtime = runtime,
             flatList = layout.flatList,
             animationsEnabled = com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings.current.animationsEnabled,
         )

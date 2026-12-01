@@ -20,6 +20,8 @@ internal data class MainBottomNavigationVisual(
     val tabBarCovered: Boolean, val tabBarAlpha: Float, val barSelectedColor: Color,
     val discSlot: Float, val discShift: androidx.compose.ui.unit.Dp,
     val discEndPadding: androidx.compose.ui.unit.Dp, val discBottomOffset: androidx.compose.ui.unit.Dp,
+    /** 宽屏下唱片画在右下角搜索键的位置（B 站布局）或搜索键上方（HyperOS 4）。 */
+    val discWide: Boolean,
 )
 
 @Composable
@@ -39,7 +41,12 @@ internal fun rememberMainBottomNavigationVisual(
     }
 
     // 搜索页不能出现唱片；搜索覆盖层打开时和底栏一起立即隐藏。
-    val discVisible = !wideNavigation && !searchVisible && settings.showDiscAfterVideo && BackgroundPlayback.active
+    // 宽屏：B 站布局（0）唱片占右下角搜索键的位置，HyperOS 4（2）压在搜索键上方；
+    // 经典布局宽屏走贴边底栏，不参与这套。
+    val discWide = wideNavigation && !TeakUiStyle.current.layout.edgeNavigation &&
+        (settings.interfaceStyle == 0 || settings.interfaceStyle == 2)
+    val discVisible = !searchVisible && settings.showDiscAfterVideo && BackgroundPlayback.active &&
+        (!wideNavigation || discWide)
     val discSlot = rememberSpringFloat(
         target = if (discVisible) 1f else 0f,
         stiffness = 300f,
@@ -77,5 +84,6 @@ internal fun rememberMainBottomNavigationVisual(
 
     return MainBottomNavigationVisual(
         tabBarCovered, tabBarAlpha, barSelectedColor, discSlot, discShift, discEndPadding, discBottomOffset,
+        discWide = discWide,
     )
 }

@@ -9,7 +9,6 @@ enum class PlaybackVideoOutputMode { Standard, Hdr, DolbyVision }
 data class PlaybackVideoTarget(
     val qualityId: Int,
     val mode: PlaybackVideoOutputMode,
-    val upgradeInBackground: Boolean = false,
 )
 
 data class PlaybackSnapshot(

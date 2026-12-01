@@ -16,7 +16,7 @@ class OnboardingStateHolderTest {
         val prefs = MemorySettingsPreferences()
         val repository = SettingsStateHolder.create(prefs, TestHistoryCodec, scope)
         fun holder(step: Int = STEP_WELCOME) = OnboardingStateHolder(repository.appearance,
-            repository.general, repository.state.map { Unit }, scope, step)
+            repository.general, repository.playback, repository.state.map { Unit }, scope, step)
         override fun close() { scope.cancel() }
     }
     @Test fun initialStateProjectsExistingPreferencesWithoutAcknowledging() {

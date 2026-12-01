@@ -48,7 +48,7 @@ class Media3PlaybackController(
     private var sourceRevision = 0L
     private var retryCount = 0
     private val recoveryScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val videoHandoff = Media3VideoHandoff(appContext, player, recoveryScope, decoderMode, diagnosticLog)
+    private val videoHandoff = Media3VideoHandoff(player)
     val videoOutputTarget = videoHandoff.target
     private var retryJob: Job? = null
     private var mediaKey: String? = null
@@ -78,7 +78,6 @@ class Media3PlaybackController(
             listeners.forEach { it.onRenderedFirstFrame() }
         }
         override fun onIsPlayingChanged(isPlaying: Boolean) {
-            videoHandoff.updatePlaying()
             refresh()
             if (isPlaying) mutableState.value = mutableState.value.copy(ended = false)
             listeners.forEach { it.onPlayingChanged(isPlaying) }
@@ -138,11 +137,6 @@ class Media3PlaybackController(
 
     override fun prepare(source: PlaybackSource) {
         if (released) return
-        if (source.videoTarget?.upgradeInBackground == true && source.mediaKey != null &&
-            source.mediaKey == mediaKey && lastSource != null) {
-            videoHandoff.stage(source, dataSource(source))
-            return
-        }
         videoHandoff.showPrimary(source.videoTarget)
         val dashSource = source.dash
         // 同一视频/分 P 只换画质：直接改轨道选择，播放位置和音频轨都不动。
@@ -234,7 +228,6 @@ class Media3PlaybackController(
                 // 第一次重试只在同一媒体源内恢复：已经缓冲的片段和解码器都留着，
                 // 网络抖一下不用整条重搭，恢复更快。
                 player.seekTo(current.positionMs)
-                videoHandoff.seek(current.positionMs)
                 player.playWhenReady = current.playWhenReady
                 player.prepare()
                 refresh()
@@ -262,7 +255,6 @@ class Media3PlaybackController(
     override fun seekTo(positionMs: Long) {
         if (!released) {
             player.seekTo(positionMs)
-            videoHandoff.seek(positionMs)
             refresh()
         }
     }
@@ -272,7 +264,6 @@ class Media3PlaybackController(
         // 先 seek 再 play：seek 让 ExoPlayer 离开 Ended，play() 里的「回到起点重看」分支就不会命中；
         // 结束后每次点击时间点都被拉回 0 的问题也一起没了。
         player.seekTo(target)
-        videoHandoff.seek(target)
         mutableState.value = mutableState.value.copy(ended = false)
         player.playWhenReady = true
         player.play()
@@ -281,7 +272,6 @@ class Media3PlaybackController(
     override fun setSpeed(speed: Float) {
         if (!released) {
             player.playbackParameters = PlaybackParameters(speed.coerceAtLeast(0.1f), 1f)
-            videoHandoff.updatePlaying()
             refresh()
         }
     }
@@ -305,7 +295,6 @@ class Media3PlaybackController(
         buffering.finish()
         released = true
         sourceRevision++
-        videoHandoff.stop()
         recoveryScope.cancel()
         player.removeListener(observer)
         listeners.clear()

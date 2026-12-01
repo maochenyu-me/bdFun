@@ -53,7 +53,9 @@ class FeedDetailActivity : OneTakeExitActivity() {
             ),
         )
         syncStatusBarIcons()
-        val dynamic = (readRouteIntent(intent) as? com.aritxonly.bdfun.core.navigation.Route.Feed)?.snapshot
+        val route = readRouteIntent(intent) as? com.aritxonly.bdfun.core.navigation.Route.Feed
+            ?: run { finishForMissingRoute("动态详情数据"); return }
+        val dynamic = route.snapshot
         if (dynamic == null) {
             finishForMissingRoute("动态详情数据")
             return
@@ -63,7 +65,10 @@ class FeedDetailActivity : OneTakeExitActivity() {
                 com.aritxonly.bdfun.ui.PhotoViewerRoot(
                     animationsEnabled = AppGraph.settings.animationsEnabled,
                 ) {
-                    FeedDetailContent(dynamic, onBack = { finish() })
+                    FeedDetailContent(
+                        dynamic, commentRoot = route.commentRoot, commentTarget = route.commentTarget,
+                        onBack = { finish() },
+                    )
                 }
             }
         }

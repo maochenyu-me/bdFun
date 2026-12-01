@@ -64,8 +64,9 @@ internal fun rememberCommentThreadPanelRect(
     val playerBottomPx = layout.playerBottomDp?.let { with(density) { it.toPx() } }
         ?: LocalVideoPageState.current.playerBottomPx
     val safeRightPx = WindowInsets.safeDrawing.getRight(density, LayoutDirection.Ltr)
-    // 与播放器底边重叠 2dp：面板和播放器同帧更新后仍保留，避免播放器收起时露出主评论区。
-    val overlapPx = with(density) { 2.dp.toPx() }
+    // 与播放器底边不再重叠：半屏常显进度条就画在画面最底部 2dp，
+    // 保留重叠会把那条进度条盖掉（只在边缘留一条让位，不改变面板其他几何）。
+    val overlapPx = 0f
     return remember(layout, containerWidthPx, containerHeightPx, playerBottomPx, safeRightPx) {
         resolveCommentThreadPanelRect(
             containerWidthPx = containerWidthPx,

@@ -12,7 +12,7 @@ internal fun rememberPlayerEntryPorts(): PlayerEntryPorts {
     val dependencies = page.dependencies
     val engine = PlayerEnginePorts(page, dependencies.background, dependencies.progress,
         rememberPlayerExitHooks(), rememberPlayerDiagnostics(),
-        PlayerEngineSettings({ settings.backgroundPlay },
+        PlayerEngineSettings({ settings.backgroundPlay }, { settings.continueAfterVideoExit },
             { settings.boostDefaultSpeed }, { settings.autoPlay }, { settings.resumePlayback },
             { settings.autoPlayNext = it }, { settings.loopMode = it }))
     return PlayerEntryPorts(

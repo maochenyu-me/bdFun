@@ -77,8 +77,13 @@ fun navigateToSpace(context: Context, mid: Long) {
     context.startActivity(createRouteIntent(context, Route.Space(mid)))
 }
 
-fun navigateToFeed(context: Context, dynamic: com.aritxonly.bdfun.data.FeedItem) {
-    context.startActivity(createRouteIntent(context, Route.Feed(dynamic.id, dynamic)))
+fun navigateToFeed(
+    context: Context, dynamic: com.aritxonly.bdfun.data.FeedItem,
+    commentRoot: Long = 0L, commentTarget: Long = 0L,
+) {
+    context.startActivity(createRouteIntent(
+        context, Route.Feed(dynamic.id, dynamic, commentRoot, commentTarget),
+    ))
 }
 
 fun navigateToVideo(context: Context, video: VideoItem, fromVideoPage: Boolean = false) {

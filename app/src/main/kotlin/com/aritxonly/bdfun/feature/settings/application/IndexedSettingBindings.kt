@@ -39,11 +39,18 @@ private fun appearanceBindings(repository: SettingsRepository) = mapOf(
         { repository.appearance.fontScale = (it as SettingValue.Decimal).value }),
     "scroll_top_pages" to IndexedSettingBinding({ SettingValue.TextSet(repository.appearance.scrollTopPages) },
         { repository.appearance.scrollTopPages = (it as SettingValue.TextSet).value }),
+    // [本地修改] 首页大卡自动播放属于外观设置，原误放在 playbackBindings；上游合并时保留。
+    "home_large_auto_play" to IndexedSettingBinding({ SettingValue.Flag(repository.appearance.homeLargeAutoPlay) },
+        { repository.appearance.homeLargeAutoPlay = (it as SettingValue.Flag).value }),
+    "home_large_auto_play_quality" to IndexedSettingBinding({ SettingValue.Number(repository.appearance.homeLargeAutoPlayQuality) },
+        { repository.appearance.homeLargeAutoPlayQuality = (it as SettingValue.Number).value }),
 )
 
 private fun playbackBindings(repository: SettingsRepository) = mapOf(
-    "show_disc_after_video" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.showDiscAfterVideo && !repository.playback.stopOnVideoPageExit) },
-        { repository.playback.showDiscAfterVideo = (it as SettingValue.Flag).value; repository.playback.stopOnVideoPageExit = !it.value }),
+    "show_disc_after_video" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.showDiscAfterVideo) },
+        { repository.playback.showDiscAfterVideo = (it as SettingValue.Flag).value }),
+    "background_pip" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.backgroundPip) },
+        { repository.playback.backgroundPip = (it as SettingValue.Flag).value }),
     "exit_video_control" to IndexedSettingBinding({ SettingValue.Number(repository.playback.exitVideoControl) },
         { repository.playback.exitVideoControl = (it as SettingValue.Number).value }),
     "disc_breath_enabled" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.discBreathEnabled) },
@@ -116,10 +123,6 @@ private fun playbackBindings(repository: SettingsRepository) = mapOf(
         { repository.playback.dynamicAutoPlay = (it as SettingValue.Flag).value }),
     "dynamic_auto_play_quality" to IndexedSettingBinding({ SettingValue.Number(repository.playback.dynamicAutoPlayQuality) },
         { repository.playback.dynamicAutoPlayQuality = (it as SettingValue.Number).value }),
-"home_large_auto_play" to IndexedSettingBinding({ SettingValue.Flag(repository.appearance.homeLargeAutoPlay) },
-        { repository.appearance.homeLargeAutoPlay = (it as SettingValue.Flag).value }),
-    "home_large_auto_play_quality" to IndexedSettingBinding({ SettingValue.Number(repository.appearance.homeLargeAutoPlayQuality) },
-        { repository.appearance.homeLargeAutoPlayQuality = (it as SettingValue.Number).value }),
 ) + sponsorCategoryBindings(repository)
 
 /**

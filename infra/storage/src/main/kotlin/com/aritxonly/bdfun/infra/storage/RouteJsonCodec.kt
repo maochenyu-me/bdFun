@@ -40,6 +40,7 @@ class RouteJsonCodec {
             }
             is Route.Feed -> {
                 put("type", "dynamic"); put("id", route.id); put("snapshot", route.snapshot?.let(::dynamic))
+                put("commentRoot", route.commentRoot); put("commentTarget", route.commentTarget)
             }
         }
     }.toString()
@@ -57,7 +58,8 @@ class RouteJsonCodec {
                 value.optJSONObject("snapshot")?.let(::readVideo), value.optBoolean("fromVideoPage"),
                 value.optLong("commentRoot"), value.optLong("commentTarget"), value.optLong("seekMs"),
                 value.optLong("epId"), value.optLong("seasonId"))
-            "dynamic" -> Route.Feed(value.getString("id"), value.optJSONObject("snapshot")?.let(::readFeed))
+            "dynamic" -> Route.Feed(value.getString("id"), value.optJSONObject("snapshot")?.let(::readFeed),
+                value.optLong("commentRoot"), value.optLong("commentTarget"))
             else -> null
         }
     } catch (_: Exception) { null }

@@ -31,10 +31,11 @@ internal fun liveDanmakuConfig(viewSize: IntSize, fullscreen: Boolean): DanmakuR
     val density = LocalDensity.current
     val area = settings.danmakuArea.coerceIn(0.15f, 1f)
     val speed = settings.danmakuSpeedPref.coerceAtLeast(0.1f)
+    // 直播弹幕字号独立于视频，调一边不影响另一边。
     val fontScale = if (fullscreen) {
-        settings.danmakuScaleFullscreen
+        settings.liveDanmakuScaleFullscreen
     } else {
-        settings.danmakuScaleInline
+        settings.liveDanmakuScaleInline
     }
     val textSizePx = with(density) { 12.sp.toPx() } * fontScale
     val strokePx = with(density) { settings.danmakuStroke.dp.toPx() }

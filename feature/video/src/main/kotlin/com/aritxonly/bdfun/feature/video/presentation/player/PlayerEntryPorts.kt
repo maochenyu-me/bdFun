@@ -8,6 +8,7 @@ import com.aritxonly.bdfun.feature.video.presentation.VideoPlaybackPlatform
 
 class PlayerEngineSettings(
     val backgroundPlay: () -> Boolean,
+    val continueAfterVideoExit: () -> Boolean,
     val boostDefaultSpeed: () -> Float, val autoPlay: () -> Boolean,
     val resumePlayback: () -> Boolean, val autoPlayNextChanged: (Boolean) -> Unit,
     val loopModeChanged: (Int) -> Unit,

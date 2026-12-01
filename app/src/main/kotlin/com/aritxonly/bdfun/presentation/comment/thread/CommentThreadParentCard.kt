@@ -4,11 +4,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import com.aritxonly.bdfun.core.model.comment.CommentItem
 
 @Composable
-internal fun CommentThreadParentCard(comment: CommentItem, transient: CommentThreadPresentationStateHolder, callbacks: ThreadSheetCallbacks) {
-    val likes = LocalVideoPageState.current.dependencies.comments.likes
+internal fun CommentThreadParentCard(
+    comment: CommentItem, threadRoot: CommentItem, runtime: CommentPageRuntime,
+    transient: CommentThreadPresentationStateHolder, callbacks: ThreadSheetCallbacks,
+) {
+    val page = LocalVideoPageState.current
+    val likes = page.dependencies.comments.likes
     // 与主评论区结构一致：直接平铺一行评论，不再套圆角矩形背景。
     // 定位失败时也会退化为闪这一张根评论卡片。
     Box(Modifier.fillMaxWidth().commentFlash(comment.rpid)) {
@@ -26,26 +31,26 @@ internal fun CommentThreadParentCard(comment: CommentItem, transient: CommentThr
                 transient.dislikedIds[comment.rpid] =
                     transient.dislikedIds[comment.rpid] != true
             },
-            onReply = { transient.replyTarget = comment },
-            onLongPress = { bounds, _ ->
-                transient.menuAnchor = bounds
-                transient.menuReply = comment
-                transient.menuVisible = true
+            onReply = { replyToThread(page, threadRoot.rpid, comment) },
+            onLongPress = { bounds, state ->
+                runtime.menu.open(comment, state, Offset(bounds.left, bounds.top))
             },
-            onMore = { bounds, _ ->
-                transient.menuAnchor = bounds
-                transient.menuReply = comment
-                transient.menuVisible = true
+            onMore = { _, state ->
+                runtime.menu.open(comment, state, null)
             },
             onOpenReplies = {},
-            onReplyToReply = { transient.replyTarget = it },
-            onLongPressReply = { reply, bounds, _ ->
-                transient.menuAnchor = bounds
-                transient.menuReply = reply
-                transient.menuVisible = true
+            onReplyToReply = { reply -> replyToThread(page, threadRoot.rpid, reply) },
+            onLongPressReply = { reply, bounds, state ->
+                runtime.menu.open(reply, state, Offset(bounds.left, bounds.top))
             },
             onPreviewLike = { callbacks.onLike(it) },
         ),
     )
     }
+}
+
+/** 楼中楼的回复统一回到主评论区那个输入框：根固定为楼中楼根评论，父为被回复者。 */
+internal fun replyToThread(page: VideoPagePresentationState, rootRpid: Long, target: CommentItem) {
+    page.replyTarget.set(target.uname, target.mid, rootRpid, target.rpid)
+    page.requestReplyFocus++
 }

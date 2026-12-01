@@ -75,7 +75,7 @@ fun BindPlayerObserver(
                 }
             }
             playback.removeListener(listener)
-            val handOff = exit.showDiscAfterVideo() && !exit.stopOnVideoPageExit() &&
+            val handOff = exit.continueAfterVideoExit() &&
                 exit.shouldHandOff() &&
                 playback.refresh().phase != PlaybackPhase.Idle
             if (handOff) {

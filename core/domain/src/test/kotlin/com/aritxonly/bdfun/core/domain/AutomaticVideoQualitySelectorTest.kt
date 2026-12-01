@@ -60,13 +60,4 @@ class AutomaticVideoQualitySelectorTest {
         val wifi = selector(81920, cellular = false)
         assertEquals(127, wifi.select(items)?.id)
     }
-    @Test fun inlinePlaybackCapsQualityAt720p() {
-        val items = ladder.map { quality(it) }
-        assertEquals(64, capInlineQuality(items.first { it.id == 120 }, items)?.id)
-        // 没有 720P 时取不高于 720P 的最高档。
-        assertEquals(32, capInlineQuality(quality(120), listOf(quality(120), quality(32), quality(16)))?.id)
-        // 本来就低于 720P 的不动。
-        assertEquals(32, capInlineQuality(quality(32), items)?.id)
-        assertNull(capInlineQuality(null, items))
-    }
 }

@@ -15,7 +15,11 @@ sealed interface Route {
         val epId: Long = 0, val seasonId: Long = 0,
     ) : Route
     data class Space(val mid: Long) : Route
-    data class Feed(val id: String, val snapshot: FeedItem? = null) : Route
+    data class Feed(
+        val id: String, val snapshot: FeedItem? = null,
+        /** 动态评论定位：消息中心点「评论被点赞/回复」时要滚到对应楼并闪灰。 */
+        val commentRoot: Long = 0, val commentTarget: Long = 0,
+    ) : Route
     data class PrivateChat(
         val talkerId: Long, val sessionType: Int = 1, val name: String = "", val avatar: String = "",
         val unread: Int = 0, val maxSeqno: Long = 0,
