@@ -1215,3 +1215,4 @@ D
 - 设置项 watch_stats_enabled 默认关闭，独立分组接口 WatchStatsSettings（不塞既有大分组），位于「首页动态与历史」分类的新组「观看统计」；索引计数 115→116。
 - 尺寸门槛处理：listen_* 与 watch_stats_enabled 从 playbackMappings 移入 otherBindings（不是播放行为设置）；AppContainer 工厂放同包扩展文件 AppContainerWatchStats.kt。
 - 验证：checkLayering（PSI 0 violations）、:core:domain:test、:infra:bili:testDebugUnitTest、:app:testDebugUnitTest 全过；infra:storage 仅 Windows 既有 renameTo 环境问题失败。真机验证待做。
+- **已知的未适配边界**：bdFun 目前没有专栏长文阅读页（也没有 cv 正文排版），历史列表 mapper 甚至会丢掉 bvid 为空的专栏条目。统计里的「读了 N 篇专栏」统计的是账号云端历史（含其他客户端产生的阅读记录），数字真实但不代表本 App 内的阅读行为；未来实现专栏阅读属独立任务，不在本功能范围。装机走查发现列表首项缺 TeakLargeTitle 占位导致胶囊与顶栏重叠，已按页面骨架约定补上（UP 排名页同），且进入排名页时顶栏标题切为「最近爱看」。

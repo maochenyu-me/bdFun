@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -37,10 +38,11 @@ class WatchStatsActivity : BdFunActivity() {
             // 刷新按钮与页面内容是外壳下的兄弟槽位：tick 只做「请重拉」的信号，
             // 具体拉取由页面内的 effect 消费，和「回到顶部」同一套传令方式。
             var refreshTick by remember { mutableIntStateOf(0) }
+            var upsOpen by remember { mutableStateOf(false) }
             TeakActivityScaffold(
                 settings = AppGraph.settings,
                 onBack = { onBackPressedDispatcher.onBackPressed() },
-                options = ActivityPageOptions(title = "观看与阅读统计"),
+                options = ActivityPageOptions(title = if (upsOpen) "最近爱看" else "观看与阅读统计"),
                 slots = ActivityPageSlots(
                     topBarActions = {
                         TeakTopGlassButton(onClick = { refreshTick++ }) {
@@ -59,6 +61,7 @@ class WatchStatsActivity : BdFunActivity() {
                     refreshTick = refreshTick,
                     onUpClick = { mid -> navigateToSpace(this@WatchStatsActivity, mid) },
                     onMemoryPlay = { bvid -> navigateToVideoByBvid(this@WatchStatsActivity, bvid) },
+                    onUpsOpenChange = { upsOpen = it },
                 )
             }
         }

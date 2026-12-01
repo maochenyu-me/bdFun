@@ -25,6 +25,7 @@ fun WatchStatsRoute(
     refreshTick: Int,
     onUpClick: (Long) -> Unit,
     onMemoryPlay: (String) -> Unit,
+    onUpsOpenChange: (Boolean) -> Unit = {},
 ) {
     val uiState by stateHolder.state.collectAsState()
     var window by rememberSaveable { mutableStateOf(WatchStatsWindow.LAST_SEVEN_DAYS.name) }
@@ -33,6 +34,7 @@ fun WatchStatsRoute(
     // 顶栏刷新按钮只发 tick，这里消费：同一窗口强制重拉，其它窗口照常命中缓存。
     var consumedTick by remember { mutableStateOf(refreshTick) }
 
+    androidx.compose.runtime.SideEffect { onUpsOpenChange(showUps) }
     LaunchedEffect(currentWindow, refreshTick) {
         val force = refreshTick != consumedTick
         consumedTick = refreshTick

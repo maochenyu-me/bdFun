@@ -88,17 +88,14 @@ internal fun WatchStatsUpsPage(
         ),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        item(key = "window_selector") {
-            WatchStatsWindowSelector(window = window, onWindowChange = onWindowChange)
-        }
-        item(key = "sort_selector") {
-            TeakSlidingChipRow(
-                chips = orderChips,
-                selectedKey = order.name,
-                onSelect = { chip -> orders.firstOrNull { it.name == chip.key }?.let { sortOrder = it.name } },
-                bleed = 12.dp,
-                verticalPadding = 2.dp,
+        item(key = "title") {
+            com.aritxonly.teak.common.chrome.TeakLargeTitle(
+                title = "最近爱看",
+                modifier = Modifier.padding(bottom = 2.dp),
             )
+        }
+        item(key = "selectors") {
+            WatchStatsUpsSelectors(window, order, orderChips, orders, onWindowChange) { sortOrder = it }
         }
         if (stats == null) {
             item(key = "loading") {
@@ -144,6 +141,28 @@ internal fun WatchStatsUpsPage(
                 )
             }
         }
+    }
+}
+
+/** 排名页顶部的时间窗与排序两行胶囊，拆出来是为了守住单函数行数门槛。 */
+@Composable
+private fun WatchStatsUpsSelectors(
+    window: WatchStatsWindow,
+    order: WatchUpSortOrder,
+    orderChips: List<TeakChip>,
+    orders: List<WatchUpSortOrder>,
+    onWindowChange: (WatchStatsWindow) -> Unit,
+    onOrderChange: (String) -> Unit,
+) {
+    Column {
+        WatchStatsWindowSelector(window = window, onWindowChange = onWindowChange)
+        TeakSlidingChipRow(
+            chips = orderChips,
+            selectedKey = order.name,
+            onSelect = { chip -> orders.firstOrNull { it.name == chip.key }?.let { onOrderChange(it.name) } },
+            bleed = 12.dp,
+            verticalPadding = 2.dp,
+        )
     }
 }
 

@@ -59,6 +59,13 @@ internal fun WatchStatsPage(
         ),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        // 页面骨架的约定：大标题占位必须在列表首项，内容才不会顶进顶栏区域。
+        item(key = "title") {
+            com.aritxonly.teak.common.chrome.TeakLargeTitle(
+                title = "观看与阅读统计",
+                modifier = Modifier.padding(bottom = 2.dp),
+            )
+        }
         item(key = "window_selector") {
             WatchStatsWindowSelector(window = window, onWindowChange = onWindowChange)
         }
