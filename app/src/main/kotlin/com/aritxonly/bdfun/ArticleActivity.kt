@@ -9,7 +9,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -126,7 +126,12 @@ class ArticleActivity : ComponentActivity() {
                         TeakActivityScaffold(
                             settings = AppGraph.settings,
                             onBack = onBack,
-                            options = ActivityPageOptions(title = "专栏"),
+                            options = ActivityPageOptions(
+                                title = "专栏",
+                                // [本地修改] 小标题常驻在顶栏（与返回键同一行），不再靠正文大标题折叠出现；
+                                // 解决拉到顶部时大标题看起来丑、又和正文挤在一起的问题。上游合并时保留。
+                                titleAlwaysVisible = true,
+                            ),
                             disc = ActivityDiscOptions(
                                 discLift = BackgroundDiscDockLift,
                                 discEndPadding = 0.dp,
@@ -221,14 +226,12 @@ private fun ArticleBody(
             insets = CommentInsetPolicy(scrollTop = true, immersiveStatusBar = true),
         ),
         header = {
-            // [本地修改] 顶栏是浮在内容之上的，列表必须自己留出 chrome 占位，
-            // 否则专栏标题会从 y=0 开始、被返回键盖住。与动态详情同一条路径：
-            // TeakLargeTitle 只占位并登记文案，真正的标题由页面外壳固定绘制。
-            // 上游合并时保留。
-            item(key = "article-big-title") {
-                com.aritxonly.teak.common.chrome.TeakLargeTitle(
-                    title = "专栏",
-                    modifier = Modifier.padding(start = 12.dp),
+            // [本地修改] 小标题常驻顶栏，正文不再画大标题；这里只补足顶栏高度。
+            // CommentListView 的 contentPadding 已含状态栏高度 + 4dp + topInset(4dp)，
+            // 不能再重复加状态栏，否则顶部会多出一条空白。上游合并时保留。
+            item(key = "article-top-inset") {
+                androidx.compose.foundation.layout.Spacer(
+                    Modifier.height(com.aritxonly.teak.common.chrome.TeakChromeDefaults.TopBarHeight - 8.dp),
                 )
             }
             item(key = "article-content") {
