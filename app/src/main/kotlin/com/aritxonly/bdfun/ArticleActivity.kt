@@ -109,10 +109,11 @@ class ArticleActivity : ComponentActivity() {
                             ),
                             slots = com.aritxonly.bdfun.ui.ActivityPageSlots(
                                 overlay = {
-                                    // [本地修改] 底部互动胶囊（BiliPai 同款四项）常驻；
-                                    // 评论输入条由 CommentReplyBar 自己按 replyTarget 决定是否出现，盖在它上面。上游合并时保留。
+                                    // [本地修改] 底部只保留一个栏：未编辑时是互动胶囊，编辑评论时换成输入条，
+                                    // 避免两者重叠（BiliPai 也是同一位置切换）。上游合并时保留。
+                                    val replyEditing = pageState.replyEditing || pageState.replyTarget.name != null
                                     val detail = state.detail
-                                    if (detail != null) {
+                                    if (detail != null && !replyEditing) {
                                         com.aritxonly.bdfun.presentation.article.ArticleInteractionDock(
                                             article = detail,
                                             interaction = state.interaction,
@@ -126,15 +127,14 @@ class ArticleActivity : ComponentActivity() {
                                                 }
                                             },
                                             onFavorite = { holder.toggleFavorite() },
-                                            onComment = {
-                                                // 与视频页评论 composer 同一条路径：直接进入编辑态。
-                                                pageState.replyEditing = true
-                                            },
+                                            onComment = { pageState.replyEditing = true },
                                             onLike = { holder.toggleLike() },
                                             modifier = Modifier.align(Alignment.BottomCenter),
                                         )
                                     }
-                                    CommentReplyBar(modifier = Modifier.align(Alignment.BottomCenter))
+                                    if (replyEditing) {
+                                        CommentReplyBar(modifier = Modifier.align(Alignment.BottomCenter))
+                                    }
                                 },
                             ),
                         ) {
