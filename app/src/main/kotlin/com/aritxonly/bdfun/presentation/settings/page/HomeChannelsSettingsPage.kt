@@ -67,7 +67,11 @@ internal fun DynamicTabsSettingsSection(settings: SettingsBindings) {
     val order = DynamicTabPolicy.normalizeOrder(settings.dynamicFeedTabOrder)
     TeakSettingsCard(title = "动态类型") {
         TeakSettingsValueRow("全部", "始终开启")
-        DynamicFeedTab.entries.drop(1).forEach { tab ->
+        // [本地修改] 专栏 Tab 由「专栏适配」里的独立开关控制，不在这里重复出现，
+        // 否则取消勾选后 resolveVisibleTabs 还会把它加回来。上游合并时保留。
+        DynamicFeedTab.entries.drop(1)
+            .filter { it != DynamicFeedTab.Article }
+            .forEach { tab ->
             TeakSettingsSwitchRow(
                 title = tab.title,
                 checked = tab.key in settings.dynamicFeedTabs,
@@ -79,6 +83,8 @@ internal fun DynamicTabsSettingsSection(settings: SettingsBindings) {
         }
         order.forEachIndexed { index, key ->
             val tab = DynamicFeedTab.entries.firstOrNull { it.key == key } ?: return@forEachIndexed
+            // [本地修改] 专栏 Tab 不走这里的顺序编辑，由独立开关决定（固定排末位）。
+            if (tab == DynamicFeedTab.Article) return@forEachIndexed
             OrderRow(
                 title = tab.title,
                 enabled = tab.key in settings.dynamicFeedTabs,

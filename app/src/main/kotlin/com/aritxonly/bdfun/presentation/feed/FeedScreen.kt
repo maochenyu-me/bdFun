@@ -56,8 +56,11 @@ fun FeedScreen(
     onUpProgress: (Float) -> Unit = {},
 ) {
     val settings = LocalSettingsBindings.current
-    val tabs = remember(settings.dynamicFeedTabs, settings.dynamicFeedTabOrder) {
-        DynamicTabPolicy.ordered(settings.dynamicFeedTabs, settings.dynamicFeedTabOrder)
+    // [本地修改] 与顶栏/数据层共用同一份 tabs（含专栏开关）；上游合并时保留。
+    val tabs = remember(settings.dynamicFeedTabs, settings.dynamicFeedTabOrder, settings.articleInDynamic) {
+        DynamicTabPolicy.resolveVisibleTabs(
+            settings.dynamicFeedTabs, settings.dynamicFeedTabOrder, settings.articleInDynamic,
+        )
     }
     if (tabs.isEmpty()) return
     val initialIndex = tabs.indexOfFirst { it.key == initialTab }.coerceAtLeast(0)

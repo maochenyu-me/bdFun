@@ -38,4 +38,17 @@ object DynamicTabPolicy {
         ordered(keys, order).firstOrNull { it.key == current }?.key
             ?: ordered(keys, order).firstOrNull()?.key
             ?: DynamicFeedTab.All.key
+
+    /**
+     * [本地新增] 动态页实际要渲染的 Tab。
+     *
+     * 三处（顶栏 MainFeedChrome / 页面 FeedScreen / 数据 MainShellStateFactory）必须用同一份，
+     * 否则「顶栏有专栏但 pager 只有 3 页」会让点专栏回落成全部。
+     * 专栏开关打开时无视旧的 tab 勾选强制并入；关闭时不出现。上游合并时保留。
+     */
+    fun resolveVisibleTabs(enabledKeys: Set<String>, order: List<String>, articleEnabled: Boolean): List<DynamicFeedTab> {
+        val articleKey = DynamicFeedTab.Article.key
+        val raw = if (articleEnabled) enabledKeys + articleKey else enabledKeys
+        return ordered(raw, order).filter { articleEnabled || it.key != articleKey }
+    }
 }
