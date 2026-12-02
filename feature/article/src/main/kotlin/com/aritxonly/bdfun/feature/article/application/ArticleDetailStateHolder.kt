@@ -62,39 +62,55 @@ class ArticleDetailStateHolder(
     private fun loadInteraction() {
         scope.launch {
             val result = repository.interaction(articleId)
-            if (closed || result !is Outcome.Success) return@launch
+            // [本地修改] 用户已操作过互动后，迟到的初始状态不能覆盖乐观结果。
+            if (closed || result !is Outcome.Success || interactionTouched) return@launch
             mutable.value = mutable.value.copy(interaction = result.value)
         }
     }
+    @Volatile private var interactionTouched = false
 
     fun toggleLike() {
         val current = mutable.value
         if (closed || current.likePending || current.detail == null) return
+        interactionTouched = true
         val next = !current.interaction.liked
         // 乐观更新：先改 UI，失败再回滚。
+        // [本地修改] 计数以 detail.stats 为底再叠 interaction，避免 stats 为空时数字不更新。
         mutable.value = current.copy(
             likePending = true,
             interaction = current.interaction.copy(
                 liked = next,
-                stats = current.interaction.stats?.let {
-                    it.copy(like = (it.like ?: 0) + if (next) 1 else -1)
+                stats = (current.interaction.stats ?: current.detail.stats)?.let {
+                    it.copy(like = ((it.like ?: 0) + if (next) 1 else -1).coerceAtLeast(0))
                 },
             ),
         )
         scope.launch {
             val result = actions.like(articleId, dynamicId, next)
             if (closed) return@launch
-            mutable.value = mutable.value.copy(
-                likePending = false,
-                interaction = if (result is Outcome.Success) mutable.value.interaction else current.interaction,
-                message = (result as? Outcome.Failure)?.error?.humanText(),
-            )
+            if (result is Outcome.Success) {
+                // [本地修改] 成功后以服务端返回的新值固化，不再依赖一次可能有竞态的 reload。
+                mutable.value = mutable.value.copy(
+                    likePending = false,
+                    interaction = mutable.value.interaction.copy(
+                        liked = next,
+                        stats = (mutable.value.interaction.stats ?: mutable.value.detail?.stats),
+                    ),
+                )
+            } else if (result is Outcome.Failure) {
+                mutable.value = mutable.value.copy(
+                    likePending = false,
+                    interaction = current.interaction,
+                    message = result.error.humanText(),
+                )
+            }
         }
     }
 
     fun toggleFavorite() {
         val current = mutable.value
         if (closed || current.favoritePending || current.detail == null) return
+        interactionTouched = true
         val next = !current.interaction.favorited
         mutable.value = current.copy(
             favoritePending = true,

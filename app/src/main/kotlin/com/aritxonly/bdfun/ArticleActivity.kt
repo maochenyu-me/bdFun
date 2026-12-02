@@ -36,6 +36,7 @@ import com.aritxonly.bdfun.ui.CommentScreenRequest
 import com.aritxonly.bdfun.ui.LocalVideoPageState
 import com.aritxonly.bdfun.ui.TeakActivityScaffold
 import com.aritxonly.bdfun.ui.syncSystemBarIcons
+import com.aritxonly.bdfun.ui.showToast
 import com.aritxonly.teak.common.theme.LocalTeakContentColors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -94,6 +95,16 @@ class ArticleActivity : ComponentActivity() {
             }
             val state by holder.state.collectAsStateWithLifecycle()
             LaunchedEffect(holder) { holder.load() }
+            // [本地修改] 互动失败原因可见，而不是静默回滚后用户以为没点上。
+            val toastContext = androidx.compose.ui.platform.LocalContext.current
+            LaunchedEffect(holder) {
+                holder.state.collect { s ->
+                    s.message?.let {
+                        toastContext.showToast(it)
+                        holder.consumeMessage()
+                    }
+                }
+            }
             val onBack = { finish() }
 
             com.aritxonly.teak.common.navigation.TeakMorphMenuProvider {
