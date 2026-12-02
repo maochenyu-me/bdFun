@@ -49,13 +49,15 @@ internal fun ArticleInteractionDock(
     onComment: () -> Unit,
     onLike: () -> Unit,
     modifier: Modifier = Modifier,
+    /** 嵌在正文/列表里时不要底部导航栏留白，也不要整屏宽胶囊；默认是页面底部浮层。 */
+    embedded: Boolean = false,
 ) {
     val colors = MiuixTheme.colorScheme
     val counts = interaction.stats ?: article.stats
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .navigationBarsPadding()
+            .then(if (embedded) Modifier else Modifier.navigationBarsPadding())
             .padding(horizontal = 16.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {

@@ -109,32 +109,9 @@ class ArticleActivity : ComponentActivity() {
                             ),
                             slots = com.aritxonly.bdfun.ui.ActivityPageSlots(
                                 overlay = {
-                                    // [本地修改] 底部只保留一个栏：未编辑时是互动胶囊，编辑评论时换成输入条，
-                                    // 避免两者重叠（BiliPai 也是同一位置切换）。上游合并时保留。
-                                    val replyEditing = pageState.replyEditing || pageState.replyTarget.name != null
-                                    val detail = state.detail
-                                    if (detail != null && !replyEditing) {
-                                        com.aritxonly.bdfun.presentation.article.ArticleInteractionDock(
-                                            article = detail,
-                                            interaction = state.interaction,
-                                            commentCount = null,
-                                            onShare = {
-                                                runCatching {
-                                                    startActivity(
-                                                        com.aritxonly.bdfun.presentation.article
-                                                            .articleShareIntent(detail),
-                                                    )
-                                                }
-                                            },
-                                            onFavorite = { holder.toggleFavorite() },
-                                            onComment = { pageState.replyEditing = true },
-                                            onLike = { holder.toggleLike() },
-                                            modifier = Modifier.align(Alignment.BottomCenter),
-                                        )
-                                    }
-                                    if (replyEditing) {
-                                        CommentReplyBar(modifier = Modifier.align(Alignment.BottomCenter))
-                                    }
+                                    // [本地修改] 底部保持与视频页一致的常驻评论 composer，不再叠互动胶囊，
+                                    // 互动改放正文末尾（避免两个栏抢同一位置）。上游合并时保留。
+                                    CommentReplyBar(modifier = Modifier.align(Alignment.BottomCenter))
                                 },
                             ),
                         ) {
@@ -181,6 +158,9 @@ private fun ArticleBody(
     val detail = state.detail ?: return
     val target = articleCommentTarget(detail.articleId, detail.dynamicId)
     val photo = com.aritxonly.bdfun.ui.LocalPhotoViewer.current
+    // [本地修改] 互动栏的「评论」按钮请求聚焦评论 composer；上游合并时保留。
+    val page = com.aritxonly.bdfun.ui.LocalVideoPageState.current
+    val context = androidx.compose.ui.platform.LocalContext.current
     val articleImages = remember(detail.articleId) {
         detail.blocks.filterIsInstance<com.aritxonly.bdfun.core.model.article.ArticleContentBlock.Image>().map { it.url }
     }
@@ -208,6 +188,23 @@ private fun ArticleBody(
                     detail = detail,
                     onImageClick = { url -> photo.open(articleImages, articleImages.indexOf(url)) },
                     onLinkClick = onLinkClick,
+                )
+            }
+            // [本地修改] 互动栏放在正文末尾、评论之前（BiliPai 同款四项），
+            // 底部留给评论 composer，两者不再重叠。上游合并时保留。
+            item(key = "article-actions") {
+                com.aritxonly.bdfun.presentation.article.ArticleInteractionDock(
+                    article = detail,
+                    interaction = state.interaction,
+                    commentCount = null,
+                    onShare = {
+                        runCatching { context.startActivity(
+                            com.aritxonly.bdfun.presentation.article.articleShareIntent(detail)) }
+                    },
+                    onFavorite = { holder.toggleFavorite() },
+                    onComment = { page.requestReplyFocus++ },
+                    onLike = { holder.toggleLike() },
+                    embedded = true,
                 )
             }
         },
