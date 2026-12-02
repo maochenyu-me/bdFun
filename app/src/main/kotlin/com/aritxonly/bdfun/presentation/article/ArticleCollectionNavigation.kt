@@ -72,58 +72,77 @@ internal fun ArticleCollectionNavigation(
                 )
             }
         }
-        when {
-            loading -> Text(
-                text = "正在加载相邻文章…",
+        ArticleCollectionNavContent(
+            neighbors = neighbors,
+            loading = loading,
+            error = error,
+            onRetry = onRetry,
+            onOpenArticle = onOpenArticle,
+        )
+    }
+}
+
+/** 上下篇按钮区：加载 / 失败 / 未收录 / 正常四态。 */
+@Composable
+private fun ArticleCollectionNavContent(
+    neighbors: ArticleCollectionNeighbors,
+    loading: Boolean,
+    error: String?,
+    onRetry: () -> Unit,
+    onOpenArticle: (ArticleCollectionItem) -> Unit,
+) {
+    val colors = MiuixTheme.colorScheme
+    when {
+        loading -> Text(
+            text = "正在加载相邻文章…",
+            fontSize = 12.sp,
+            color = colors.onBackgroundVariant,
+        )
+        error != null -> Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = error,
                 fontSize = 12.sp,
                 color = colors.onBackgroundVariant,
+                modifier = Modifier.weight(1f),
             )
-            error != null -> Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Text(
-                    text = error,
-                    fontSize = 12.sp,
-                    color = colors.onBackgroundVariant,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    text = "重试",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = colors.primary,
-                    modifier = Modifier.clickable { onRetry() },
-                )
-            }
-            neighbors.position == null -> Text(
-                text = if (neighbors.total > 0) "文集中未找到当前文章" else "文集暂无文章",
+            Text(
+                text = "重试",
                 fontSize = 12.sp,
-                color = colors.onBackgroundVariant,
+                fontWeight = FontWeight.Medium,
+                color = colors.primary,
+                modifier = Modifier.clickable { onRetry() },
             )
-            else -> BoxWithConstraints {
-                // 宽屏并排、窄屏竖排，避免长标题在窄屏被压成一行省略号。
-                val stacked = maxWidth < 360.dp
-                val previous = articleNeighborText(
-                    label = "上一篇",
-                    boundary = "已是第一篇",
-                    item = neighbors.previous,
-                )
-                val next = articleNeighborText(
-                    label = "下一篇",
-                    boundary = "已是最后一篇",
-                    item = neighbors.next,
-                )
-                if (stacked) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        NeighborButton(previous, Modifier.fillMaxWidth()) { neighbors.previous?.let(onOpenArticle) }
-                        NeighborButton(next, Modifier.fillMaxWidth()) { neighbors.next?.let(onOpenArticle) }
-                    }
-                } else {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        NeighborButton(previous, Modifier.weight(1f)) { neighbors.previous?.let(onOpenArticle) }
-                        NeighborButton(next, Modifier.weight(1f)) { neighbors.next?.let(onOpenArticle) }
-                    }
+        }
+        neighbors.position == null -> Text(
+            text = if (neighbors.total > 0) "文集中未找到当前文章" else "文集暂无文章",
+            fontSize = 12.sp,
+            color = colors.onBackgroundVariant,
+        )
+        else -> BoxWithConstraints {
+            // 宽屏并排、窄屏竖排，避免长标题在窄屏被压成一行省略号。
+            val stacked = maxWidth < 360.dp
+            val previous = articleNeighborText(
+                label = "上一篇",
+                boundary = "已是第一篇",
+                item = neighbors.previous,
+            )
+            val next = articleNeighborText(
+                label = "下一篇",
+                boundary = "已是最后一篇",
+                item = neighbors.next,
+            )
+            if (stacked) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    NeighborButton(previous, Modifier.fillMaxWidth()) { neighbors.previous?.let(onOpenArticle) }
+                    NeighborButton(next, Modifier.fillMaxWidth()) { neighbors.next?.let(onOpenArticle) }
+                }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NeighborButton(previous, Modifier.weight(1f)) { neighbors.previous?.let(onOpenArticle) }
+                    NeighborButton(next, Modifier.weight(1f)) { neighbors.next?.let(onOpenArticle) }
                 }
             }
         }

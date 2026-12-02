@@ -1172,6 +1172,20 @@
             "title": "文集上下篇导航",
             "subtitle": "在专栏正文末尾显示所属文集的上一篇/下一篇；不属于文集的文章不显示",
             "default": false
+          },
+          {
+            "pref_name": "article_collection_catalog",
+            "type": "switch",
+            "title": "文集目录",
+            "subtitle": "在专栏正文显示「文集」入口，可查看完整目录并定位正在阅读的篇目",
+            "default": false
+          },
+          {
+            "pref_name": "article_outline",
+            "type": "switch",
+            "title": "正文大纲目录",
+            "subtitle": "顶栏显示「目录」按钮，按文章标题快速跳转",
+            "default": false
           }
         ]
       }

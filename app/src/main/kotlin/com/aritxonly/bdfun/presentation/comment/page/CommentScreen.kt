@@ -15,8 +15,10 @@ internal fun CommentScreen(
     request: CommentScreenRequest, onBack: () -> Unit,
     layout: CommentScreenLayout = CommentScreenLayout(), header: CommentScreenHeader? = null,
     showCommentCount: Boolean = true,
+    // [本地新增] 外部列表状态：专栏大纲需要按块位置滚动，由调用方持有。上游合并时保留。
+    listState: androidx.compose.foundation.lazy.LazyListState? = null,
 ) {
-    val runtime = rememberCommentPageRuntime(request)
+    val runtime = rememberCommentPageRuntime(request, listState)
     CommentPageEffects(runtime, layout)
     if (layout.insets.scrollTop) RegisterScrollTop(runtime.listState, "comment")
     if (layout.trackBackProgress) TrackTeakPageScroll(runtime.listState)

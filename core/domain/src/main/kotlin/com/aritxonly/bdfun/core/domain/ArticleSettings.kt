@@ -20,4 +20,8 @@ interface ArticleSettings {
     var articleInSpace: Boolean
     /** [本地修改] 阅读页显示文集上下篇导航；关闭时不请求文集、不渲染导航。 */
     var articleCollectionNav: Boolean
+    /** [本地新增] 阅读页显示「文集」目录入口与目录浮层（含定位正在阅读）。 */
+    var articleCollectionCatalog: Boolean
+    /** [本地新增] 阅读页显示「正文目录」大纲按钮与跳转。 */
+    var articleOutline: Boolean
 }

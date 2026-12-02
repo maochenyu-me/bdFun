@@ -55,6 +55,27 @@ internal fun ArticleContent(
     }
 }
 
+/**
+ * [本地新增] 大纲模式的正文「头部」：只有作者信息 + 头图，不含正文块。
+ *
+ * 正文块改由调用方在 LazyList 里逐块组合，才能按块下标精确跳转；
+ * 这部分的排版与 [ArticleContent] 完全一致（同一组组件、同样的 padding）。
+ */
+@Composable
+internal fun ArticleContentHead(detail: ArticleDetail) {
+    Column(Modifier.fillMaxWidth()) {
+        ArticleHeader(detail)
+        if (detail.bannerUrl != null) {
+            AsyncImage(
+                model = rememberImageRequest(detail.bannerUrl, crossfade = true),
+                contentDescription = null,
+                contentScale = ContentScale.FillWidth,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+            )
+        }
+    }
+}
+
 @Composable
 private fun ArticleHeader(detail: ArticleDetail) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {

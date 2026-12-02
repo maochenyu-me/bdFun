@@ -54,9 +54,8 @@ class ArticleDetailStateHolder(
                     if (closed) return@launch
                     mutable.value = mutable.value.copy(loading = false, detail = result.value)
                     loadInteraction()
-                    // [本地修改] 当前文章属于某个文集时顺带拉文集目录，供上下篇导航使用；
-                    // 不属于文集就不发请求。上游合并时保留。
-                    result.value.collection?.id?.takeIf { it > 0L }?.let(::loadCollection)
+                    // 文集目录/上下篇由页面按开关显式调用 loadCollection，
+                    // 这里不再无条件请求，保证两个开关都关时不发网络请求。
                 }
                 is Outcome.Failure -> {
                     if (closed) return@launch

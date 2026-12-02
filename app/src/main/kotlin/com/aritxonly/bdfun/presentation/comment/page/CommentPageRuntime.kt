@@ -78,7 +78,12 @@ internal fun CommentScreenRequest.query(root: Long = 0L, sortHot: Boolean = true
     CommentQuery(commentOid, commentType, upMid, root, sortHot)
 
 @Composable
-internal fun rememberCommentPageRuntime(request: CommentScreenRequest): CommentPageRuntime {
+internal fun rememberCommentPageRuntime(
+    request: CommentScreenRequest,
+    // [本地新增] 外部注入的列表状态：专栏大纲要靠它按块位置滚动。
+    // 默认 null 时行为与原来完全一致。上游合并时保留。
+    externalListState: LazyListState? = null,
+): CommentPageRuntime {
     val ui = remember { CommentPagePresentationStateHolder() }
     val page = LocalVideoPageState.current
     val parent = rememberCoroutineScope()
@@ -103,5 +108,9 @@ internal fun rememberCommentPageRuntime(request: CommentScreenRequest): CommentP
             page.requestReplyFocus++
         }, list::remove)
     }
-    return CommentPageRuntime(request, ui, page, list, actions, replies, menu, rememberLazyListState(), scope, context)
+    val ownListState = rememberLazyListState()
+    return CommentPageRuntime(
+        request, ui, page, list, actions, replies, menu,
+        externalListState ?: ownListState, scope, context,
+    )
 }

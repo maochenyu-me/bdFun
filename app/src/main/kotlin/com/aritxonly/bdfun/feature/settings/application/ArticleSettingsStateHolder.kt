@@ -28,6 +28,15 @@ internal class ArticleSettingsStateHolder(
         "articleCollectionNavState",
         prefs.getBoolean("article_collection_nav", false),
     )
+    // [本地新增] 文集目录 / 正文大纲开关；默认关，关闭时无额外请求与渲染。上游合并时保留。
+    private val catalogState = stateCell(
+        "articleCollectionCatalogState",
+        prefs.getBoolean("article_collection_catalog", false),
+    )
+    private val outlineState = stateCell(
+        "articleOutlineState",
+        prefs.getBoolean("article_outline", false),
+    )
 
     override var articleInDynamic: Boolean
         get() = dynamicState.value
@@ -69,5 +78,19 @@ internal class ArticleSettingsStateHolder(
         set(value) {
             collectionNavState.value = value
             prefs.edit().putBoolean("article_collection_nav", value).apply()
+        }
+
+    override var articleCollectionCatalog: Boolean
+        get() = catalogState.value
+        set(value) {
+            catalogState.value = value
+            prefs.edit().putBoolean("article_collection_catalog", value).apply()
+        }
+
+    override var articleOutline: Boolean
+        get() = outlineState.value
+        set(value) {
+            outlineState.value = value
+            prefs.edit().putBoolean("article_outline", value).apply()
         }
 }

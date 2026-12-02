@@ -144,7 +144,7 @@ private fun sponsorCategoryBindings(repository: SettingsRepository): Map<String,
         )
     }
 
-private fun otherBindings(repository: SettingsRepository) = mapOf(
+private fun otherBindings(repository: SettingsRepository) = articleBindings(repository) + mapOf(
     // [本地修改] 听视频与观看统计本来就在 playbackMappings 里占位超行数；它们不是播放行为设置，归到杂项。
     "listen_player_style" to IndexedSettingBinding({ SettingValue.Number(repository.listenPlayer.listenPlayerStyle) },
         { repository.listenPlayer.listenPlayerStyle = (it as SettingValue.Number).value }),
@@ -152,20 +152,6 @@ private fun otherBindings(repository: SettingsRepository) = mapOf(
         { repository.listenPlayer.listenAutoPlay = (it as SettingValue.Flag).value }),
     "watch_stats_enabled" to IndexedSettingBinding({ SettingValue.Flag(repository.watchStats.watchStatsEnabled) },
         { repository.watchStats.watchStatsEnabled = (it as SettingValue.Flag).value }),
-    // [本地修改] 专栏适配五个入口开关的索引投影；上游合并时保留。
-    "article_in_dynamic" to IndexedSettingBinding({ SettingValue.Flag(repository.article.articleInDynamic) },
-        { repository.article.articleInDynamic = (it as SettingValue.Flag).value }),
-    "article_in_search" to IndexedSettingBinding({ SettingValue.Flag(repository.article.articleInSearch) },
-        { repository.article.articleInSearch = (it as SettingValue.Flag).value }),
-    "article_in_history" to IndexedSettingBinding({ SettingValue.Flag(repository.article.articleInHistory) },
-        { repository.article.articleInHistory = (it as SettingValue.Flag).value }),
-    "article_in_favorite" to IndexedSettingBinding({ SettingValue.Flag(repository.article.articleInFavorite) },
-        { repository.article.articleInFavorite = (it as SettingValue.Flag).value }),
-    "article_in_space" to IndexedSettingBinding({ SettingValue.Flag(repository.article.articleInSpace) },
-        { repository.article.articleInSpace = (it as SettingValue.Flag).value }),
-    // [本地修改] 文集上下篇导航开关的索引投影；上游合并时保留。
-    "article_collection_nav" to IndexedSettingBinding({ SettingValue.Flag(repository.article.articleCollectionNav) },
-        { repository.article.articleCollectionNav = (it as SettingValue.Flag).value }),
     "recommend_web" to IndexedSettingBinding({ SettingValue.Flag(repository.general.recommendWeb) },
         { repository.general.recommendWeb = (it as SettingValue.Flag).value }),
     "home_hero_carousel" to IndexedSettingBinding({ SettingValue.Flag(repository.general.homeHeroCarousel) },
@@ -220,4 +206,27 @@ private fun otherBindings(repository: SettingsRepository) = mapOf(
         { repository.message.commentAiBlockStrength = (it as SettingValue.Number).value }),
     "comment_ai_block_reply_mode" to IndexedSettingBinding({ SettingValue.Number(repository.message.commentAiBlockReplyMode) },
         { repository.message.commentAiBlockReplyMode = (it as SettingValue.Number).value }),
+)
+
+/** 专栏适配各开关的索引投影；单独成组避免 otherBindings 超过尺寸门槛。 */
+private fun articleBindings(repository: SettingsRepository) = mapOf(
+    // [本地修改] 专栏适配五个入口开关的索引投影；上游合并时保留。
+    "article_in_dynamic" to IndexedSettingBinding({ SettingValue.Flag(repository.article.articleInDynamic) },
+        { repository.article.articleInDynamic = (it as SettingValue.Flag).value }),
+    "article_in_search" to IndexedSettingBinding({ SettingValue.Flag(repository.article.articleInSearch) },
+        { repository.article.articleInSearch = (it as SettingValue.Flag).value }),
+    "article_in_history" to IndexedSettingBinding({ SettingValue.Flag(repository.article.articleInHistory) },
+        { repository.article.articleInHistory = (it as SettingValue.Flag).value }),
+    "article_in_favorite" to IndexedSettingBinding({ SettingValue.Flag(repository.article.articleInFavorite) },
+        { repository.article.articleInFavorite = (it as SettingValue.Flag).value }),
+    "article_in_space" to IndexedSettingBinding({ SettingValue.Flag(repository.article.articleInSpace) },
+        { repository.article.articleInSpace = (it as SettingValue.Flag).value }),
+    // [本地修改] 文集上下篇导航开关的索引投影；上游合并时保留。
+    "article_collection_nav" to IndexedSettingBinding({ SettingValue.Flag(repository.article.articleCollectionNav) },
+        { repository.article.articleCollectionNav = (it as SettingValue.Flag).value }),
+    // [本地新增] 文集目录 / 正文大纲开关的索引投影。
+    "article_collection_catalog" to IndexedSettingBinding({ SettingValue.Flag(repository.article.articleCollectionCatalog) },
+        { repository.article.articleCollectionCatalog = (it as SettingValue.Flag).value }),
+    "article_outline" to IndexedSettingBinding({ SettingValue.Flag(repository.article.articleOutline) },
+        { repository.article.articleOutline = (it as SettingValue.Flag).value }),
 )

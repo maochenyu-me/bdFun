@@ -36,9 +36,23 @@ internal fun ArticleBlocks(
     onImageClick: (String) -> Unit,
     onLinkClick: (String) -> Unit,
 ) {
-    Column {
-        blocks.forEach { block ->
-            when (block) {
+    // [本地新增] 逐块复用同一个渲染入口：大纲跳转时每个块是独立的 Lazy item。
+    blocks.forEach { block -> ArticleBlock(block, onImageClick, onLinkClick) }
+}
+
+/**
+ * [本地新增] 单块渲染入口。
+ *
+ * 抽出来是为了让正文能按块作为 LazyList item 组合，
+ * 正文大纲才能按块下标精确滚动；块本身的渲染与整体渲染完全一致。
+ */
+@Composable
+internal fun ArticleBlock(
+    block: ArticleContentBlock,
+    onImageClick: (String) -> Unit,
+    onLinkClick: (String) -> Unit,
+) {
+    when (block) {
                 is ArticleContentBlock.Heading -> Text(
                     text = block.spans.annotated(onLinkClick),
                     color = contentColor(),
@@ -55,7 +69,9 @@ internal fun ArticleBlocks(
                 )
                 is ArticleContentBlock.Quote -> Text(
                     text = block.spans.annotated(onLinkClick),
-                    color = secondaryColor(),
+                    // [本地修改] 引用块用正文主色：原来用 secondaryColor() 配 surfaceContainer 背景，
+                    // 深色模式下两者亮度接近，引用里的字几乎看不清。
+                    color = contentColor(),
                     fontSize = 15.sp,
                     lineHeight = 24.sp,
                     modifier = Modifier.fillMaxWidth()
@@ -78,8 +94,6 @@ internal fun ArticleBlocks(
                 )
                 is ArticleContentBlock.Image -> ArticleImage(block, onImageClick)
                 is ArticleContentBlock.MediaCard -> ArticleMediaCardView(block.card, onLinkClick)
-            }
-        }
     }
 }
 
@@ -111,10 +125,18 @@ private fun ArticleListBlock(block: ArticleContentBlock.ListBlock, onLinkClick: 
 @Composable
 private fun List<ArticleTextSpan>.annotated(onLinkClick: (String) -> Unit): AnnotatedString {
     val spans = this
+    val base = contentColor()
+    val dark = isDarkBackground()
     return buildAnnotatedString {
         spans.forEach { span ->
+            // [本地修改] 富文本颜色要按主题做可读性校正：专栏编辑器会写死 #000000 / #333333
+            // 这类「白底黑字」的颜色，深色模式下直接使用会看不清。
+            // 只在颜色本身在当背景上足够可读时才保留，否则回退到主题正文色。
+            val spanColor = span.colorArgb?.let { Color(it) }
+                ?.takeIf { isReadableOn(it, dark) }
+                ?: base
             val style = SpanStyle(
-                color = span.colorArgb?.let { Color(it) } ?: contentColor(),
+                color = spanColor,
                 fontSize = span.fontSizeSp?.sp ?: TextUnit.Unspecified,
                 fontWeight = if (span.bold) FontWeight.Bold else null,
                 fontStyle = if (span.italic) FontStyle.Italic else null,
@@ -130,6 +152,24 @@ private fun List<ArticleTextSpan>.annotated(onLinkClick: (String) -> Unit): Anno
             }
         }
     }
+}
+
+/** 当前页面按深色还是浅色绘制（影响富文本颜色的可读性判定）。 */
+@Composable
+private fun isDarkBackground(): Boolean {
+    val color = MiuixTheme.colorScheme.onBackground
+    return (color.red * 0.299f + color.green * 0.587f + color.blue * 0.114f) > 0.5f
+}
+
+/**
+ * 颜色在当背景上是否可读。
+ *
+ * 深色背景要求文字足够亮、浅色背景要求足够暗；灰阶接近背景色的（例如深灰字配深色底）
+ * 一律判为不可读，回退到主题色，避免出现「看不清」的正文。
+ */
+private fun isReadableOn(color: Color, darkBackground: Boolean): Boolean {
+    val luminance = color.red * 0.299f + color.green * 0.587f + color.blue * 0.114f
+    return if (darkBackground) luminance >= 0.45f else luminance <= 0.72f
 }
 
 @Composable
