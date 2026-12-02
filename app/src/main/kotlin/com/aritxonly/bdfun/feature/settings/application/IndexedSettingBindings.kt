@@ -163,6 +163,9 @@ private fun otherBindings(repository: SettingsRepository) = mapOf(
         { repository.article.articleInFavorite = (it as SettingValue.Flag).value }),
     "article_in_space" to IndexedSettingBinding({ SettingValue.Flag(repository.article.articleInSpace) },
         { repository.article.articleInSpace = (it as SettingValue.Flag).value }),
+    // [本地修改] 文集上下篇导航开关的索引投影；上游合并时保留。
+    "article_collection_nav" to IndexedSettingBinding({ SettingValue.Flag(repository.article.articleCollectionNav) },
+        { repository.article.articleCollectionNav = (it as SettingValue.Flag).value }),
     "recommend_web" to IndexedSettingBinding({ SettingValue.Flag(repository.general.recommendWeb) },
         { repository.general.recommendWeb = (it as SettingValue.Flag).value }),
     "home_hero_carousel" to IndexedSettingBinding({ SettingValue.Flag(repository.general.homeHeroCarousel) },

@@ -23,6 +23,11 @@ internal class ArticleSettingsStateHolder(
     private val historyState = stateCell("articleInHistoryState", prefs.getBoolean("article_in_history", false))
     private val favoriteState = stateCell("articleInFavoriteState", prefs.getBoolean("article_in_favorite", false))
     private val spaceState = stateCell("articleInSpaceState", prefs.getBoolean("article_in_space", false))
+    // [本地修改] 文集上下篇导航开关；默认关，关闭时不请求文集也不渲染导航。上游合并时保留。
+    private val collectionNavState = stateCell(
+        "articleCollectionNavState",
+        prefs.getBoolean("article_collection_nav", false),
+    )
 
     override var articleInDynamic: Boolean
         get() = dynamicState.value
@@ -57,5 +62,12 @@ internal class ArticleSettingsStateHolder(
         set(value) {
             spaceState.value = value
             prefs.edit().putBoolean("article_in_space", value).apply()
+        }
+
+    override var articleCollectionNav: Boolean
+        get() = collectionNavState.value
+        set(value) {
+            collectionNavState.value = value
+            prefs.edit().putBoolean("article_collection_nav", value).apply()
         }
 }

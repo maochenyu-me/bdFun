@@ -1172,6 +1172,13 @@ window.SETTINGS_CATALOG = [
             "title": "空间专栏用应用内阅读",
             "subtitle": "关闭后，个人空间的专栏改为在浏览器中打开",
             "default": false
+          },
+          {
+            "pref_name": "article_collection_nav",
+            "type": "switch",
+            "title": "文集上下篇导航",
+            "subtitle": "在专栏正文末尾显示所属文集的上一篇/下一篇；不属于文集的文章不显示",
+            "default": false
           }
         ]
       }

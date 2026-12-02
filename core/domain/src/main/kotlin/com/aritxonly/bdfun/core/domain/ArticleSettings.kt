@@ -18,4 +18,6 @@ interface ArticleSettings {
     var articleInFavorite: Boolean
     /** 空间投稿「专栏」条目点击进原生阅读页（关闭则外跳浏览器） */
     var articleInSpace: Boolean
+    /** [本地修改] 阅读页显示文集上下篇导航；关闭时不请求文集、不渲染导航。 */
+    var articleCollectionNav: Boolean
 }

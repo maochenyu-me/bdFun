@@ -163,6 +163,7 @@ SettingCase("searchHotFirst", true, false, { it.searchHotFirst }, { s, v -> s.se
             SettingCase("articleInHistory", false, true, { it.article.articleInHistory }, { s, v -> s.article.articleInHistory = v }),
             SettingCase("articleInFavorite", false, true, { it.article.articleInFavorite }, { s, v -> s.article.articleInFavorite = v }),
             SettingCase("articleInSpace", false, true, { it.article.articleInSpace }, { s, v -> s.article.articleInSpace = v }),
+            SettingCase("articleCollectionNav", false, true, { it.article.articleCollectionNav }, { s, v -> s.article.articleCollectionNav = v }),
             )
             val setters = SettingsRepository::class.java.methods
                 .filter { it.name.startsWith("set") && it.parameterCount == 1 }

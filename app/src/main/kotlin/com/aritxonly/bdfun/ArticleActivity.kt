@@ -9,11 +9,16 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -84,17 +89,25 @@ class ArticleActivity : ComponentActivity() {
         setContent {
             val pageScope = rememberCoroutineScope()
             val pageState = remember { AppGraph.videoPageState(pageScope) }
-            val holder = remember(route.articleId, route.dynamicId) {
+            // [本地修改] 文集上下篇：翻篇在同页内换文章，不叠返回栈（对齐 BiliPai 的 replace 语义）。
+            // 上游合并时保留。
+            var currentArticleId by rememberSaveable { mutableLongStateOf(route.articleId) }
+            var currentDynamicId by rememberSaveable { mutableStateOf(route.dynamicId) }
+            val holder = remember(currentArticleId, currentDynamicId) {
                 ArticleDetailStateHolder(
                     repository = AppGraph.articleRepository(),
                     actions = AppGraph.articleActionsRepository(),
                     scope = activityScope,
-                    articleId = route.articleId,
-                    dynamicId = route.dynamicId,
+                    articleId = currentArticleId,
+                    dynamicId = currentDynamicId,
                 ).also { holderRef = it }
             }
             val state by holder.state.collectAsStateWithLifecycle()
             LaunchedEffect(holder) { holder.load() }
+            // [本地修改] 换文章时关掉上一个 holder，让它的迟到结果失效。上游合并时保留。
+            androidx.compose.runtime.DisposableEffect(holder) {
+                onDispose { holder.close() }
+            }
             // [本地修改] 互动失败原因可见，而不是静默回滚后用户以为没点上。
             val toastContext = androidx.compose.ui.platform.LocalContext.current
             LaunchedEffect(holder) {
@@ -134,13 +147,26 @@ class ArticleActivity : ComponentActivity() {
                                         onRetry = { holder.load(retry = true) },
                                         onBack = onBack,
                                     )
-                                    else -> ArticleBody(holder, state, onBack, onLinkClick = { url ->
-                                        // 正文外链交给系统浏览器；站内链接不特殊处理（保持最简）。
-                                        runCatching {
-                                            startActivity(android.content.Intent(
-                                                android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
-                                        }
-                                    })
+                                    else -> androidx.compose.runtime.key(state.detail?.articleId ?: 0L) {
+                                        // [本地修改] 换文章时整块重建正文+评论（含滚动位置），
+                                        // 等同于新开一篇的效果。上游合并时保留。
+                                        ArticleBody(
+                                            holder = holder,
+                                            state = state,
+                                            onBack = onBack,
+                                            onOpenArticle = { item ->
+                                                currentDynamicId = ""
+                                                currentArticleId = item.id
+                                            },
+                                            onLinkClick = { url ->
+                                                // 正文外链交给系统浏览器；站内链接不特殊处理（保持最简）。
+                                                runCatching {
+                                                    startActivity(android.content.Intent(
+                                                        android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+                                                }
+                                            },
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -164,6 +190,7 @@ private fun ArticleBody(
     holder: ArticleDetailStateHolder,
     state: com.aritxonly.bdfun.feature.article.application.ArticleUiState,
     onBack: () -> Unit,
+    onOpenArticle: (com.aritxonly.bdfun.core.model.article.ArticleCollectionItem) -> Unit,
     onLinkClick: (String) -> Unit,
 ) {
     val detail = state.detail ?: return
@@ -194,6 +221,16 @@ private fun ArticleBody(
             insets = CommentInsetPolicy(scrollTop = true, immersiveStatusBar = true),
         ),
         header = {
+            // [本地修改] 顶栏是浮在内容之上的，列表必须自己留出 chrome 占位，
+            // 否则专栏标题会从 y=0 开始、被返回键盖住。与动态详情同一条路径：
+            // TeakLargeTitle 只占位并登记文案，真正的标题由页面外壳固定绘制。
+            // 上游合并时保留。
+            item(key = "article-big-title") {
+                com.aritxonly.teak.common.chrome.TeakLargeTitle(
+                    title = "专栏",
+                    modifier = Modifier.padding(start = 12.dp),
+                )
+            }
             item(key = "article-content") {
                 ArticleContent(
                     detail = detail,
@@ -217,6 +254,37 @@ private fun ArticleBody(
                     onLike = { holder.toggleLike() },
                     embedded = true,
                 )
+            }
+            // [本地修改] 文集上下篇导航：开关关闭、或文章不属于文集时完全不渲染。
+            // 上游合并时保留。
+            val collectionNavEnabled = com.aritxonly.bdfun.AppGraph.settings.articleCollectionNav
+            // 只有文集 id 有效且有文章列表才算「属于文集」。
+            val collection = state.collection?.takeIf {
+                it.collection.id > 0L && it.articles.isNotEmpty()
+            }
+            if (collectionNavEnabled && (collection != null || state.collectionLoading || state.collectionError != null)) {
+                item(key = "article-collection-nav") {
+                    val neighbors: com.aritxonly.bdfun.core.domain.ArticleCollectionNeighbors =
+                        if (collection != null) {
+                            com.aritxonly.bdfun.core.domain.resolveArticleCollectionNeighbors(
+                                collection.articles, detail.articleId,
+                            )
+                        } else {
+                            com.aritxonly.bdfun.core.domain.ArticleCollectionNeighbors(
+                                position = null, total = 0, previous = null, next = null,
+                            )
+                        }
+                    com.aritxonly.bdfun.presentation.article.ArticleCollectionNavigation(
+                        title = collection?.collection?.name.orEmpty().ifBlank { "文集" },
+                        neighbors = neighbors,
+                        loading = state.collectionLoading,
+                        error = state.collectionError,
+                        onRetry = {
+                            detail.collection?.id?.takeIf { it > 0L }?.let { holder.loadCollection(it, retry = true) }
+                        },
+                        onOpenArticle = onOpenArticle,
+                    )
+                }
             }
         },
     )

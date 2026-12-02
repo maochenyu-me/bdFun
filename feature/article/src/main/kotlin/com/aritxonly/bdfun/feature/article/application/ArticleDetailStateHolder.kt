@@ -21,6 +21,10 @@ data class ArticleUiState(
     val likePending: Boolean = false,
     val favoritePending: Boolean = false,
     val message: String? = null,
+    // [本地修改] 文集上下篇：当前文章属于某个文集时才有内容；上游合并时保留。
+    val collectionLoading: Boolean = false,
+    val collectionError: String? = null,
+    val collection: com.aritxonly.bdfun.core.model.article.ArticleCollectionDetail? = null,
 )
 
 /**
@@ -50,6 +54,9 @@ class ArticleDetailStateHolder(
                     if (closed) return@launch
                     mutable.value = mutable.value.copy(loading = false, detail = result.value)
                     loadInteraction()
+                    // [本地修改] 当前文章属于某个文集时顺带拉文集目录，供上下篇导航使用；
+                    // 不属于文集就不发请求。上游合并时保留。
+                    result.value.collection?.id?.takeIf { it > 0L }?.let(::loadCollection)
                 }
                 is Outcome.Failure -> {
                     if (closed) return@launch
@@ -68,6 +75,33 @@ class ArticleDetailStateHolder(
         }
     }
     @Volatile private var interactionTouched = false
+
+    /**
+     * [本地修改] 拉取所属文集的完整目录（上下篇导航的数据源）。
+     *
+     * 失败只记录文案供界面重试，不影响正文与评论；
+     * 迟到结果同样按 closed 标记拒收。上游合并时保留。
+     */
+    fun loadCollection(collectionId: Long, retry: Boolean = false) {
+        if (closed) return
+        if (!retry && mutable.value.collection?.collection?.id == collectionId) return
+        mutable.value = mutable.value.copy(collectionLoading = true, collectionError = null)
+        scope.launch {
+            when (val result = repository.collection(collectionId)) {
+                is Outcome.Success -> {
+                    if (closed) return@launch
+                    mutable.value = mutable.value.copy(collectionLoading = false, collection = result.value)
+                }
+                is Outcome.Failure -> {
+                    if (closed) return@launch
+                    mutable.value = mutable.value.copy(
+                        collectionLoading = false,
+                        collectionError = result.error.humanText(),
+                    )
+                }
+            }
+        }
+    }
 
     fun toggleLike() {
         val current = mutable.value

@@ -186,6 +186,8 @@ override var searchHotFirst: Boolean by projection.property("searchHotFirstState
     override var articleInHistory: Boolean by projection.property("articleInHistoryState", { controller.articleInHistory }, { controller.articleInHistory = it })
     override var articleInFavorite: Boolean by projection.property("articleInFavoriteState", { controller.articleInFavorite }, { controller.articleInFavorite = it })
     override var articleInSpace: Boolean by projection.property("articleInSpaceState", { controller.articleInSpace }, { controller.articleInSpace = it })
+    // [本地修改] 文集上下篇导航开关投影；上游合并时保留。
+    override var articleCollectionNav: Boolean by projection.property("articleCollectionNavState", { controller.articleCollectionNav }, { controller.articleCollectionNav = it })
     override val searchHistory: List<String> by projection.readOnly("searchHistory") { controller.searchHistory }
     override fun isScrollTopPageEnabled(page: String): Boolean = controller.isScrollTopPageEnabled(page)
     override fun setScrollTopPageEnabled(page: String, enabled: Boolean) { controller.setScrollTopPageEnabled(page, enabled); projection.refresh() }
