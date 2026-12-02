@@ -28,7 +28,12 @@ internal fun androidx.compose.foundation.layout.BoxScope.MainFeedChrome(
 ) {
     val session = shell.feeds.session ?: return
     val settings = LocalSettingsBindings.current
-    val tabs = DynamicTabPolicy.ordered(settings.dynamicFeedTabs, settings.dynamicFeedTabOrder)
+    // [本地修改] 与 MainShellStateFactory 保持一致：专栏开关打开时把 article 并入 tab 集合，
+    // 否则顶栏只渲染旧的 3 段（这里原来独立算了一遍，漏了 article）。上游合并时保留。
+    val articleKey = DynamicTabPolicy.let { com.aritxonly.bdfun.core.domain.DynamicFeedTab.Article.key }
+    val rawTabs = if (settings.articleInDynamic) settings.dynamicFeedTabs + articleKey else settings.dynamicFeedTabs
+    val tabs = DynamicTabPolicy.ordered(rawTabs, settings.dynamicFeedTabOrder)
+        .filter { settings.articleInDynamic || it.key != articleKey }
     val selected = tabs.indexOfFirst { it.key == shell.ui.dynamicTab }.coerceAtLeast(0)
     // 和 UP 页共用同一份一镜到底进度：进页、退页、手指下拉倒放都同步淡出/缩小，
     // 不再单独跑一条 140ms 的补间（那条会让下拉时 segment 停在原地）。
