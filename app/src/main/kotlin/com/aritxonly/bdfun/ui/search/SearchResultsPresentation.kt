@@ -18,15 +18,29 @@ internal data class SearchResultsPresentation(
     val bangumi: androidx.compose.foundation.lazy.grid.LazyGridState,
     val films: androidx.compose.foundation.lazy.grid.LazyGridState,
     val users: androidx.compose.foundation.lazy.grid.LazyGridState,
+    // [本地修改] 专栏搜索结果列表状态；上游合并时保留。
+    val articles: androidx.compose.foundation.lazy.grid.LazyGridState,
     val backdrop: top.yukonga.miuix.kmp.blur.LayerBackdrop,
+    /** [本地修改] 是否包含专栏页；关闭时仍是 4 页，与原来完全一致。 */
+    val includeArticles: Boolean,
 ) {
-    /** Tab 顺序：视频 / 番剧 / 影视 / 用户。 */
-    val listStates get() = listOf(videos, bangumi, films, users)
+    /** Tab 顺序：视频 / 番剧 / 影视 / 用户（/ 专栏）。 */
+    val listStates get() = if (includeArticles) {
+        listOf(videos, bangumi, films, users, articles)
+    } else {
+        listOf(videos, bangumi, films, users)
+    }
+    val pageCount get() = listStates.size
 }
 
 @Composable
-internal fun rememberSearchResultsPresentation(tab: Int, onTabChange: (Int) -> Unit): SearchResultsPresentation {
-    val pagerState = rememberPagerState(pageCount = { 4 })
+internal fun rememberSearchResultsPresentation(
+    tab: Int,
+    onTabChange: (Int) -> Unit,
+    includeArticles: Boolean = false,
+): SearchResultsPresentation {
+    val pageCount = if (includeArticles) 5 else 4
+    val pagerState = rememberPagerState(pageCount = { pageCount })
     LaunchedEffect(tab) {
         if (pagerState.currentPage != tab) pagerState.animateScrollToPage(tab)
     }
@@ -44,8 +58,10 @@ internal fun rememberSearchResultsPresentation(tab: Int, onTabChange: (Int) -> U
     val bangumiListState = rememberLazyGridState()
     val filmsListState = rememberLazyGridState()
     val userListState = rememberLazyGridState()
-    val states = listOf(videoListState, bangumiListState, filmsListState, userListState)
-    TrackTeakPageScroll(states[pagerState.currentPage.coerceIn(0, states.lastIndex)])
+    // [本地修改] 专栏页列表状态；上游合并时保留。
+    val articleListState = rememberLazyGridState()
+    val states = listOf(videoListState, bangumiListState, filmsListState, userListState, articleListState)
+    TrackTeakPageScroll(states[pagerState.currentPage.coerceIn(0, pageCount - 1)])
     // 给结果内容单独录一层：Tab 栏是它的兄弟节点，不在录制范围内，
     // 因此 Tab 的玻璃可以安全采样，不会形成自引用。
     val colors = MiuixTheme.colorScheme
@@ -55,6 +71,7 @@ internal fun rememberSearchResultsPresentation(tab: Int, onTabChange: (Int) -> U
     }
 
     return SearchResultsPresentation(
-        pagerState, position, videoListState, bangumiListState, filmsListState, userListState, tabBackdrop,
+        pagerState, position, videoListState, bangumiListState, filmsListState, userListState,
+        articleListState, tabBackdrop, includeArticles,
     )
 }

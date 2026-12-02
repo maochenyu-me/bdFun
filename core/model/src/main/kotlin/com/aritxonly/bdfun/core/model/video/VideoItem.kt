@@ -29,6 +29,8 @@ data class VideoItem(
     val isPaid get() = extras.cardFlags.isPaid
     val isInteractive get() = extras.cardFlags.isInteractive
     val isVertical get() = extras.cardFlags.isVertical
+    /** [本地新增] 专栏条目（历史/收藏里 bvid 为空的文章）；上游合并时保留。 */
+    val articleId get() = extras.articleId
 }
 
 /** 列表来源/跳转与推荐扩展；不改变各字段的存储键与默认值。 */
@@ -54,6 +56,8 @@ data class VideoItemExtras(
      * 收成子对象避免 VideoItemExtras 构造参数超过 12 个；上游合并时保留。
      */
     val cardFlags: VideoCardFlags = VideoCardFlags(),
+    /** [本地新增] 专栏条目的 articleId；非 0 表示这不是视频，点击应进专栏阅读页。上游合并时保留。 */
+    val articleId: Long = 0L,
 )
 
 /**

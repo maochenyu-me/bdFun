@@ -31,6 +31,9 @@ internal data class SearchUiState(
     val users: List<SearchUser> = emptyList(), val suggestions: List<String> = emptyList(),
     /** 番剧 / 影视 Tab 的结果；与视频/用户同时请求，互不阻塞。 */
     val pgc: SearchPgcState = SearchPgcState(),
+    // [本地修改] 专栏搜索 Tab 的结果与分页；上游合并时保留。
+    val articles: List<com.aritxonly.bdfun.core.model.article.SearchArticleItem> = emptyList(),
+    val articlePaging: SearchUserPagingState = SearchUserPagingState(),
     val loading: Boolean = false, val loadedOnce: Boolean = false, val error: String? = null,
     /** 往下翻页中的状态；与首屏 loading 分开，列表不会被清空。 */
     val loadingMore: Boolean = false,
@@ -104,6 +107,7 @@ internal class SearchStateHolder(
             usersPage = 0
             lastRequest = null
             mutable.update { it.copy(results = emptyList(), users = emptyList(), pgc = SearchPgcState(),
+                articles = emptyList(), articlePaging = SearchUserPagingState(),
                 error = null, loadedOnce = false, loading = false, loadingMore = false, end = false,
                 userPaging = SearchUserPagingState()) }
             return
@@ -170,6 +174,17 @@ internal class SearchStateHolder(
                     ),
                 )
             }
+            if (revision != searchRevision) return
+            // [本地修改] 专栏与视频/用户并行请求，切 Tab 不再等网络。上游合并时保留。
+            when (val articles = repository.articles(submitted)) {
+                is Outcome.Success -> if (revision == searchRevision) {
+                    mutable.update {
+                        it.copy(articles = articles.value,
+                            articlePaging = SearchUserPagingState(end = articles.value.size < SEARCH_PAGE_SIZE))
+                    }
+                }
+                is Outcome.Failure -> Unit
+            }
         } finally {
             if (revision == searchRevision) {
                 mutable.update { it.copy(loading = false, pgc = it.pgc.copy(loading = false)) }
@@ -231,6 +246,34 @@ internal class SearchStateHolder(
             }
         } finally {
             if (revision == searchRevision) mutable.update { it.copy(userPaging = it.userPaging.copy(loadingMore = false)) }
+        }
+    }
+
+    // [本地修改] 专栏 Tab 续页；上游合并时保留。
+    suspend fun loadMoreArticles() {
+        val keyword = lastUserKeyword ?: return
+        val snapshot = mutable.value
+        if (snapshot.loading || snapshot.articlePaging.loadingMore || snapshot.articlePaging.end) return
+        val revision = searchRevision
+        val next = (snapshot.articles.size / SEARCH_PAGE_SIZE) + 2
+        mutable.update { it.copy(articlePaging = it.articlePaging.copy(loadingMore = true)) }
+        try {
+            when (val result = repository.articles(keyword, next)) {
+                is Outcome.Success -> if (revision == searchRevision) {
+                    mutable.update { current ->
+                        val known = current.articles.mapTo(HashSet()) { it.id }
+                        current.copy(
+                            articles = current.articles + result.value.filter { known.add(it.id) },
+                            articlePaging = SearchUserPagingState(end = result.value.size < SEARCH_PAGE_SIZE),
+                        )
+                    }
+                }
+                is Outcome.Failure -> if (revision == searchRevision) {
+                    mutable.update { it.copy(articlePaging = it.articlePaging.copy(loadingMore = false)) }
+                }
+            }
+        } finally {
+            if (revision == searchRevision) mutable.update { it.copy(articlePaging = it.articlePaging.copy(loadingMore = false)) }
         }
     }
 }

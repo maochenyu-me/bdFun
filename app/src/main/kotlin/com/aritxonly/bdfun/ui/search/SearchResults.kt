@@ -23,6 +23,7 @@ import com.aritxonly.bdfun.AppGraph
 import com.aritxonly.bdfun.presentation.video.card.LocalSponsorFeedBadgeStore
 import com.aritxonly.bdfun.presentation.video.card.LocalSponsorFeedEnabled
 import com.aritxonly.teak.common.material.LocalTeakBackdrop
+import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import kotlin.math.roundToInt
 
@@ -32,6 +33,8 @@ internal fun SearchResults(
     onOpenVideo: (VideoItem) -> Unit, onOpenUser: (SearchUser) -> Unit,
     onLoadMore: () -> Unit = {},
     onLoadMoreUsers: () -> Unit = {},
+    // [本地修改] 专栏分页回调；上游合并时保留。
+    onLoadMoreArticles: () -> Unit = {},
     wideResultsBar: (@Composable (@Composable () -> Unit) -> Unit)? = null,
 ) {
     val tab = ui.tab
@@ -42,7 +45,10 @@ internal fun SearchResults(
     val onFiltersChange: (SearchFilterState) -> Unit = { ui.filters = it }
     // 应用筛选要写回 appliedFilters：搜索 effect 只观察它，写 filters 不会触发重新搜索。
     val onApplyFilters: (SearchFilterState) -> Unit = { ui.appliedFilters = it }
-    val presentation = rememberSearchResultsPresentation(tab, onTabChange)
+    val presentation = rememberSearchResultsPresentation(
+        tab, onTabChange,
+        includeArticles = com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings.current.articleInSearch,
+    )
     // 菜单状态提升到页面：header（anchor）和形变宿主必须挂在同一个窗口里，而窗口按宽窄布局不同。
     val filterMenu = rememberSearchFilterMenuController(filterOpen, onFilterOpenChange)
     val filterMenuVisible = filterOpen || filterMenu.state.isOpen || filterMenu.keepAlive
@@ -64,7 +70,18 @@ internal fun SearchResults(
                 .fillMaxSize()
                 .layerBackdrop(presentation.backdrop),
         ) {
-            SearchResultPager(presentation, content, onOpenVideo, onOpenUser, onLoadMore, onLoadMoreUsers)
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val articleScope = androidx.compose.runtime.rememberCoroutineScope()
+            SearchResultPager(presentation, content, onOpenVideo, onOpenUser, onLoadMore, onLoadMoreUsers,
+                onLoadMoreArticles = {
+                    articleScope.launch { com.aritxonly.bdfun.AppGraph.searchStateHolder().loadMoreArticles() }
+                },
+                onOpenArticle = { article ->
+                    context.startActivity(com.aritxonly.bdfun.navigation.createRouteIntent(
+                        context, com.aritxonly.bdfun.core.navigation.Route.Article(article.id, title = article.title),
+                    ))
+                },
+            )
         }
 
         // Tab / 筛选按钮固定不动，只跟随页面本身的滚动，不再随列表上移。
@@ -78,6 +95,7 @@ internal fun SearchResults(
                     filters = filters,
                     onFiltersChange = onFiltersChange,
                     onApplyFilters = onApplyFilters,
+                    includeArticles = presentation.includeArticles,
                     modifier = extra.fillMaxWidth().graphicsLayer {
                         // 恢复原来“滚上去”的运动，但整条画在独立 Popup 里，
                         // 不进入顶栏 progressive blur 的录制层，因此不会被模糊。

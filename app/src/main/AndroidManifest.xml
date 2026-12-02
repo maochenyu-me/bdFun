@@ -142,6 +142,12 @@
             android:exported="false"
             android:launchMode="singleTop"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|smallestScreenSize|density" />
+        <!-- [本地修改] 专栏阅读页；上游合并时保留 -->
+        <activity
+            android:name=".ArticleActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|smallestScreenSize|density" />
         <activity
             android:name=".WatchLaterActivity"
             android:exported="false" />

@@ -19,6 +19,8 @@ internal fun createRouteIntent(context: Context, route: Route): Intent {
         is Route.Video -> VideoActivity::class.java
         is Route.Space -> SpaceActivity::class.java
         is Route.Feed -> FeedDetailActivity::class.java
+        // [本地修改] 专栏阅读页；上游合并时保留。
+        is Route.Article -> com.aritxonly.bdfun.ArticleActivity::class.java
         is Route.PrivateChat -> com.aritxonly.bdfun.PrivateChatActivity::class.java
     }
     return Intent(context, target).putExtra(EXTRA_ROUTE, codec.encode(route)).apply {

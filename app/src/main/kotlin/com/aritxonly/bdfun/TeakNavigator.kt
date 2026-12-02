@@ -86,6 +86,15 @@ fun navigateToFeed(
     context: Context, dynamic: com.aritxonly.bdfun.data.FeedItem,
     commentRoot: Long = 0L, commentTarget: Long = 0L,
 ) {
+    // [本地修改] 专栏动态且动态页专栏开关打开时，进应用内阅读页；否则维持原动态详情。
+    // 上游合并时保留这段分流。
+    if (dynamic.articleId > 0L && AppGraph.settings.articleInDynamic) {
+        context.startActivity(createRouteIntent(
+            context,
+            Route.Article(dynamic.articleId, dynamicId = dynamic.id, title = dynamic.title.ifBlank { dynamic.text.take(40) }),
+        ))
+        return
+    }
     context.startActivity(createRouteIntent(
         context, Route.Feed(dynamic.id, dynamic, commentRoot, commentTarget),
     ))

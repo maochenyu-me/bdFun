@@ -42,6 +42,11 @@ class RouteJsonCodec {
                 put("type", "dynamic"); put("id", route.id); put("snapshot", route.snapshot?.let(::dynamic))
                 put("commentRoot", route.commentRoot); put("commentTarget", route.commentTarget)
             }
+            // [本地修改] 专栏阅读页快照；上游合并时保留。
+            is Route.Article -> {
+                put("type", "article"); put("articleId", route.articleId)
+                put("dynamicId", route.dynamicId); put("title", route.title)
+            }
         }
     }.toString()
 
@@ -60,6 +65,8 @@ class RouteJsonCodec {
                 value.optLong("epId"), value.optLong("seasonId"))
             "dynamic" -> Route.Feed(value.getString("id"), value.optJSONObject("snapshot")?.let(::readFeed),
                 value.optLong("commentRoot"), value.optLong("commentTarget"))
+            // [本地修改] 专栏阅读页；上游合并时保留。
+            "article" -> Route.Article(value.getLong("articleId"), value.optString("dynamicId"), value.optString("title"))
             else -> null
         }
     } catch (_: Exception) { null }
@@ -115,6 +122,8 @@ class RouteJsonCodec {
         put("isCharge", d.isCharge)
         put("pgcCover", d.pgcCover); put("pgcTitle", d.pgcTitle); put("pgcLabel", d.pgcLabel)
         put("moduleTag", d.moduleTag); put("ipLocation", d.ipLocation)
+        // [本地修改] 专栏动态 id 透传；上游合并时保留。
+        put("articleId", d.articleId)
         put("liveRecommendation", d.liveRecommendation?.let {
             JSONObject().put("roomId", it.roomId).put("title", it.title).put("cover", it.cover)
                 .put("live", it.live).put("areaName", it.areaName).put("watched", it.watched)
@@ -156,6 +165,8 @@ class RouteJsonCodec {
                 it.getBoolean("live"), it.getString("areaName"), it.getString("watched"))
         },
         ),
+        // [本地修改] 专栏动态 id；上游合并时保留。
+        articleId = d.optLong("articleId"),
     )
 
     private fun JSONArray?.objects(): List<JSONObject> = if (this == null) emptyList() else List(length()) { getJSONObject(it) }

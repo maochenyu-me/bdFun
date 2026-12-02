@@ -1216,3 +1216,19 @@ D
 - 尺寸门槛处理：listen_* 与 watch_stats_enabled 从 playbackMappings 移入 otherBindings（不是播放行为设置）；AppContainer 工厂放同包扩展文件 AppContainerWatchStats.kt。
 - 验证：checkLayering（PSI 0 violations）、:core:domain:test、:infra:bili:testDebugUnitTest、:app:testDebugUnitTest 全过；infra:storage 仅 Windows 既有 renameTo 环境问题失败。真机验证待做。
 - **已知的未适配边界**：bdFun 目前没有专栏长文阅读页（也没有 cv 正文排版），历史列表 mapper 甚至会丢掉 bvid 为空的专栏条目。统计里的「读了 N 篇专栏」统计的是账号云端历史（含其他客户端产生的阅读记录），数字真实但不代表本 App 内的阅读行为；未来实现专栏阅读属独立任务，不在本功能范围。装机走查发现列表首项缺 TeakLargeTitle 占位导致胶囊与顶栏重叠，已按页面骨架约定补上（UP 排名页同），且进入排名页时顶栏标题切为「最近爱看」。
+
+### 2026-12-02 专栏适配（feat/article-support）
+
+- 新增 `:feature:article` 模块承载 `ArticleDetailStateHolder`（加载/错误/互动乐观更新，late-result 用 closed 标记拒收）；正文块模型放 `core:model/article`，解析器放 `infra:bili/mapper/ArticleContentParser`（presentation 禁止 org.json，所以解析不能放展示层），三路输入择优对齐 BiliPai：opus.paragraphs / ops / HTML 回退。
+- API 走独立分片 `ArticleApi.kt` + `BiliArticleRepository`/`BiliArticleActionsRepository`，不动 3758 行的 `BiliApi`。端点对齐 BiliPai：`/x/article/view`(WBI)、`/x/article/viewinfo`(WBI)、`/x/article/like`、`/x/article/favorites/add|del`、`/x/article/list/web/articles`、`/x/polymer/web-dynamic/v1/opus/feed/fav`；有 `dyn_id_str` 时点赞走动态 thumb、评论 oid 用它。
+- 阅读页是独立 `ArticleActivity` + `Route.Article`，复用 `TeakActivityScaffold` 与 `CommentScreen`（正文作为评论列表 header），评论 oid/type 由 `core:domain.articleCommentTarget` 决定。图片查看器复用 `PhotoViewerRoot`。
+- 五个入口各自独立开关（`ArticleSettings` 独立分组 + `ArticleSettingsStateHolder` + SettingsBindings 投影 + IndexedSettingBindings + settings-index「专栏适配」组），全部默认关闭；关闭时走原路径：动态 `type` 过滤仍在但 tab 不出现、搜索 pager 仍 4 页、历史 mapper 仍按原逻辑、收藏区块不渲染、空间仍外跳浏览器。
+- 动态：`DynamicFeedTab` 加 `Article`（默认不出现，需开关 + 用户勾选），`FeedItem.articleId` 从 `major.article.id` 透传，`navigateToFeed` 分流到阅读页。
+- 搜索：`SearchResultsPresentation` 页数按开关在 4/5 之间切换，`searchArticleResultItems` 展示专栏卡，`SearchStateHolder` 新增 `articles`/`articlePaging` 与 `loadMoreArticles`。
+- 历史：`LibraryHistoryMapper` 放开 `bvid.isBlank()` 对 `business=article/opus` 的过滤，`HistoryItem.toCardItem()` 带 `articleId`（`VideoItemExtras.articleId`），`LibraryScreenRoute` 按 articleId 分到阅读页。
+- 收藏：收藏页顶部新增「专栏收藏」横条（`ArticleFavoriteStrip`，opus fav 接口），开关控制，点击进阅读页。
+- 空间：`SpaceArticleItems` 点击按开关从外跳浏览器改为 `Route.Article`。
+- `RouteJsonCodec` 增 `article` 分支并给 Feed 快照补 `articleId`；`DynamicTabPolicy.defaults` 排除 Article。
+- 测试：`ArticleContentParserTest`（5 项，段落/引用/列表/代码/图片/HTML 回退/富文本 span/颜色）、`SettingsRoundTripTest` 补 5 条、`SearchStateHolderTest.Fake` 补 `articles`、`JsonSettingsIndexCodecTest` 计数 116→121。
+- 验证：`:app:assembleDebug`、`:app:assembleRelease`（R8 fullMode）、`:app:testDebugUnitTest`(592 全过)、`:infra:bili:testDebugUnitTest`、`checkLayering`(PSI 0 violations) 通过；`infra:storage` 仅既有 Windows `renameTo` 问题失败（HEAD 同样失败）。
+- **未做/待真机**：收藏页专栏目前是顶部横条而非独立分类页（bdFun 收藏夹结构是视频收藏夹，未重构）；文集上下篇、视频笔记(note)未接；解析器样本为结构探针非真实抓包，需装机验证真实专栏正文与评论。

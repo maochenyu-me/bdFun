@@ -28,6 +28,9 @@ internal fun SearchResultList(
     onOpenVideo: (VideoItem) -> Unit, onOpenUser: (SearchUser) -> Unit,
     onLoadMore: () -> Unit = {},
     onLoadMoreUsers: () -> Unit = {},
+    // [本地修改] 专栏分页与点击；上游合并时保留。
+    onLoadMoreArticles: () -> Unit = {},
+    onOpenArticle: (com.aritxonly.bdfun.core.model.article.SearchArticleItem) -> Unit = { _ -> },
 ) {
     val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
     val pageColors = MiuixTheme.colorScheme
@@ -38,7 +41,10 @@ internal fun SearchResultList(
     val usersSize by androidx.compose.runtime.rememberUpdatedState(content.users.size)
     val loadMore by androidx.compose.runtime.rememberUpdatedState(onLoadMore)
     val loadMoreUsers by androidx.compose.runtime.rememberUpdatedState(onLoadMoreUsers)
-    if (page == 0 || page == 3) {
+    // [本地修改] 专栏页续页与数量；上游合并时保留。
+    val articleSize by androidx.compose.runtime.rememberUpdatedState(content.articles.size)
+    val loadMoreArticles by androidx.compose.runtime.rememberUpdatedState(onLoadMoreArticles)
+    if (page == 0 || page == 3 || page == 4) {
         LaunchedEffect(listState, page) {
             snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1 }
                 .drop(1)
@@ -46,8 +52,10 @@ internal fun SearchResultList(
                     // 用户 Tab 也必须能续页：之前只在视频 Tab 上挂了分页，用户拉几屏就停住了。
                     if (page == 0) {
                         if (resultsSize > 0 && last >= resultsSize - 4) loadMore()
-                    } else if (usersSize > 0 && last >= usersSize - 4) {
-                        loadMoreUsers()
+                    } else if (page == 3) {
+                        if (usersSize > 0 && last >= usersSize - 4) loadMoreUsers()
+                    } else if (page == 4) {
+                        if (articleSize > 0 && last >= articleSize - 4) loadMoreArticles()
                     }
                 }
         }
@@ -76,7 +84,12 @@ internal fun SearchResultList(
             }
             1 -> searchPgcResultItems(content.pgc.bangumi, content, pageColors, "番剧")
             2 -> searchPgcResultItems(content.pgc.films, content, pageColors, "影视")
-            else -> searchUserResultItems(content, pageColors, onOpenUser)
+            3 -> searchUserResultItems(content, pageColors, onOpenUser)
+            // [本地修改] 专栏结果；上游合并时保留。
+            else -> {
+                searchArticleResultItems(content, pageColors, onOpenArticle)
+                searchArticlePageFooter(content, pageColors)
+            }
         }
 
     }

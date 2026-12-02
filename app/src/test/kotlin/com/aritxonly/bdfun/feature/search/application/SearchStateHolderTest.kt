@@ -34,6 +34,9 @@ class SearchStateHolderTest {
         }
         override suspend fun pgc(keyword: String, bangumi: Boolean, page: Int) =
             Outcome.Success(emptyList<com.aritxonly.bdfun.core.model.pgc.SearchPgcItem>())
+        // [本地修改] 专栏搜索接口测试替身；上游合并时保留。
+        override suspend fun articles(keyword: String, page: Int) =
+            Outcome.Success(emptyList<com.aritxonly.bdfun.core.model.article.SearchArticleItem>())
     }
 
     @Test fun hotListLoadsOnlyWhenEnabledAndEmpty() = runBlocking {

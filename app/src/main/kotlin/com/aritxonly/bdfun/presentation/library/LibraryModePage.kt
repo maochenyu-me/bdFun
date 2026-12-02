@@ -77,6 +77,8 @@ private fun LibraryGridBody(
     particle: TeakParticleBurstState,
 ) {
     var historyCategory by remember { mutableStateOf(HistoryCategory.All) }
+    // [本地修改] 历史页是否保留专栏条目；上游合并时保留。
+    val articleInHistory = com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings.current.articleInHistory
     // 收藏夹/历史分类切换的滑动方向：按标签索引差给出，内容从切换那一侧滑进来。
     var switchDirection by remember { mutableStateOf(1) }
     val switch = rememberContentSwitch(
@@ -85,13 +87,17 @@ private fun LibraryGridBody(
     // 列表滚动时 LazyGrid 的内容 lambda 会反复执行，过滤/映射放在外面只算一次。
     val rows = remember(
         content.folderVideos, content.historyEntries, content.watchLaterEntries,
-        layout.mode, historyCategory,
+        layout.mode, historyCategory, articleInHistory,
     ) {
         when (layout.mode) {
             0 -> content.folderVideos
             1 -> content.historyEntries
+                // [本地修改] 专栏开关关闭时，专栏条目不出现在历史里（与未加此功能一致）；上游合并时保留。
+                .let { entries ->
+                    if (articleInHistory) entries else entries.filter { it.historyCategory() != HistoryCategory.Article }
+                }
                 .filter { historyCategory == HistoryCategory.All || it.historyCategory() == historyCategory }
-                .map { it.toVideoItem() }
+                .map { it.toCardItem() }
             else -> content.watchLaterEntries.map { it.toVideoItem() }
         }
     }
@@ -272,6 +278,29 @@ internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.libraryGridHead
                 selectedIndex = folderIndex,
                 onSelect = selectFolder,
             )
+        }
+    }
+
+    // [本地修改] 收藏页专栏区块：开关打开且登录时显示，关闭时与原来完全一致。上游合并时保留。
+    if (mode == 0) {
+        item(key = "article-favorites", span = { GridItemSpan(maxLineSpan) }) {
+            val enabled = com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings.current.articleInFavorite
+            if (enabled) {
+                val context = androidx.compose.ui.platform.LocalContext.current
+                val holder = androidx.compose.runtime.remember {
+                    com.aritxonly.bdfun.presentation.article.ArticleFavoriteStateHolder(
+                        com.aritxonly.bdfun.AppGraph.articleRepository(),
+                    )
+                }
+                androidx.compose.runtime.DisposableEffect(holder) {
+                    onDispose { holder.close() }
+                }
+                com.aritxonly.bdfun.presentation.article.ArticleFavoriteStrip(holder) { item ->
+                    context.startActivity(com.aritxonly.bdfun.navigation.createRouteIntent(
+                        context, com.aritxonly.bdfun.core.navigation.Route.Article(item.articleId, title = item.title),
+                    ))
+                }
+            }
         }
     }
 

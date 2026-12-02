@@ -89,6 +89,11 @@ internal class AppContainer(
     val videoRepository: VideoRepository = BiliVideoRepository(api::view, api::related, api::pgcVideoDetail)
     val videoMetadataRepository: VideoMetadataRepository = com.aritxonly.bdfun.infra.bili.BiliVideoMetadataRepository(api)
     val videoActionsRepository: VideoActionsRepository = com.aritxonly.bdfun.infra.bili.BiliVideoActionsRepository(api)
+    // [本地修改] 专栏仓储；上游合并时保留。
+    val articleRepository: com.aritxonly.bdfun.core.domain.ArticleRepository =
+        com.aritxonly.bdfun.infra.bili.BiliArticleRepository(api)
+    val articleActionsRepository: com.aritxonly.bdfun.core.domain.ArticleActionsRepository =
+        com.aritxonly.bdfun.infra.bili.BiliArticleActionsRepository(api)
     val videoPlaybackRepository: VideoPlaybackRepository = com.aritxonly.bdfun.infra.bili.BiliVideoPlaybackRepository(
         { request -> api.playInfo(request.detail, request.quality, request.cid, request.durationSec,
             request.codecPreference, request.cdnService) },

@@ -16,6 +16,9 @@ internal fun SearchResultPager(
     onOpenVideo: (VideoItem) -> Unit, onOpenUser: (SearchUser) -> Unit,
     onLoadMore: () -> Unit = {},
     onLoadMoreUsers: () -> Unit = {},
+    // [本地修改] 专栏分页与点击；上游合并时保留。
+    onLoadMoreArticles: () -> Unit = {},
+    onOpenArticle: (com.aritxonly.bdfun.core.model.article.SearchArticleItem) -> Unit = { _ -> },
 ) {
     CompositionLocalProvider(
         LocalViewConfiguration provides rememberStricterSwipeConfiguration(),
@@ -26,7 +29,8 @@ internal fun SearchResultPager(
             beyondViewportPageCount = 1,
             overscrollEffect = null,
         ) { page ->
-            SearchResultList(page, presentation, content, onOpenVideo, onOpenUser, onLoadMore, onLoadMoreUsers)
+            SearchResultList(page, presentation, content, onOpenVideo, onOpenUser, onLoadMore, onLoadMoreUsers,
+                onLoadMoreArticles, onOpenArticle)
         }
     }
 }

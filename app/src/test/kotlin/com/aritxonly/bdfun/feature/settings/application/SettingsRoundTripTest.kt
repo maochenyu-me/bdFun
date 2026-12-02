@@ -157,6 +157,12 @@ SettingCase("searchHotFirst", true, false, { it.searchHotFirst }, { s, v -> s.se
             SettingCase("listenAutoPlay", true, false, { it.listenPlayer.listenAutoPlay }, { s, v -> s.listenPlayer.listenAutoPlay = v }),
             // [本地修改] 观看与阅读统计开关；默认关闭，上游合并时保留。
             SettingCase("watchStatsEnabled", false, true, { it.watchStats.watchStatsEnabled }, { s, v -> s.watchStats.watchStatsEnabled = v }),
+            // [本地修改] 专栏适配五个入口开关；默认全关，上游合并时保留。
+            SettingCase("articleInDynamic", false, true, { it.article.articleInDynamic }, { s, v -> s.article.articleInDynamic = v }),
+            SettingCase("articleInSearch", false, true, { it.article.articleInSearch }, { s, v -> s.article.articleInSearch = v }),
+            SettingCase("articleInHistory", false, true, { it.article.articleInHistory }, { s, v -> s.article.articleInHistory = v }),
+            SettingCase("articleInFavorite", false, true, { it.article.articleInFavorite }, { s, v -> s.article.articleInFavorite = v }),
+            SettingCase("articleInSpace", false, true, { it.article.articleInSpace }, { s, v -> s.article.articleInSpace = v }),
             )
             val setters = SettingsRepository::class.java.methods
                 .filter { it.name.startsWith("set") && it.parameterCount == 1 }

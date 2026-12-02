@@ -167,6 +167,8 @@ dependencies {
     implementation(project(":feature:video"))
     // [本地修改] Music 听视频独立模块；上游合并时保留这一行。
     implementation(project(":feature:music"))
+    // [本地修改] 专栏阅读模块；上游合并时保留。
+    implementation(project(":feature:article"))
     implementation(project(":infra:storage"))
     implementation(project(":infra:playback"))
     implementation(project(":infra:bili"))

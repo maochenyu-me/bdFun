@@ -28,13 +28,20 @@ internal fun ResultsTabHeader(
     onFiltersChange: (SearchFilterState) -> Unit,
     onApplyFilters: (SearchFilterState) -> Unit,
     modifier: Modifier = Modifier,
+    // [本地修改] 是否追加「专栏」页；默认 false 保持原四页。上游合并时保留。
+    includeArticles: Boolean = false,
 ) {
+    val options = if (includeArticles) {
+        listOf("视频", "番剧", "影视", "用户", "专栏")
+    } else {
+        listOf("视频", "番剧", "影视", "用户")
+    }
     val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
     Box(
         modifier = modifier.height(42.dp),
     ) {
         TeakPagerTabs(
-            options = listOf("视频", "番剧", "影视", "用户"),
+            options = options,
             selected = tab,
             onSelect = onTabChange,
             itemWidth = 58.dp,

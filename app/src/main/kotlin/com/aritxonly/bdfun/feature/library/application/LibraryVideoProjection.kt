@@ -22,3 +22,15 @@ internal fun HistoryItem.toVideoItem(): VideoItem = VideoItem(
     ownerFace = "", ownerMid = 0, play = play.toLong(), danmaku = danmaku.toLong(),
     duration = duration, pubdate = viewedAt, extras = VideoItemExtras(cid = cid),
 )
+
+/** [本地修改] 专栏条目转卡片：bvid 为空，用 articleId 让点击分流到阅读页。上游合并时保留。 */
+internal fun HistoryItem.toCardItem(): VideoItem = toVideoItem().let { item ->
+    if (historyCategory() == HistoryCategory.Article && articleId > 0L) {
+        item.copy(extras = item.extras.copy(articleId = articleId))
+    } else {
+        item
+    }
+}
+
+/** 专栏历史条目的 oid 就是 articleId；aid 已由历史游标接口填入 history.oid。 */
+internal val HistoryItem.articleId: Long get() = if (historyCategory() == HistoryCategory.Article) aid else 0L

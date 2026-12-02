@@ -84,6 +84,8 @@ internal fun parseFeedItem(item: JSONObject, allowOrig: Boolean = true): FeedIte
             moduleTag = modules.optJSONObject("module_tag")?.s("text").orEmpty(),
             liveRecommendation = liveRecommendation,
         ),
+        // [本地修改] 专栏动态带 articleId，点击进阅读页；上游合并时保留。
+        articleId = major.article?.l("id")?.takeIf { it > 0 } ?: 0L,
     )
 }
 

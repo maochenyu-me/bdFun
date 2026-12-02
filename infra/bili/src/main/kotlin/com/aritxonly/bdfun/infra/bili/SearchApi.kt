@@ -197,6 +197,29 @@ internal suspend fun BiliApiContext.searchPgc(
     mapSearchPgc(data, ::cleanHtml)
 }
 
+/** 专栏搜索（独立 tab）。search_type=article，与 BiliPai 对齐。 */
+// [本地修改] 专栏搜索 API 分片；上游合并时保留。
+internal suspend fun BiliApiContext.searchArticles(
+    keyword: String,
+    page: Int = 1,
+    order: String = "totalrank",
+    categoryId: Int = 0,
+): List<com.aritxonly.bdfun.core.model.article.SearchArticleItem> = withContext(Dispatchers.IO) {
+    val data = dataRequest(
+        "/x/web-interface/wbi/search/type",
+        mapOf(
+            "search_type" to "article",
+            "keyword" to keyword,
+            "page" to page.toString(),
+            "page_size" to "20",
+            "order" to order,
+            "category_id" to categoryId.toString(),
+        ),
+        signed = true,
+    )
+    com.aritxonly.bdfun.infra.bili.mapper.mapSearchArticles(data, ::cleanHtml)
+}
+
 internal suspend fun BiliApiContext.hotSearch(): List<String> = withContext(Dispatchers.IO) {
     val data = cancellableCatching {
         dataRequest("/x/web-interface/search/square", mapOf("limit" to "10"))

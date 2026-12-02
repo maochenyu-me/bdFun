@@ -10,11 +10,16 @@ import com.aritxonly.bdfun.infra.bili.biliAvatar as avatar
 import com.aritxonly.bdfun.infra.bili.parseBiliDurationText as parseDurationText
 import org.json.JSONObject
 
+/** [本地修改] 专栏类历史记录的 business 取值；上游合并时保留。 */
+private val ARTICLE_BUSINESS = setOf("article", "opus")
+
 internal fun mapHistoryPage(data: JSONObject): HistoryPage {
     val items = data.optJSONArray("list").objects().mapNotNull { item ->
         val history = item.optJSONObject("history") ?: return@mapNotNull null
+        val business = history.s("business")
         val bvid = history.s("bvid")
-        if (bvid.isBlank()) return@mapNotNull null
+        // [本地修改] 专栏条目没有 bvid，按 business=article 保留；上游合并时保留这段判断。
+        if (bvid.isBlank() && business !in ARTICLE_BUSINESS) return@mapNotNull null
         val stat = item.optJSONObject("stat") ?: item.optJSONObject("videos")
         HistoryItem(
             bvid = bvid,
@@ -28,7 +33,7 @@ internal fun mapHistoryPage(data: JSONObject): HistoryPage {
             danmaku = stat?.optInt("danmaku", 0) ?: 0,
             aid = history.l("oid"),
             cid = history.l("cid").coerceAtLeast(0L),
-            business = history.s("business"),
+            business = business,
         )
     }
     val cursor = data.optJSONObject("cursor")

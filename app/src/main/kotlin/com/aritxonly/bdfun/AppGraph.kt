@@ -65,6 +65,9 @@ object AppGraph {
     internal val libraryDependencies get() = checkNotNull(container) { "AppGraph 尚未初始化" }.libraryDependencies
     // [本地修改] 观看与阅读统计容器转发；上游合并时保留。
     internal fun watchStatsStateHolder() = checkNotNull(container) { "AppGraph 尚未初始化" }.watchStatsStateHolder()
+    // [本地修改] 专栏仓储转发；上游合并时保留。
+    internal fun articleRepository() = checkNotNull(container) { "AppGraph 尚未初始化" }.articleRepository
+    internal fun articleActionsRepository() = checkNotNull(container) { "AppGraph 尚未初始化" }.articleActionsRepository
     internal fun spacePageResources(mid: Long) = checkNotNull(container) { "AppGraph 尚未初始化" }.spacePageResources(mid)
     internal fun currentAutomaticCdn() = checkNotNull(container) { "AppGraph 尚未初始化" }.automaticCdn.currentService()
     internal val networkSource get() = checkNotNull(container) { "AppGraph 尚未初始化" }.networkBandwidthSource

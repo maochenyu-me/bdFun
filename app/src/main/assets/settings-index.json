@@ -1127,6 +1127,46 @@
             "default": false
           }
         ]
+      },
+      {
+        "title": "专栏适配",
+        "settings": [
+          {
+            "pref_name": "article_in_dynamic",
+            "type": "switch",
+            "title": "动态页显示专栏",
+            "subtitle": "在动态页显示「专栏」分段标签与专栏卡片",
+            "default": false
+          },
+          {
+            "pref_name": "article_in_search",
+            "type": "switch",
+            "title": "搜索显示专栏",
+            "subtitle": "在搜索结果增加「专栏」标签页",
+            "default": false
+          },
+          {
+            "pref_name": "article_in_history",
+            "type": "switch",
+            "title": "历史记录显示专栏",
+            "subtitle": "在历史列表保留并显示看过的专栏文章",
+            "default": false
+          },
+          {
+            "pref_name": "article_in_favorite",
+            "type": "switch",
+            "title": "收藏显示专栏",
+            "subtitle": "在收藏页增加专栏分类",
+            "default": false
+          },
+          {
+            "pref_name": "article_in_space",
+            "type": "switch",
+            "title": "空间专栏用应用内阅读",
+            "subtitle": "关闭后，个人空间的专栏改为在浏览器中打开",
+            "default": false
+          }
+        ]
       }
     ]
   },

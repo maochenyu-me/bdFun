@@ -33,4 +33,6 @@ interface SearchRepository {
     suspend fun videos(request: SearchRequest): Outcome<List<VideoItem>>
     /** 番剧/影视搜索；[bangumi] 为 true 用 media_bangumi，否则 media_ft。 */
     suspend fun pgc(keyword: String, bangumi: Boolean, page: Int = 1): Outcome<List<SearchPgcItem>>
+    // [本地修改] 专栏搜索；上游合并时保留。
+    suspend fun articles(keyword: String, page: Int = 1): Outcome<List<com.aritxonly.bdfun.core.model.article.SearchArticleItem>>
 }

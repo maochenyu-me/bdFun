@@ -15,6 +15,8 @@ data class FeedItem(
     val commentType: Int = 17,
     val attachments: FeedAttachments = FeedAttachments(),
     val imageAspectRatios: Map<String, Double?> = emptyMap(),
+    /** [本地修改] 专栏动态的 articleId；非 0 时点击进专栏阅读页。上游合并时保留。 */
+    val articleId: Long = 0L,
 ) {
     val name get() = author.name
     val face get() = author.face

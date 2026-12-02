@@ -5,10 +5,15 @@ enum class DynamicFeedTab(val key: String, val title: String) {
     All("all", "全部"),
     Video("video", "视频"),
     Pgc("pgc", "番剧"),
+    // [本地修改] 专栏分段，只在设置开关打开且用户勾选时出现；上游合并时保留。
+    Article("article", "专栏"),
 }
 
 object DynamicTabPolicy {
-    val defaults: Set<String> = DynamicFeedTab.entries.map { it.key }.toSet()
+    // [本地修改] 专栏默认不出现；是否可见由设置开关与用户的 tab 勾选共同决定。上游合并时保留。
+    val defaults: Set<String> = DynamicFeedTab.entries
+        .filter { it != DynamicFeedTab.Article }
+        .map { it.key }.toSet()
     val defaultOrder: List<String> = DynamicFeedTab.entries.map { it.key }
 
     /** 「全部」和首页「推荐」一样始终保留，其它可以关。 */

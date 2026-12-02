@@ -12,7 +12,9 @@ internal class SettingsStateHolder private constructor(private val groups: Setti
     MessageSettings by groups.message,
     GeneralSettings by groups.general,
     // [本地修改] 观看与阅读统计开关；上游合并时保留这两行。
-    WatchStatsSettings by groups.watchStats {
+    WatchStatsSettings by groups.watchStats,
+    // [本地修改] 专栏适配五个入口开关；上游合并时保留这几行。
+    ArticleSettings by groups.article {
     val state get() = groups.values.state
     override val appearance: AppearanceSettings get() = groups.appearance
     override val playback: PlaybackSettings get() = groups.playback
@@ -22,6 +24,8 @@ internal class SettingsStateHolder private constructor(private val groups: Setti
     override val general: GeneralSettings get() = groups.general
     // [本地修改] 观看与阅读统计开关；上游合并时保留。
     override val watchStats: WatchStatsSettings get() = groups.watchStats
+    // [本地修改] 专栏适配开关；上游合并时保留。
+    override val article: ArticleSettings get() = groups.article
     fun flush() = groups.floats.flush()
 
     companion object {
@@ -45,6 +49,8 @@ internal class SettingsStateHolder private constructor(private val groups: Setti
                 GeneralSettingsStateHolder(prefs, values, floats, codec),
                 // [本地修改] 观看与阅读统计开关；上游合并时保留。
                 WatchStatsSettingsStateHolder(prefs, values, floats, codec),
+                // [本地修改] 专栏适配开关；上游合并时保留。
+                ArticleSettingsStateHolder(prefs, values, floats, codec),
             ))
         }
     }
@@ -60,4 +66,6 @@ private class SettingsGroups(
     val message: MessageSettingsStateHolder,
     val general: GeneralSettingsStateHolder,
     val watchStats: WatchStatsSettingsStateHolder,
+    // [本地修改] 专栏适配开关；上游合并时保留。
+    val article: ArticleSettingsStateHolder,
 )

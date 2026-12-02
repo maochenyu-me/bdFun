@@ -74,6 +74,8 @@ internal fun SearchOverlayContent(
             ) else null,
         )
     } else {
-        SearchResults(content, ui, onOpenVideo, onOpenUser, onLoadMore, onLoadMoreUsers, wideResultsBar)
+        SearchResults(content, ui, onOpenVideo, onOpenUser, onLoadMore, onLoadMoreUsers,
+            // [本地修改] 用命名参数避免与新增的 onLoadMoreArticles 位置参数错位；上游合并时保留。
+            wideResultsBar = wideResultsBar)
     }
 }
