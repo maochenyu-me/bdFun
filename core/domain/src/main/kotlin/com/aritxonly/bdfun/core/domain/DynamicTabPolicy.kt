@@ -14,6 +14,7 @@ object DynamicTabPolicy {
     val defaults: Set<String> = DynamicFeedTab.entries
         .filter { it != DynamicFeedTab.Article }
         .map { it.key }.toSet()
+    // [本地修改] 顺序里保留 article 槽位（开关打开时它排在最后）。上游合并时保留。
     val defaultOrder: List<String> = DynamicFeedTab.entries.map { it.key }
 
     /** 「全部」和首页「推荐」一样始终保留，其它可以关。 */

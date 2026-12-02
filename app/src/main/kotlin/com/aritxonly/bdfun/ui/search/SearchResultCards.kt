@@ -120,7 +120,9 @@ internal fun SearchResultRow(
     onCoverColor: ((Color) -> Unit)? = null,
 ) {
     val coverWidth = 150.dp
-    val coverHeight = coverWidth * 9f / 16f
+    // [本地修改] 专栏条目封面用 16:10（与 BiliPai 一致），视频用 16:9；上游合并时保留。
+    val isArticle = video.articleId > 0L
+    val coverHeight = if (isArticle) coverWidth * 10f / 16f else coverWidth * 9f / 16f
     val view = LocalView.current
     val bounds = remember(view) { CardBoundsHolder(view) }
     val morph = rememberSearchRowMorph(video, morphState, onMorphOpen, onLongPressRect)
@@ -184,6 +186,8 @@ private fun SearchResultInfo(
     // 只给下限而不是写死高度：字号放大或两行标题时右列能自己撑高，
     // 剩余空白交给 SpaceBetween 全落在数据行与 UP 行之间，避免 UP 行被挤出容器裁掉。
     Column(modifier = modifier, verticalArrangement = Arrangement.SpaceBetween) {
+        // [本地修改] 专栏条目按文章展示：标题下方是「阅读/评论」而不是播放/弹幕，底部是作者而不是 UP 徽章。
+        val isArticle = video.articleId > 0L
         Column {
             Text(
                 text = video.title,
@@ -199,30 +203,47 @@ private fun SearchResultInfo(
                 modifier = Modifier.fillMaxWidth().padding(start = 1.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                MetricGlyph(play = true, color = colors.onBackgroundVariant, size = 11.dp)
-                Spacer(Modifier.width(2.dp))
-                Text(
-                    text = formatCount(video.play),
-                    color = colors.onBackgroundVariant,
-                    fontSize = 10.sp,
-                )
-                Spacer(Modifier.width(6.dp))
-                MetricGlyph(play = false, color = colors.onBackgroundVariant, size = 11.dp)
-                Spacer(Modifier.width(2.dp))
-                Text(
-                    text = formatCount(video.danmaku),
-                    color = colors.onBackgroundVariant,
-                    fontSize = 10.sp,
-                )
-                // 发布时间跟着播放量行一起排：不额外占一行，UP 行位置保持原样。
-                if (showDate && video.pubdate > 0L) {
-                    Spacer(Modifier.width(6.dp))
+                if (isArticle) {
                     Text(
-                        text = formatDate(video.pubdate),
+                        text = "${formatCount(video.play)} 阅读 · ${formatCount(video.danmaku)} 评论",
                         color = colors.onBackgroundVariant,
                         fontSize = 10.sp,
-                        maxLines = 1,
                     )
+                    if (showDate && video.pubdate > 0L) {
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = formatDate(video.pubdate),
+                            color = colors.onBackgroundVariant,
+                            fontSize = 10.sp,
+                            maxLines = 1,
+                        )
+                    }
+                } else {
+                    MetricGlyph(play = true, color = colors.onBackgroundVariant, size = 11.dp)
+                    Spacer(Modifier.width(2.dp))
+                    Text(
+                        text = formatCount(video.play),
+                        color = colors.onBackgroundVariant,
+                        fontSize = 10.sp,
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    MetricGlyph(play = false, color = colors.onBackgroundVariant, size = 11.dp)
+                    Spacer(Modifier.width(2.dp))
+                    Text(
+                        text = formatCount(video.danmaku),
+                        color = colors.onBackgroundVariant,
+                        fontSize = 10.sp,
+                    )
+                    // 发布时间跟着播放量行一起排：不额外占一行，UP 行位置保持原样。
+                    if (showDate && video.pubdate > 0L) {
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = formatDate(video.pubdate),
+                            color = colors.onBackgroundVariant,
+                            fontSize = 10.sp,
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
         }
@@ -236,8 +257,11 @@ private fun SearchResultInfo(
             )
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                UpBadge()
-                Spacer(Modifier.width(5.dp))
+                // [本地修改] 专栏是作者不是 UP，不显示 UP 徽章；上游合并时保留。
+                if (!isArticle) {
+                    UpBadge()
+                    Spacer(Modifier.width(5.dp))
+                }
                 Text(
                     text = video.ownerName,
                     color = colors.onBackgroundVariant,

@@ -32,8 +32,6 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 /** 阅读页主体：头图 + 正文 + 互动条 + 评论区（评论由 Activity 通过 header 槽装配）。 */
 @Composable
 internal fun ArticleContent(
-    holder: ArticleDetailStateHolder,
-    state: ArticleUiState,
     detail: ArticleDetail,
     onImageClick: (String) -> Unit,
     onLinkClick: (String) -> Unit,
@@ -51,8 +49,9 @@ internal fun ArticleContent(
         Column(Modifier.padding(horizontal = 16.dp)) {
             ArticleBlocks(detail.blocks, onImageClick, onLinkClick)
         }
-        ArticleActions(detail, holder, state)
-        Spacer(Modifier.height(16.dp))
+        // [本地修改] 互动移到页面底部胶囊（ArticleInteractionDock），正文末尾不再画文字操作条；
+        // 留出 80dp 避免最后一行被底部胶囊/输入条遮住。上游合并时保留。
+        Spacer(Modifier.height(80.dp))
     }
 }
 
@@ -95,29 +94,6 @@ private fun ArticleHeader(detail: ArticleDetail) {
                 fontSize = 11.sp,
             )
         }
-    }
-}
-
-@Composable
-private fun ArticleActions(detail: ArticleDetail, holder: ArticleDetailStateHolder, state: ArticleUiState) {
-    Spacer(Modifier.height(16.dp))
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(20.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = if (state.interaction.liked) "已赞" else "点赞",
-            color = if (state.interaction.liked) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onBackground,
-            fontSize = 13.sp,
-            modifier = Modifier.tapNoRipple { holder.toggleLike() },
-        )
-        Text(
-            text = if (state.interaction.favorited) "已收藏" else "收藏",
-            color = if (state.interaction.favorited) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onBackground,
-            fontSize = 13.sp,
-            modifier = Modifier.tapNoRipple { holder.toggleFavorite() },
-        )
     }
 }
 

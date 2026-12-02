@@ -108,11 +108,14 @@ internal fun rememberMainShellState(background: Color): MainShellState {
 
 @Composable
 private fun rememberDynamicTabState(ui: MainShellUiStateHolder): DynamicTabState {
-    // [本地修改] 专栏分段只在设置开关打开时出现；上游合并时保留。
+    // [本地修改] 专栏分段只在设置开关打开时出现；打开后无视旧的 tab 勾选，强制加入。
+    // 否则老用户的 dynamic_feed_tabs 集合里没有 article，开关开了也看不到。上游合并时保留。
     val articleEnabled = AppGraph.settings.articleInDynamic
+    val articleKey = com.aritxonly.bdfun.core.domain.DynamicFeedTab.Article.key
     val tabs = com.aritxonly.bdfun.core.domain.DynamicTabPolicy.ordered(
-        AppGraph.settings.dynamicFeedTabs, AppGraph.settings.dynamicFeedTabOrder,
-    ).filter { articleEnabled || it.key != com.aritxonly.bdfun.core.domain.DynamicFeedTab.Article.key }
+        if (articleEnabled) AppGraph.settings.dynamicFeedTabs + articleKey else AppGraph.settings.dynamicFeedTabs,
+        AppGraph.settings.dynamicFeedTabOrder,
+    ).filter { articleEnabled || it.key != articleKey }
     LaunchedEffect(tabs) {
         if (tabs.isNotEmpty() && tabs.none { it.key == ui.dynamicTab }) {
             ui.dynamicTab = tabs.first().key

@@ -118,9 +118,12 @@ internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.videoResultRows
         } else null
         val itemContext = LocalContext.current
         val cardRadiusPx = with(LocalDensity.current) { 10.dp.toPx() }
+        // [本地修改] 专栏条目没有视频可放大：禁用一镜到底，直接交给正在的 onOpenVideo 分流到阅读页。上游合并时保留。
+        val isArticle = video.articleId > 0L
+        val useOneTake = enableOneTake && !isArticle
         val open = {
             onBeforeOpen?.invoke(video)
-            if (enableOneTake) {
+            if (useOneTake) {
                 oneTake.open(itemContext, video, cardRadiusPx) { onOpenVideo(video) }
             } else {
                 onOpenVideo(video)
@@ -142,7 +145,7 @@ internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.videoResultRows
         SearchResultRow(
             video = video,
             onClick = open,
-            modifier = (if (enableOneTake) oneTake.modifier else Modifier)
+            modifier = (if (useOneTake) oneTake.modifier else Modifier)
                 .then(itemModifier)
                 .then(animateRemoval)
                 .then(particleAnchor),

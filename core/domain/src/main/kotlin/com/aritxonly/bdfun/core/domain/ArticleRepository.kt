@@ -22,14 +22,11 @@ interface ArticleActionsRepository {
 /**
  * 专栏评论区身份。
  *
- * 与 BiliPai 对齐：有 dyn_id_str 时用动态 id + type 17；
- * 否则用 `article:{id}` 作为 oid（本 App 评论页接受字符串 oid）。
+ * 与 BiliPai 对齐：专栏评论的 oid 是**文章 id**、type = 12（不是动态 type 17）。
+ * BiliPai `ArticleComments` 构造的 basic 就是 `comment_id_str = articleId, comment_type = 12`，
+ * 之前的 dyn_id/type 17 会拿到动态评论或空列表。
  */
-data class ArticleCommentTarget(val oid: String, val type: Int = 17)
+data class ArticleCommentTarget(val oid: String, val type: Int = 12)
 
 fun articleCommentTarget(articleId: Long, dynamicId: String): ArticleCommentTarget =
-    if (dynamicId.isNotBlank()) {
-        ArticleCommentTarget(dynamicId, 17)
-    } else {
-        ArticleCommentTarget("article:$articleId", 17)
-    }
+    ArticleCommentTarget(articleId.toString(), 12)

@@ -37,17 +37,27 @@ internal fun ResultsTabHeader(
         listOf("视频", "番剧", "影视", "用户")
     }
     val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
-    Box(
+    androidx.compose.foundation.layout.BoxWithConstraints(
         modifier = modifier.height(42.dp),
     ) {
+        // [本地修改] 5 个 tab 时按可用宽度收窄 itemWidth，并给右侧筛选按钮留出 52dp，
+        // 避免「专栏」被漏斗按钮盖住；4 个 tab 时保持原 58dp。上游合并时保留。
+        val itemWidth = if (includeArticles) {
+            val reserved = 52.dp
+            val perItem = (maxWidth - reserved) / options.size
+            perItem.coerceIn(46.dp, 58.dp)
+        } else {
+            58.dp
+        }
         TeakPagerTabs(
             options = options,
             selected = tab,
             onSelect = onTabChange,
-            itemWidth = 58.dp,
+            itemWidth = itemWidth,
             position = position,
-            modifier = Modifier.align(if (wide) Alignment.CenterEnd else Alignment.Center)
-                .padding(end = if (wide) 64.dp else 0.dp),
+            modifier = Modifier.align(if (wide) Alignment.CenterEnd else Alignment.CenterStart)
+                .padding(start = if (wide) 0.dp else 12.dp)
+                .padding(end = if (wide) 64.dp else 52.dp),
         )
         // 漏斗：和收藏页同款的玻璃形变菜单，从按钮自身矩形长成筛选面板。
         TeakMorphMenuAnchor(

@@ -27,8 +27,9 @@ internal fun LazyGridScope.libraryModeGridItems(
         // 队列必须在点击时、跳转前就准备好：一镜到底会由系统动画自己起 VideoActivity，
         // onOpenVideo 只是动画失败时的兜底，正常路径根本不执行，写在那里等于没准备。
         onBeforeOpen = { video ->
-            if (!content.batchMode) {
+            if (!content.batchMode && video.articleId == 0L) {
                 // 稍后再看把整页当成一个本地合集；收藏/历史只保留普通连播队列。
+                // [本地修改] 专栏条目不准备视频播放队列；上游合并时保留。
                 if (layout.mode == 2) {
                     actions.onPrepareCollection(queueRows, video.bvid, "稍后再看")
                 } else {

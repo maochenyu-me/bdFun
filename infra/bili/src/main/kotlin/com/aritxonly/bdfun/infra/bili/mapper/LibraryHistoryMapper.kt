@@ -21,10 +21,16 @@ internal fun mapHistoryPage(data: JSONObject): HistoryPage {
         // [本地修改] 专栏条目没有 bvid，按 business=article 保留；上游合并时保留这段判断。
         if (bvid.isBlank() && business !in ARTICLE_BUSINESS) return@mapNotNull null
         val stat = item.optJSONObject("stat") ?: item.optJSONObject("videos")
+        // [本地修改] 专栏历史封面字段可能是 cover / pic / covers[0]，任一非空；上游合并时保留。
+        val coverUrl = listOf(
+            item.s("cover"),
+            item.s("pic"),
+            item.optJSONArray("covers")?.optString(0).orEmpty(),
+        ).firstOrNull { it.isNotBlank() }.orEmpty()
         HistoryItem(
             bvid = bvid,
             title = item.s("title"),
-            cover = image(item.s("cover"), 420),
+            cover = image(coverUrl, 420),
             author = item.s("author_name"),
             viewedAt = item.l("view_at"),
             progress = item.optInt("progress", 0),

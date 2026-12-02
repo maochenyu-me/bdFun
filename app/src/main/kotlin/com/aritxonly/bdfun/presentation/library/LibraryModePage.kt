@@ -295,7 +295,7 @@ internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.libraryGridHead
                 androidx.compose.runtime.DisposableEffect(holder) {
                     onDispose { holder.close() }
                 }
-                com.aritxonly.bdfun.presentation.article.ArticleFavoriteStrip(holder) { item ->
+                com.aritxonly.bdfun.presentation.article.ArticleFavoriteSection(holder) { item ->
                     context.startActivity(com.aritxonly.bdfun.navigation.createRouteIntent(
                         context, com.aritxonly.bdfun.core.navigation.Route.Article(item.articleId, title = item.title),
                     ))

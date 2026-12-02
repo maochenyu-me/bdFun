@@ -109,6 +109,31 @@ class ArticleActivity : ComponentActivity() {
                             ),
                             slots = com.aritxonly.bdfun.ui.ActivityPageSlots(
                                 overlay = {
+                                    // [本地修改] 底部互动胶囊（BiliPai 同款四项）常驻；
+                                    // 评论输入条由 CommentReplyBar 自己按 replyTarget 决定是否出现，盖在它上面。上游合并时保留。
+                                    val detail = state.detail
+                                    if (detail != null) {
+                                        com.aritxonly.bdfun.presentation.article.ArticleInteractionDock(
+                                            article = detail,
+                                            interaction = state.interaction,
+                                            commentCount = null,
+                                            onShare = {
+                                                runCatching {
+                                                    startActivity(
+                                                        com.aritxonly.bdfun.presentation.article
+                                                            .articleShareIntent(detail),
+                                                    )
+                                                }
+                                            },
+                                            onFavorite = { holder.toggleFavorite() },
+                                            onComment = {
+                                                // 与视频页评论 composer 同一条路径：直接进入编辑态。
+                                                pageState.replyEditing = true
+                                            },
+                                            onLike = { holder.toggleLike() },
+                                            modifier = Modifier.align(Alignment.BottomCenter),
+                                        )
+                                    }
                                     CommentReplyBar(modifier = Modifier.align(Alignment.BottomCenter))
                                 },
                             ),
@@ -180,8 +205,6 @@ private fun ArticleBody(
         header = {
             item(key = "article-content") {
                 ArticleContent(
-                    holder = holder,
-                    state = state,
                     detail = detail,
                     onImageClick = { url -> photo.open(articleImages, articleImages.indexOf(url)) },
                     onLinkClick = onLinkClick,
