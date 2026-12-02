@@ -72,7 +72,8 @@ internal fun SearchResults(
         ) {
             val context = androidx.compose.ui.platform.LocalContext.current
             val articleScope = androidx.compose.runtime.rememberCoroutineScope()
-            SearchResultPager(presentation, content, onOpenVideo, onOpenUser, onLoadMore, onLoadMoreUsers,
+            SearchResultPager(
+                presentation, content, onOpenVideo, onOpenUser, onLoadMore, onLoadMoreUsers,
                 onLoadMoreArticles = {
                     articleScope.launch { com.aritxonly.bdfun.AppGraph.searchStateHolder().loadMoreArticles() }
                 },
@@ -87,21 +88,12 @@ internal fun SearchResults(
         // Tab / 筛选按钮固定不动，只跟随页面本身的滚动，不再随列表上移。
         CompositionLocalProvider(LocalTeakBackdrop provides presentation.backdrop) {
             val header: @Composable (Modifier) -> Unit = { extra ->
-                ResultsTabHeader(
-                    tab = tab,
-                    onTabChange = onTabChange,
-                    position = presentation.position,
+                SearchResultTabsHeader(
+                    ui = ui,
+                    presentation = presentation,
                     filterMenu = filterMenu,
-                    filters = filters,
-                    onFiltersChange = onFiltersChange,
-                    onApplyFilters = onApplyFilters,
-                    includeArticles = presentation.includeArticles,
-                    modifier = extra.fillMaxWidth().graphicsLayer {
-                        // 恢复原来“滚上去”的运动，但整条画在独立 Popup 里，
-                        // 不进入顶栏 progressive blur 的录制层，因此不会被模糊。
-                        translationY = -48.dp.toPx() * tabsAway
-                        alpha = 1f - tabsAway
-                    },
+                    tabsAway = tabsAway,
+                    modifier = extra,
                 )
             }
             SearchResultsChrome(
@@ -116,6 +108,34 @@ internal fun SearchResults(
         }
         }
     }
+}
+
+/** 结果页 Tab 行：画在独立 Popup 里，不进入顶栏 progressive blur 的录制层。 */
+@Composable
+private fun SearchResultTabsHeader(
+    ui: SearchPresentationStateHolder,
+    presentation: SearchResultsPresentation,
+    filterMenu: SearchFilterMenuController,
+    tabsAway: Float,
+    modifier: Modifier,
+) {
+    ResultsTabHeader(
+        tab = ui.tab,
+        onTabChange = { ui.tab = it },
+        position = presentation.position,
+        filterMenu = filterMenu,
+        filters = ui.filters,
+        onFiltersChange = { ui.filters = it },
+        // 应用筛选要写回 appliedFilters：搜索 effect 只观察它，写 filters 不会触发重新搜索。
+        onApplyFilters = { ui.appliedFilters = it },
+        includeArticles = presentation.includeArticles,
+        modifier = modifier.fillMaxWidth().graphicsLayer {
+            // 恢复原来“滚上去”的运动，但整条画在独立 Popup 里，
+            // 不进入顶栏 progressive blur 的录制层，因此不会被模糊。
+            translationY = -48.dp.toPx() * tabsAway
+            alpha = 1f - tabsAway
+        },
+    )
 }
 
 /**

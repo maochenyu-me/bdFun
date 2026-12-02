@@ -36,8 +36,8 @@ internal fun LazyGridScope.searchArticleResultItems(
     pageColors: top.yukonga.miuix.kmp.theme.Colors,
     onOpen: (SearchArticleItem) -> Unit,
 ) {
-    val items = content.articles
-    if (items.isEmpty() && content.articlePaging.loadingMore) {
+    val items = content.article.articles
+    if (items.isEmpty() && content.article.paging.loadingMore) {
         videoResultSkeleton(count = 5, keyPrefix = "article-skeleton")
     }
     itemsIndexed(items = items, key = { index, item -> "article-$index-${item.id}" }) { _, item ->
@@ -59,7 +59,7 @@ internal fun LazyGridScope.searchArticlePageFooter(
     content: SearchUiState,
     pageColors: top.yukonga.miuix.kmp.theme.Colors,
 ) {
-    if (content.articlePaging.loadingMore) {
+    if (content.article.paging.loadingMore) {
         item(key = "article-loading-footer", span = { GridItemSpan(maxLineSpan) }) {
             Text(
                 text = "正在加载…",
@@ -68,7 +68,7 @@ internal fun LazyGridScope.searchArticlePageFooter(
                 modifier = Modifier.padding(vertical = 16.dp),
             )
         }
-    } else if (content.articles.isNotEmpty() && content.articlePaging.end) {
+    } else if (content.article.articles.isNotEmpty() && content.article.paging.end) {
         item(key = "article-end-footer", span = { GridItemSpan(maxLineSpan) }) {
             Text(
                 text = "没有更多了",

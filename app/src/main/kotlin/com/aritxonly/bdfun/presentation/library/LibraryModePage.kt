@@ -283,28 +283,31 @@ internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.libraryGridHead
 
     // [本地修改] 收藏页专栏区块：开关打开且登录时显示，关闭时与原来完全一致。上游合并时保留。
     if (mode == 0) {
-        item(key = "article-favorites", span = { GridItemSpan(maxLineSpan) }) {
-            val enabled = com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings.current.articleInFavorite
-            if (enabled) {
-                val context = androidx.compose.ui.platform.LocalContext.current
-                val holder = androidx.compose.runtime.remember {
-                    com.aritxonly.bdfun.presentation.article.ArticleFavoriteStateHolder(
-                        com.aritxonly.bdfun.AppGraph.articleRepository(),
-                    )
-                }
-                androidx.compose.runtime.DisposableEffect(holder) {
-                    onDispose { holder.close() }
-                }
-                com.aritxonly.bdfun.presentation.article.ArticleFavoriteSection(holder) { item ->
-                    context.startActivity(com.aritxonly.bdfun.navigation.createRouteIntent(
-                        context, com.aritxonly.bdfun.core.navigation.Route.Article(item.articleId, title = item.title),
-                    ))
-                }
+        libraryArticleFavoritesItem()
+    }
+}
+
+/** 收藏页的「专栏收藏」区块：开关打开时显示，关闭时不渲染任何内容。 */
+private fun androidx.compose.foundation.lazy.grid.LazyGridScope.libraryArticleFavoritesItem() {
+    item(key = "article-favorites", span = { GridItemSpan(maxLineSpan) }) {
+        val enabled = com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings.current.articleInFavorite
+        if (enabled) {
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val holder = androidx.compose.runtime.remember {
+                com.aritxonly.bdfun.presentation.article.ArticleFavoriteStateHolder(
+                    com.aritxonly.bdfun.AppGraph.articleRepository(),
+                )
+            }
+            androidx.compose.runtime.DisposableEffect(holder) {
+                onDispose { holder.close() }
+            }
+            com.aritxonly.bdfun.presentation.article.ArticleFavoriteSection(holder) { item ->
+                context.startActivity(com.aritxonly.bdfun.navigation.createRouteIntent(
+                    context, com.aritxonly.bdfun.core.navigation.Route.Article(item.articleId, title = item.title),
+                ))
             }
         }
     }
-
-
 }
 
 internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.libraryGridFooter(

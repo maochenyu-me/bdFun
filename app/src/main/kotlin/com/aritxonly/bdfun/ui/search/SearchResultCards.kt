@@ -199,53 +199,7 @@ private fun SearchResultInfo(
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(3.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(start = 1.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (isArticle) {
-                    Text(
-                        text = "${formatCount(video.play)} 阅读 · ${formatCount(video.danmaku)} 评论",
-                        color = colors.onBackgroundVariant,
-                        fontSize = 10.sp,
-                    )
-                    if (showDate && video.pubdate > 0L) {
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = formatDate(video.pubdate),
-                            color = colors.onBackgroundVariant,
-                            fontSize = 10.sp,
-                            maxLines = 1,
-                        )
-                    }
-                } else {
-                    MetricGlyph(play = true, color = colors.onBackgroundVariant, size = 11.dp)
-                    Spacer(Modifier.width(2.dp))
-                    Text(
-                        text = formatCount(video.play),
-                        color = colors.onBackgroundVariant,
-                        fontSize = 10.sp,
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    MetricGlyph(play = false, color = colors.onBackgroundVariant, size = 11.dp)
-                    Spacer(Modifier.width(2.dp))
-                    Text(
-                        text = formatCount(video.danmaku),
-                        color = colors.onBackgroundVariant,
-                        fontSize = 10.sp,
-                    )
-                    // 发布时间跟着播放量行一起排：不额外占一行，UP 行位置保持原样。
-                    if (showDate && video.pubdate > 0L) {
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = formatDate(video.pubdate),
-                            color = colors.onBackgroundVariant,
-                            fontSize = 10.sp,
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
+            SearchResultMetricRow(video = video, isArticle = isArticle, showDate = showDate)
         }
         if (!metaLabel.isNullOrBlank()) {
             // 个人主页投稿页：底部换成发布时间，不再显示 UP 名字。
@@ -270,6 +224,50 @@ private fun SearchResultInfo(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+        }
+    }
+}
+
+/** 播放/弹幕（专栏为阅读/评论）+ 发布时间的度量行。 */
+@Composable
+private fun SearchResultMetricRow(video: VideoItem, isArticle: Boolean, showDate: Boolean) {
+    val colors = MiuixTheme.colorScheme
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 1.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (isArticle) {
+            Text(
+                text = "${formatCount(video.play)} 阅读 · ${formatCount(video.danmaku)} 评论",
+                color = colors.onBackgroundVariant,
+                fontSize = 10.sp,
+            )
+        } else {
+            MetricGlyph(play = true, color = colors.onBackgroundVariant, size = 11.dp)
+            Spacer(Modifier.width(2.dp))
+            Text(
+                text = formatCount(video.play),
+                color = colors.onBackgroundVariant,
+                fontSize = 10.sp,
+            )
+            Spacer(Modifier.width(6.dp))
+            MetricGlyph(play = false, color = colors.onBackgroundVariant, size = 11.dp)
+            Spacer(Modifier.width(2.dp))
+            Text(
+                text = formatCount(video.danmaku),
+                color = colors.onBackgroundVariant,
+                fontSize = 10.sp,
+            )
+        }
+        // 发布时间跟着播放量行一起排：不额外占一行，UP 行位置保持原样。
+        if (showDate && video.pubdate > 0L) {
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = formatDate(video.pubdate),
+                color = colors.onBackgroundVariant,
+                fontSize = 10.sp,
+                maxLines = 1,
+            )
         }
     }
 }

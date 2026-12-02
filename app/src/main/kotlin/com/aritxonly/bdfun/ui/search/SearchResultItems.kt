@@ -39,7 +39,7 @@ internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.searchResultSta
     pageColors: top.yukonga.miuix.kmp.theme.Colors,
 ) {
     val results = content.results
-    val users = content.users
+    val users = content.userTab.users
     val loading = content.loading
     val error = content.error
     // 首个结果页的加载交给结果列表自己的骨架，这里只保留错误提示。
@@ -249,7 +249,7 @@ internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.searchUserResul
     content: com.aritxonly.bdfun.feature.search.application.SearchUiState,
     pageColors: top.yukonga.miuix.kmp.theme.Colors, onOpenUser: (SearchUser) -> Unit,
 ) {
-    val users = content.users
+    val users = content.userTab.users
     val loading = content.loading
     val loadedOnce = content.loadedOnce
     val error = content.error
@@ -272,7 +272,7 @@ internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.searchUserResul
         }
     }
     if (users.isNotEmpty()) {
-        videoResultFooter(loadingMore = content.userPaging.loadingMore, end = content.userPaging.end, colors = pageColors)
+        videoResultFooter(loadingMore = content.userTab.paging.loadingMore, end = content.userTab.paging.end, colors = pageColors)
     }
 }
 

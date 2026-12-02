@@ -38,11 +38,11 @@ internal fun SearchResultList(
     // 只有视频 Tab 有分页：滑到接近底部就拉下一页；drop(1) 忽略进入页面时的首次布局。
     // 结果数量用 rememberUpdatedState 读最新值，否则 effect 会一直拿第一次的 20 条判断阈值。
     val resultsSize by androidx.compose.runtime.rememberUpdatedState(content.results.size)
-    val usersSize by androidx.compose.runtime.rememberUpdatedState(content.users.size)
+    val usersSize by androidx.compose.runtime.rememberUpdatedState(content.userTab.users.size)
     val loadMore by androidx.compose.runtime.rememberUpdatedState(onLoadMore)
     val loadMoreUsers by androidx.compose.runtime.rememberUpdatedState(onLoadMoreUsers)
     // [本地修改] 专栏页续页与数量；上游合并时保留。
-    val articleSize by androidx.compose.runtime.rememberUpdatedState(content.articles.size)
+    val articleSize by androidx.compose.runtime.rememberUpdatedState(content.article.articles.size)
     val loadMoreArticles by androidx.compose.runtime.rememberUpdatedState(onLoadMoreArticles)
     if (page == 0 || page == 3 || page == 4) {
         LaunchedEffect(listState, page) {

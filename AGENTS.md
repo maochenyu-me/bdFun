@@ -1232,3 +1232,13 @@ D
 - 测试：`ArticleContentParserTest`（5 项，段落/引用/列表/代码/图片/HTML 回退/富文本 span/颜色）、`SettingsRoundTripTest` 补 5 条、`SearchStateHolderTest.Fake` 补 `articles`、`JsonSettingsIndexCodecTest` 计数 116→121。
 - 验证：`:app:assembleDebug`、`:app:assembleRelease`（R8 fullMode）、`:app:testDebugUnitTest`(592 全过)、`:infra:bili:testDebugUnitTest`、`checkLayering`(PSI 0 violations) 通过；`infra:storage` 仅既有 Windows `renameTo` 问题失败（HEAD 同样失败）。
 - **未做/待真机**：收藏页专栏目前是顶部横条而非独立分类页（bdFun 收藏夹结构是视频收藏夹，未重构）；文集上下篇、视频笔记(note)未接；解析器样本为结构探针非真实抓包，需装机验证真实专栏正文与评论。
+
+### 2026-12-03 文集目录/正文大纲与尺寸门禁清零
+
+- 文集目录：入口在「标题/作者之后、正文之前」（对齐 BiliPai 的 article-collection 位置），浮层是全高 BottomSheet（ArticleCollectionCatalog.kt），含封面/作者/篇数、「定位正在阅读」、当前篇高亮；点篇在同 Activity 内换文章（replace 语义），换文章用 key(articleId) 整块重建正文+滚动。开关 rticle_collection_catalog，默认关。
+- 正文大纲：core:domain 的 uildArticleOutline 只取 Heading 块；入口在顶栏（LucideIcons.Captions，不是三点），点条目跳转。开关 rticle_outline，默认关。大纲模式下正文块逐块渲染、key 前缀 rticle-block-；非大纲模式整块渲染（与未加功能时一致）。
+- 大纲高亮「正在阅读」偏一格的根因不是锁定，而是**判读线语义**：LazyListItemInfo.offset 相对内容区起点（即视口顶部），判读线贴视口上沿时标题滚进顶栏毛玻璃还算「未进入」。修法：判读线 = 状态栏 + TopBarHeight + 8dp，高亮 = 包含判读线的块（core:domain.resolveArticleReadLineBlock，有 JVM 测试），跳转与判读线共用同一条线。
+- 跳转落点：nimateScrollToItem 的停靠**不精确**（实测停在目标前一项的中间），只用它快速定位，落地后再按目标 item 的实测 offset scroll { scrollBy() } 精确校正到判读线；动画期间锁定高亮、结束后交还滚动位置。
+- 深色模式正文看不清两处修复：引用块文字从 secondaryColor() 改回 contentColor()（surfaceContainer 底+灰字在深色下几乎不可读）；富文本 span 颜色按背景亮度做可读性校正（ArticleBlocks.isReadableOn，亮度阈值 0.45/0.72），编辑器写死的黑字/亮紫字在深色模式回退主题色。
+- 尺寸门禁（**首次真正清零**）：checkKotlinSizes 0 violations、checkLayering 全套通过。ArticleActivity 只留窗口壳，正文装配在 presentation/article/ArticlePage.kt+ArticleCommentSection.kt；SearchUiState 的 users/userPaging 收成 SearchUserTabState、articles/articlePaging 收成 SearchArticleState（**reads 必须跟写**，搜 content.users/content.articlePaging 的历史调用点已同步）；search() 三段请求拆 searchUsersFirst/searchVideosPhase/searchPgcPhase，revision 守卫与请求顺序逐行保持；AppContainer 的工厂用同包扩展文件模式（AppContainerArticle.kt/AppContainerLogin.kt，参照 AppContainerWatchStats.kt），**扩展属性每次访问新建实例**（专栏仓储无状态，调用点都在建 holder 时取一次，可接受；有状态的别这么拆）。之前「checkLayering 全过」的记录在尺寸项超标时是**假的**：checkKotlinSizes 先失败，后续层规则根本没跑。
+- 验证：:app:assembleDebug/ssembleRelease、:app:testDebugUnitTest、:core:domain:test 通过；真机验证过文集入口位置、目录浮层/定位/同页翻篇、大纲跳转落点与高亮（文章 cv207413，4 个标题块）、引用块配色。infra:storage Windows enameTo 既有环境问题失败（HEAD 同样失败）。未做：文集上下篇的真机回归（代码未动）、宽屏布局走查。

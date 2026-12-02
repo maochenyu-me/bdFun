@@ -3,6 +3,9 @@ package com.aritxonly.bdfun
 import android.content.Context
 import com.aritxonly.bdfun.data.BiliApi
 import com.aritxonly.bdfun.data.SentHistoryStore
+import com.aritxonly.bdfun.di.articleActionsRepository
+import com.aritxonly.bdfun.di.articleRepository
+import com.aritxonly.bdfun.di.createQrLogin
 import com.aritxonly.bdfun.di.watchStatsStateHolder
 import com.aritxonly.bdfun.data.SettingsStore
 import com.aritxonly.bdfun.data.UserProfile

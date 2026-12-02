@@ -91,7 +91,7 @@ class SearchStateHolderTest {
         assertEquals(listOf("users:word", "videos:word", "videos:word"), source.calls)
         assertEquals(listOf(90L, 180L), waits)
         assertEquals(SearchRequest("word", "click", 5, null, null), source.requests.last())
-        assertEquals(listOf(user), holder.state.value.users)
+        assertEquals(listOf(user), holder.state.value.userTab.users)
         assertFalse(holder.state.value.loading)
         assertTrue(holder.state.value.loadedOnce)
     }
@@ -125,7 +125,7 @@ class SearchStateHolderTest {
         holder.loadHotKeywords(true); holder.search("word", SearchFilterState())
         holder.search(null, SearchFilterState())
         assertTrue(holder.state.value.results.isEmpty())
-        assertTrue(holder.state.value.users.isEmpty())
+        assertTrue(holder.state.value.userTab.users.isEmpty())
         assertFalse(holder.state.value.loadedOnce)
         assertFalse(holder.state.value.loading)
         assertEquals(listOf(SearchHotWord("热词")), holder.state.value.hotKeywords)
@@ -213,12 +213,12 @@ class SearchStateHolderTest {
         }
         val holder = SearchStateHolder(source, wait = {})
         holder.search("word", SearchFilterState())
-        assertFalse(holder.state.value.userPaging.end)
+        assertFalse(holder.state.value.userTab.paging.end)
         holder.loadMoreUsers()
         assertEquals(listOf(1, 2), source.userPages)
-        assertEquals(SEARCH_PAGE_SIZE + 3, holder.state.value.users.size)
-        assertTrue(holder.state.value.userPaging.end)
-        assertFalse(holder.state.value.userPaging.loadingMore)
+        assertEquals(SEARCH_PAGE_SIZE + 3, holder.state.value.userTab.users.size)
+        assertTrue(holder.state.value.userTab.paging.end)
+        assertFalse(holder.state.value.userTab.paging.loadingMore)
     }
 
     @Test fun aNewSearchResetsThePagingCursor() = runBlocking {
