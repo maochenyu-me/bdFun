@@ -42,7 +42,7 @@ class FileRecommendationStorage(private val directory: File) : RecommendationSto
         check(directory.exists() || directory.mkdirs())
         val temporary = File(directory, "recommendation_v1.tmp")
         temporary.outputStream().use { stream -> stream.write(text.toByteArray(Charsets.UTF_8)); stream.fd.sync() }
-        check(temporary.renameTo(file)) { "推荐记录替换失败" }
+        atomicReplace(temporary, file)
     }
     companion object { const val MAX_BYTES = 4 * 1024 * 1024 }
 }

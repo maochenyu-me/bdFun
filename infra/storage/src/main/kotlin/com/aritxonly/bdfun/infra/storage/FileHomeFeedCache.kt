@@ -26,7 +26,8 @@ class FileHomeFeedCache(private val file: File) : HomeFeedCache {
         items.take(24).forEach { values.put(codec.encode(Route.Video(it.bvid, it.aid, it))) }
         val temp = File(file.path + ".tmp")
         temp.writeText(values.toString())
-        if (!temp.renameTo(file)) { temp.delete(); throw java.io.IOException("无法替换首页缓存") }
+        // renameTo 在 Windows 上不能覆盖已存在文件，第二次写入必失败；走跨平台的原子替换。
+        atomicReplace(temp, file)
     }
     private suspend fun <T> access(block: () -> T): Outcome<T> = withContext(Dispatchers.IO) {
         try { Outcome.Success(block()) }

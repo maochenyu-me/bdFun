@@ -1242,3 +1242,10 @@ D
 - 深色模式正文看不清两处修复：引用块文字从 secondaryColor() 改回 contentColor()（surfaceContainer 底+灰字在深色下几乎不可读）；富文本 span 颜色按背景亮度做可读性校正（ArticleBlocks.isReadableOn，亮度阈值 0.45/0.72），编辑器写死的黑字/亮紫字在深色模式回退主题色。
 - 尺寸门禁（**首次真正清零**）：checkKotlinSizes 0 violations、checkLayering 全套通过。ArticleActivity 只留窗口壳，正文装配在 presentation/article/ArticlePage.kt+ArticleCommentSection.kt；SearchUiState 的 users/userPaging 收成 SearchUserTabState、articles/articlePaging 收成 SearchArticleState（**reads 必须跟写**，搜 content.users/content.articlePaging 的历史调用点已同步）；search() 三段请求拆 searchUsersFirst/searchVideosPhase/searchPgcPhase，revision 守卫与请求顺序逐行保持；AppContainer 的工厂用同包扩展文件模式（AppContainerArticle.kt/AppContainerLogin.kt，参照 AppContainerWatchStats.kt），**扩展属性每次访问新建实例**（专栏仓储无状态，调用点都在建 holder 时取一次，可接受；有状态的别这么拆）。之前「checkLayering 全过」的记录在尺寸项超标时是**假的**：checkKotlinSizes 先失败，后续层规则根本没跑。
 - 验证：:app:assembleDebug/ssembleRelease、:app:testDebugUnitTest、:core:domain:test 通过；真机验证过文集入口位置、目录浮层/定位/同页翻篇、大纲跳转落点与高亮（文章 cv207413，4 个标题块）、引用块配色。infra:storage Windows enameTo 既有环境问题失败（HEAD 同样失败）。未做：文集上下篇的真机回归（代码未动）、宽屏布局走查。
+
+### 2026-12-03 Windows renameTo 测试失败修复
+
+- 根因：java.io.File.renameTo 在 Windows 上当目标已存在时直接返回 false（POSIX 是覆盖语义），「先写临时文件再替换」的原子写模式在 Windows 单元测试里第二次写入必失败——FileRecommendationStorageTest.clearingCurrentAccountDoesNotDeleteOtherAccounts 是首个受害者。
+- 修法：infra:storage 新增 internal atomicReplace(temporary, target)（AtomicFileReplace.kt），用 Files.move + ATOMIC_MOVE/REPLACE_EXISTING，ATOMIC_MOVE 不支持的平台回退普通替换；FileRecommendationStorage 与 FileHomeFeedCache 都改走它（首页缓存每次刷新都要覆盖重写，同样有 bug，只是原测试没写第二轮）。FileHomeFeedCacheTest 补 repeatedWritesOverwriteExistingCache。
+- AndroidVideoCacheStorage/ProfileImageCache 的 renameTo 后已有 copyTo(overwrite) 兜底、且只在 Android 运行，本次不动。
+- 教训：**全仓 renameTo 覆盖式替换都必须走 atomicReplace**；新写存储代码时直接用它，不要再写 renameTo+check。

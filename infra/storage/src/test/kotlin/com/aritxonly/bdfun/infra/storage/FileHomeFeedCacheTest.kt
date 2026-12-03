@@ -21,4 +21,18 @@ class FileHomeFeedCacheTest {
             assertTrue(first.read() is Outcome.Failure)
         } finally { dir.deleteRecursively() }
     }
+
+    @Test fun repeatedWritesOverwriteExistingCache() = runBlocking {
+        val dir = Files.createTempDirectory("home-cache-rewrite").toFile()
+        try {
+            val cache = FileHomeFeedCache(java.io.File(dir, "1.json"))
+            val first = (1..5).map { VideoItem("BV$it", it.toLong(), "旧标题", "cover", "UP", "face", 1, 2, 3, 4, 5) }
+            val second = (6..8).map { VideoItem("BV$it", it.toLong(), "新标题", "cover", "UP", "face", 1, 2, 3, 4, 5) }
+            // 首页每次刷新都会重写缓存：第二次写入必须覆盖而不是失败
+            // （Windows 上 File.renameTo 不能覆盖已存在文件，这里正是当初的回归点）。
+            assertEquals(Outcome.Success(Unit), cache.write(first))
+            assertEquals(Outcome.Success(Unit), cache.write(second))
+            assertEquals(Outcome.Success(second), cache.read())
+        } finally { dir.deleteRecursively() }
+    }
 }
