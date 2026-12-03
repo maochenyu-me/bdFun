@@ -18,6 +18,27 @@ class VideoPlayerAssemblyTest {
         assertEquals(500L, output.presentation.resumePositionMs)
         assertTrue(output.presentation.immersiveStatusBar)
     }
+    @Test fun unknownQualityUsesListVerticalFlag() {
+        // 打开瞬间 playurl 还没回来：必须靠列表维度标志判成竖屏，
+        // 否则会先渲染横屏 chrome（系统栏 / 推荐缩略卡）再切回竖屏，看起来像闪一下。
+        val vertical = video.copy(extras = video.extras.copy(cardFlags = VideoCardFlags(isVertical = true)))
+        val output = assembleVideoPlayer(content().copy(video = vertical), VideoPlayerFlags(true, false, false))
+        assertTrue(output.presentation.portraitVideo)
+
+        val horizontal = assembleVideoPlayer(content(), VideoPlayerFlags(true, false, false))
+        assertFalse(horizontal.presentation.portraitVideo)
+    }
+
+    @Test fun knownQualityWinsOverListVerticalFlag() {
+        // 清晰度尺寸到达后以真实轨道比例为准，不被列表标志带偏。
+        val quality = Quality(64, "1080P", 1920, 1080, "30", "avc", "url")
+        val staleVertical = video.copy(extras = video.extras.copy(cardFlags = VideoCardFlags(isVertical = true)))
+        val output = assembleVideoPlayer(
+            content().copy(video = staleVertical, quality = quality), VideoPlayerFlags(true, false, false),
+        )
+        assertFalse(output.presentation.portraitVideo)
+    }
+
     @Test fun manualQualityAndLiveApplicationStateReachExistingControls() {
         val quality = Quality(64, "720P", 1280, 720, "30", "avc", "url")
         val output = assembleVideoPlayer(content().copy(quality = quality,

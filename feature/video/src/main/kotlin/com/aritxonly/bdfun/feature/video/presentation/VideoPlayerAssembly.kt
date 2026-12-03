@@ -1,6 +1,7 @@
 package com.aritxonly.bdfun.ui
 
 import com.aritxonly.bdfun.core.domain.isPortraitVideo
+import com.aritxonly.bdfun.core.domain.resolvePortraitVideo
 import com.aritxonly.bdfun.core.domain.collectionStartIndex
 import com.aritxonly.bdfun.core.domain.videoPlaybackPages
 import com.aritxonly.bdfun.ui.FullscreenVideoInfo
@@ -42,7 +43,10 @@ fun assembleVideoPlayer(content: VideoPlayerContent, flags: VideoPlayerFlags): V
         fullscreenInfo = fullscreenPlayerInfo(content), fullscreen = flags.fullscreen,
         resumePositionMs = content.selection.resumePositionMs, immersiveStatusBar = flags.immersiveStatusBar,
         pictureInPicture = flags.pictureInPicture,
-        portraitVideo = isPortraitVideo(content.quality?.width ?: 0, content.quality?.height ?: 0),
+        // 清晰度尺寸未就绪时回退到列表维度标志，避免竖屏视频先闪一帧横屏 chrome。
+        portraitVideo = resolvePortraitVideo(
+            content.quality?.width ?: 0, content.quality?.height ?: 0, video.isVertical,
+        ),
         fullscreenIntent = flags.fullscreenIntent,
     ))
 }

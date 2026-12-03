@@ -47,8 +47,9 @@ fun VideoDetailEntry(
     }
     // 竖屏视频全屏仍是竖屏窗口，没有转屏可等。这里按真实宽高比判定，
     // 不用 pages 上的 portraitVideo：那个字段没有写入点，一直是 false。
-    val portraitVideo = com.aritxonly.bdfun.core.domain.isPortraitVideo(
-        quality?.width ?: 0, quality?.height ?: 0,
+    // 清晰度未就绪时回退到列表维度标志，否则首个组合会先按横屏排版再跳回来。
+    val portraitVideo = com.aritxonly.bdfun.core.domain.resolvePortraitVideo(
+        quality?.width ?: 0, quality?.height ?: 0, request.video.isVertical,
     )
     val inlineLayout = rememberVideoInlineLayout(selection.bvid, playing, pager.currentPage,
         presentation.paneLayout, presentation.immersiveStatusBar, presentation.statusBarTop, ports.collapse,
