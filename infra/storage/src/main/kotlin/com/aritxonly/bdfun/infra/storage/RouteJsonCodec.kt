@@ -116,11 +116,14 @@ class RouteJsonCodec {
     private fun dynamic(d: FeedItem): JSONObject = JSONObject().apply {
         put("id", d.id); put("name", d.name); put("face", d.face); put("mid", d.mid); put("time", d.time)
         put("text", d.text); put("images", JSONArray(d.images)); put("video", d.video?.let(::video))
+        if (d.mentions.isNotEmpty()) put("mentions", JSONObject(d.mentions))
         put("like", d.like); put("comment", d.comment); put("forward", d.forward); put("liked", d.liked)
         put("commentOid", d.commentOid); put("commentType", d.commentType); put("title", d.title)
         put("orig", d.orig?.let(::dynamic)); put("authorVip", d.authorVip); put("isCollection", d.isCollection)
         put("isCharge", d.isCharge)
         put("pgcCover", d.pgcCover); put("pgcTitle", d.pgcTitle); put("pgcLabel", d.pgcLabel)
+        put("pgcSeasonId", d.pgcSeasonId); put("pgcEpId", d.pgcEpId)
+        put("imageAspectRatios", JSONObject(d.imageAspectRatios.mapValues { it.value ?: JSONObject.NULL }))
         put("moduleTag", d.moduleTag); put("ipLocation", d.ipLocation)
         // [本地修改] 专栏动态 id 透传；上游合并时保留。
         put("articleId", d.articleId)
@@ -142,6 +145,9 @@ class RouteJsonCodec {
         time = d.getString("time"),
         text = d.getString("text"),
         images = d.getJSONArray("images").let { a -> List(a.length()) { a.getString(it) } },
+        imageAspectRatios = d.optJSONObject("imageAspectRatios")?.let { ratios ->
+            ratios.keys().asSequence().associateWith { key -> ratios.optDouble(key).takeIf { !it.isNaN() } }
+        }.orEmpty(),
         video = d.optJSONObject("video")?.let(::readVideo),
         counts = FeedCounts(
             like = d.getInt("like"),
@@ -152,21 +158,27 @@ class RouteJsonCodec {
         commentOid = d.getString("commentOid"),
         commentType = d.getInt("commentType"),
         attachments = FeedAttachments(
+            articleId = d.optLong("articleId"),
+            mentions = d.optJSONObject("mentions")?.let { mentions ->
+                mentions.keys().asSequence().associateWith(mentions::optLong)
+            }.orEmpty(),
             title = d.optString("title"),
             orig = d.optJSONObject("orig")?.let(::readFeed),
             isCollection = d.optBoolean("isCollection"),
             isCharge = d.optBoolean("isCharge"),
-            pgcCover = d.optString("pgcCover"),
-            pgcTitle = d.optString("pgcTitle"),
-            pgcLabel = d.optString("pgcLabel"),
+            pgc = FeedPgcInfo(
+                cover = d.optString("pgcCover"),
+                title = d.optString("pgcTitle"),
+                label = d.optString("pgcLabel"),
+                seasonId = d.optLong("pgcSeasonId"),
+                episodeId = d.optLong("pgcEpId"),
+            ),
             moduleTag = d.optString("moduleTag"),
             liveRecommendation = d.optJSONObject("liveRecommendation")?.let {
             FeedLiveRecommendation(it.getLong("roomId"), it.getString("title"), it.getString("cover"),
                 it.getBoolean("live"), it.getString("areaName"), it.getString("watched"))
         },
         ),
-        // [本地修改] 专栏动态 id；上游合并时保留。
-        articleId = d.optLong("articleId"),
     )
 
     private fun JSONArray?.objects(): List<JSONObject> = if (this == null) emptyList() else List(length()) { getJSONObject(it) }

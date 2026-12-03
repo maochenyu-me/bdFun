@@ -49,6 +49,7 @@ internal fun FeedActionsRow(
             },
             count = item.like,
             tint = likeTint,
+            animatePress = true,
             onClick = onLike,
         )
     }

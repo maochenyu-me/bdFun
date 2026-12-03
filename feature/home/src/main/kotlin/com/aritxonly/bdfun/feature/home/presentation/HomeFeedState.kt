@@ -90,6 +90,8 @@ class HomeFeedState internal constructor(private val controller: HomeFeedStateHo
         scope.launch {
             controller.state.collect { next ->
                 val scroll = next.scrollRevision != previousState.scrollRevision
+                val firstCardChanged = next.videos.isNotEmpty() && videosState.firstOrNull()?.bvid != next.videos[0].bvid
+                val atTop = gridState.firstVisibleItemIndex == 0 && gridState.firstVisibleItemScrollOffset == 0
                 previousState = next
                 videosState = next.videos
                 loadingState = next.loading
@@ -101,7 +103,7 @@ class HomeFeedState internal constructor(private val controller: HomeFeedStateHo
                 loadMoreErrorState = next.loadMoreError
                 filteredPageState = next.filteredPage
                 rollState = next.roll
-                if (scroll) gridState.scrollToItem(0)
+                if (scroll || (firstCardChanged && atTop)) gridState.requestScrollToItem(0)
             }
         }
     }

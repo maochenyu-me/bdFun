@@ -37,7 +37,7 @@ class SettingsMigrationTest {
             state.danmakuArea = -1f
             state.defaultPlaybackSpeed = 9f
             assertEquals(2f, state.danmakuScaleInline)
-            assertEquals(0.15f, state.danmakuArea)
+            assertEquals(0f, state.danmakuArea)
             assertEquals(3f, state.defaultPlaybackSpeed)
             state.flush()
             val restored = SettingsStateHolder.create(prefs, TestHistoryCodec, scope)

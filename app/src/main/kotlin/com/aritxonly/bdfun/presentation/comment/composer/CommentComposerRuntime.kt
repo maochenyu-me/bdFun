@@ -7,7 +7,7 @@ import kotlinx.coroutines.*
 
 internal class CommentComposerPresentationStateHolder {
     val focusRequester = FocusRequester()
-    var pickerOwner: CommentComposerStateHolder? = null
+    var pickerOwner: CommentComposerStateHolder? by mutableStateOf(null)
 }
 internal data class CommentComposerRuntime(val controller: CommentComposerStateHolder, val scope: CoroutineScope)
 

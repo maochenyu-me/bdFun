@@ -140,9 +140,15 @@ private fun androidx.compose.foundation.lazy.grid.LazyGridScope.homeGridItems(it
         if (state.loading && state.videos.isEmpty()) {
             // contentPadding.top 会让加载项整体下移，这里把同样的距离补回给高度计算，
             // 让加载图标重新回到屏幕正中。
-            homeFeedSkeletonItems(
-                extraTopInset = host.topBarHeight + layout.statusBarTop + 12.dp + layout.sectionGap * 2,
-            )
+            item(key = "skeleton", span = { GridItemSpan(maxLineSpan) }) {
+                com.aritxonly.teak.common.chrome.TeakLoadingIndicator(
+                    label = "正在加载…",
+                    modifier = Modifier.fillMaxSize().graphicsLayer {
+                        translationY = host.topBarHeight.toPx() + layout.statusBarTop.toPx() +
+                            12.dp.toPx() + layout.sectionGap.toPx() * 2
+                    },
+                )
+            }
         }
         if (hero.isNotEmpty()) {
             item(key = "hero", span = { GridItemSpan(maxLineSpan) }) {

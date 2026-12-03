@@ -1,5 +1,7 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.bdfun.openInAppWebPage
+
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -20,7 +22,7 @@ internal fun messageMenuAction(context: Context, item: MessageMenuItem, menu: Me
             val talker = toolbarTalkerPattern.find(item.url)?.groupValues?.get(1)?.toLongOrNull()
             if (talker != null) navigate(MessageSession("1_$talker", talker, 1, item.title, item.icon, "", 0, 0, false).chatRoute())
         }
-        else -> if (item.url.startsWith("http")) context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(item.url)))
+        else -> if (item.url.startsWith("http")) openInAppWebPage(context, item.url)
             else context.showToast("暂不支持此入口：${item.title}")
     }
 }

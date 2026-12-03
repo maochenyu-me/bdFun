@@ -23,7 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.unit.dp
 import com.aritxonly.teak.common.material.LocalTeakBackdrop
 import com.aritxonly.teak.common.material.LocalTeakMaterialSpec
 import com.aritxonly.teak.common.material.TeakGlassIconButton
@@ -55,14 +54,7 @@ fun TeakTopOverlay(
             modifier = modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                // 紧凑竖屏的返回键按 Miuix 用 44dp，容器高度同步加 4dp，避免 44×40 的椭圆。
-                .height(
-                    if (isCompactPortraitTopBar()) {
-                        TeakChromeDefaults.TopOverlayHeight + 4.dp
-                    } else {
-                        TeakChromeDefaults.TopOverlayHeight
-                    },
-                )
+                .height(TeakChromeDefaults.TopOverlayHeight)
                 .padding(
                     horizontal = TeakChromeDefaults.TopOverlayHorizontalPadding,
                     vertical = TeakChromeDefaults.TopOverlayVerticalPadding,
@@ -125,7 +117,7 @@ fun TeakTopGlassButton(
         fallbackReveal > 0.01f
     }
 
-    val buttonSize = if (isCompactPortraitTopBar()) TeakChromeDefaults.CompactBackButtonSize else 40.dp
+    val buttonSize = TeakChromeDefaults.TopBarButtonSize
     Box(modifier = modifier.size(buttonSize)) {
         val classic = com.aritxonly.teak.common.theme.TeakUiStyle.isClassic
         if (classic) {

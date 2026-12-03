@@ -105,8 +105,9 @@ internal class PlaybackSettingsStateHolder(
     private val defaultPlaybackSpeedState =
         stateCell("defaultPlaybackSpeedState", prefs.getFloat("default_playback_speed", 1f))
 
-    private val showFullscreenTimeState = stateCell("showFullscreenTimeState", prefs.getBoolean("show_fullscreen_time", true))
-
+    private val fullscreenVisibility = FullscreenVisibilitySettings(prefs) { key, initial -> stateCell(key, initial) }
+    private val showFullscreenTimeState = fullscreenVisibility.time
+    private val showFullscreenRecommendationsState = fullscreenVisibility.recommendations
     private val showFullscreenActionsState =
         stateCell("showFullscreenActionsState", prefs.getBoolean("show_fullscreen_actions", true))
 
@@ -326,7 +327,12 @@ internal class PlaybackSettingsStateHolder(
             showFullscreenTimeState.value = value
             prefs.edit().putBoolean("show_fullscreen_time", value).apply()
         }
-
+    override var showFullscreenRecommendations: Boolean
+        get() = showFullscreenRecommendationsState.value
+        set(value) {
+            showFullscreenRecommendationsState.value = value
+            prefs.edit().putBoolean("show_fullscreen_recommendations", value).apply()
+        }
     override var showFullscreenActions: Boolean
         get() = showFullscreenActionsState.value
         set(value) {
@@ -351,7 +357,6 @@ internal class PlaybackSettingsStateHolder(
         }
 
     /** 进度条常显：0 关闭 / 1 仅半屏 / 2 仅全屏 / 3 永久。 */
-
     override var progressBarMode: Int
         get() = progressBarModeState.value.coerceIn(0, 3)
         set(value) {
@@ -390,10 +395,5 @@ internal class PlaybackSettingsStateHolder(
             cdnServiceState.value = value
             prefs.edit().putString("cdn_service", value).apply()
         }
-
-    /**
-     * 搜索历史用 JSON 数组保存，保证顺序。
-     * 旧版本用 StringSet 存，首次读取时兼容迁移一次。
-     */
 
 }

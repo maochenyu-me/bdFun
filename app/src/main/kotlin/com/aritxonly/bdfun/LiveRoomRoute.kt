@@ -20,6 +20,7 @@ internal fun LiveRoomTheme(settings: SettingsBindings, content: @Composable () -
             materialColors = appMaterialColors(dark = true),
             blurEnabled = settings.blurEnabled, refractionEnabled = settings.refractionEnabled, fontScale = settings.fontScale,
             hapticsEnabled = settings.vibrationEnabled,
+            predictiveBackEnabled = settings.predictiveBackEnabled,
         ) { content() }
     }
 }

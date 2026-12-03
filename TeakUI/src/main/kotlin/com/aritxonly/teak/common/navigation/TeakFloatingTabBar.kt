@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -415,14 +414,12 @@ private fun FloatingTabItemContent(
                         },
                 )
             }
-            item.badge?.let { label ->
-                FloatingTabBadge(
-                    label = label,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .offset(x = 4.dp, y = (-3).dp),
-                )
-            }
+            AnimatedFloatingTabBadge(
+                label = item.badge,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = 4.dp, y = (-3).dp),
+            )
         }
     }
     val label: @Composable () -> Unit = {
@@ -462,42 +459,5 @@ private fun FloatingTabItemContent(
             icon()
             label()
         }
-    }
-}
-
-@Composable
-private fun FloatingTabBadge(
-    label: String,
-    modifier: Modifier = Modifier,
-) {
-    val shape = TeakFloatingTabBarDefaults.IndicatorShape
-    val colors = MaterialTheme.colorScheme
-    if (label.isEmpty()) {
-        Box(
-            modifier = modifier
-                .size(8.dp)
-                .clip(shape)
-                .background(colors.error),
-        )
-        return
-    }
-
-    Box(
-        modifier = modifier
-            .heightIn(min = 15.dp)
-            .widthIn(min = 15.dp)
-            .clip(shape)
-            .background(colors.error)
-            .padding(horizontal = 4.dp, vertical = 1.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = label,
-            color = colors.onError,
-            fontSize = 9.sp,
-            lineHeight = 11.sp,
-            fontWeight = FontWeight.Medium,
-            maxLines = 1,
-        )
     }
 }

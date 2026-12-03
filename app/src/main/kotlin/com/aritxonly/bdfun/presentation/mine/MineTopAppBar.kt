@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teak.common.chrome.TeakChromeDefaults
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
@@ -10,7 +11,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
 import com.aritxonly.teak.common.chrome.AdaptiveMiuixTopAppBar
 import com.aritxonly.teak.common.material.LocalTeakBackdrop
 import com.aritxonly.teak.common.material.LocalTeakMaterialSpec
@@ -31,20 +31,20 @@ internal fun MineTopAppBar(showSettings: Boolean, onSettings: () -> Unit) {
             if (com.aritxonly.teak.common.theme.TeakUiStyle.isClassic) {
                 // 经典样式：顶栏只保留图标，不加圆底。
                 androidx.compose.foundation.layout.Box(
-                    modifier = Modifier.size(40.dp)
+                    modifier = Modifier.size(TeakChromeDefaults.TopBarButtonSize)
                         .clickable(interactionSource = null, indication = null) {
                             haptics.tap(); onSettings()
                         },
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(MiuixIcons.Settings, "设置", tint = MiuixTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp))
+                        modifier = Modifier.size(TeakChromeDefaults.TopBarIconSize))
                 }
             } else {
-                TeakGlassIconButton(onClick = { haptics.tap(); onSettings() }, size = com.aritxonly.teak.common.chrome.teakTopBarActionSize(), recipe = recipe,
+                TeakGlassIconButton(onClick = { haptics.tap(); onSettings() }, size = TeakChromeDefaults.TopBarButtonSize, recipe = recipe,
                     backdrop = LocalTeakBackdrop.current, materialAlpha = 1f, materialAlphaProvider = null) {
                     Icon(MiuixIcons.Settings, "设置", tint = MiuixTheme.colorScheme.onSurfaceContainer,
-                        modifier = Modifier.size(20.dp))
+                        modifier = Modifier.size(TeakChromeDefaults.TopBarIconSize))
                 }
             }
         }

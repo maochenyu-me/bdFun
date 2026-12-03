@@ -35,6 +35,8 @@ internal fun DmSliderRow(
     value: Float,
     range: ClosedFloatingPointRange<Float>,
     onChangeStart: () -> Unit,
+    showTicks: Boolean = false,
+    labels: List<String> = emptyList(),
     onValueChange: (Float) -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp)) {
@@ -51,8 +53,14 @@ internal fun DmSliderRow(
             value = value,
             range = range,
             onChangeStart = onChangeStart,
+            showTicks = showTicks,
             onValueChange = onValueChange,
         )
+        if (labels.isNotEmpty()) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween) {
+                labels.forEach { Text(it, color = DmSecondary, fontSize = 10.sp) }
+            }
+        }
     }
 }
 
@@ -61,6 +69,7 @@ internal fun DmSlider(
     value: Float,
     range: ClosedFloatingPointRange<Float>,
     onChangeStart: () -> Unit,
+    showTicks: Boolean = false,
     onValueChange: (Float) -> Unit,
 ) {
     val span = (range.endInclusive - range.start).coerceAtLeast(0.0001f)
@@ -108,7 +117,7 @@ internal fun DmSlider(
                 cornerRadius = CornerRadius(trackHeight / 2f),
             )
             // 刻度点
-            listOf(0.25f, 0.5f, 0.75f).forEach { mark ->
+            (if (showTicks) listOf(0.25f, 0.5f, 0.75f) else emptyList()).forEach { mark ->
                 drawCircle(
                     color = palette.tick,
                     radius = tickRadius,
@@ -130,6 +139,8 @@ private fun Modifier.androidPointerSlider(
     onValueChange: (Float) -> Unit,
 ): Modifier = this.then(
     Modifier.pointerInput(Unit) {
+        val inset = 8.dp.toPx()
+        fun ratio(x: Float): Float = ((x - inset) / (size.width - inset * 2f).coerceAtLeast(1f)).coerceIn(0f, 1f)
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
             var start = down.position
@@ -154,8 +165,7 @@ private fun Modifier.androidPointerSlider(
                 }
                 if (dragging) {
                     onValueChange(
-                        (change.position.x / size.width.toFloat().coerceAtLeast(1f))
-                            .coerceIn(0f, 1f),
+                        ratio(change.position.x),
                     )
                     change.consume()
                 }
@@ -164,8 +174,7 @@ private fun Modifier.androidPointerSlider(
             if (!decided) {
                 onChangeStart()
                 onValueChange(
-                    (down.position.x / size.width.toFloat().coerceAtLeast(1f))
-                        .coerceIn(0f, 1f),
+                    ratio(down.position.x),
                 )
             }
         }

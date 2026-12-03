@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teak.common.chrome.TeakChromeDefaults
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -32,8 +33,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 internal fun SettingsCategorySearchButton(onSearch: () -> Unit) {
     // 和页面左上角返回键同尺寸的圆形钮；经典样式由 TeakGlassIconButton 自动退化为平面圆底。
-    TeakGlassIconButton(onClick = onSearch, size = com.aritxonly.teak.common.chrome.teakTopBarActionSize()) {
-        Icon(MiuixIcons.Search, "搜索当前分类", tint = MiuixTheme.colorScheme.onSurface, modifier = Modifier.size(22.dp))
+    TeakGlassIconButton(onClick = onSearch, size = TeakChromeDefaults.TopBarButtonSize) {
+        Icon(MiuixIcons.Search, "搜索当前分类", tint = MiuixTheme.colorScheme.onSurface, modifier = Modifier.size(TeakChromeDefaults.TopBarIconSize))
     }
 }
 

@@ -55,14 +55,7 @@ internal fun MainHomeBarContent(settings: SettingsBindings, shell: MainShellStat
             val word = input.query.trim()
             if (word.isNotEmpty()) submitWord(word)
         },
-            onCancelSearch = {
-            // 返回顺序：结果页 → 保留关键词的联想页 → 清空关键词的热搜首页 → 退出搜索。
-            when {
-                input.submitted != null -> input.changeSubmitted(null)
-                input.query.isNotEmpty() -> input.changeQuery("")
-                else -> input.close()
-            }
-        },
+            onCancelSearch = { shell.searchInput(bottomSearch).goBack() },
             onClearQuery = { input.changeQuery("") },
             onSearch = {
             searchChrome.reset()
@@ -78,7 +71,9 @@ internal fun MainHomeBarContent(settings: SettingsBindings, shell: MainShellStat
         },
             onOpenMessages = { haptics.tap(); navigateToMessages(context) },
             onOpenProfile = {
-            if (session == null) navigateToLogin(context) else appScope.launch {
+            if (session == null && !(AppGraph.api.isLoggedIn &&
+                (!AppGraph.session.resolved || AppGraph.session.refreshing))) navigateToLogin(context) else appScope.launch {
+                ui.dynamicTabRequested = false
                 tabPagerState.animateScrollToPage(
                     2,
                     animationSpec = com.aritxonly.teak.common.navigation.TeakPageSwitchSpec(),

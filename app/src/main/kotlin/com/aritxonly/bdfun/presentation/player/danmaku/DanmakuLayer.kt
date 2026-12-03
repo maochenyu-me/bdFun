@@ -90,7 +90,7 @@ fun DanmakuLayer(items: List<BiliDanmakuItem>, positionMs: () -> Long, playing: 
     SideEffect { hit.hotReservationLeadMs.longValue = leadMs }
     AndroidView(factory = { renderView }, modifier = modifier.then(clickCoordinates)
         .onSizeChanged { ui.viewSize = it },
-        update = { view -> view.alpha = options.drawing.opacity.coerceIn(0f, 1f) })
+        update = { view -> view.alpha = if (options.drawing.area <= 0f) 0f else options.drawing.opacity.coerceIn(0f, 1f) })
     BindDanmakuEngineEffects(renderView, window, masks, config, playing, positionMs, options.drawing.lowRefresh,
         hotPresentation.reservedTopPx.toFloat(), selfItems, cid)
 }

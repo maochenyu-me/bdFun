@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teak.common.chrome.TeakChromeDefaults
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -112,7 +113,7 @@ internal fun BoxScope.LiveChromeLandscapeHeader(render: LiveChromeRender) {
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(40.dp)
+                                .size(TeakChromeDefaults.TopBarButtonSize)
                                 .clip(CircleShape)
                                 .clickable(
                                     interactionSource = null,
@@ -127,7 +128,7 @@ internal fun BoxScope.LiveChromeLandscapeHeader(render: LiveChromeRender) {
                                 imageVector = MiuixIcons.ChevronBackward,
                                 contentDescription = "返回",
                                 tint = Color.White,
-                                modifier = Modifier.size(23.5.dp),
+                                modifier = Modifier.size(TeakChromeDefaults.TopBarIconSize),
                             )
                         }
                         Spacer(Modifier.width(3.dp))

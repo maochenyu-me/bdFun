@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.core.common.messageOr
 import com.aritxonly.teak.common.chrome.TrackTeakPageScroll
 import kotlinx.coroutines.launch
@@ -23,18 +24,21 @@ internal fun CommentScreen(
     if (layout.insets.scrollTop) RegisterScrollTop(runtime.listState, "comment")
     if (layout.trackBackProgress) TrackTeakPageScroll(runtime.listState)
     if (!layout.bare) BackHandler(onBack = onBack)
-    val fullscreenThreadVisible = LocalFullscreenCommentPanel.current &&
-        LocalVideoPageState.current.commentThreadVisible
+    val fullscreenProgress = if (LocalFullscreenCommentPanel.current) {
+        rememberCommentThreadProgress(runtime.ui.replySheetVisible && !layout.playerFullscreen)
+    } else null
     Box(Modifier.fillMaxSize()) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer { alpha = if (fullscreenThreadVisible) 0f else 1f },
-        ) {
+        if (fullscreenProgress == null) {
             CommentPageList(runtime, layout, header, showCommentCount)
+        } else if (fullscreenProgress.value < 0.55f) {
+            Box(Modifier.fillMaxSize().graphicsLayer {
+                val progress = fullscreenProgress.value
+                alpha = (1f - progress / 0.52f).coerceIn(0f, 1f)
+                translationY = -6.dp.toPx() * progress
+            }) { CommentPageList(runtime, layout, header, showCommentCount) }
         }
         CommentMenu(runtime.menu, LocalVideoPageState.current.dependencies.comments.session.value?.mid ?: 0L)
-        CommentPageThread(runtime, layout)
+        CommentPageThread(runtime, layout, fullscreenProgress)
     }
 }
 
@@ -62,8 +66,6 @@ private fun CommentPageList(
             onOpenReplies = runtime::openReplySheet,
             repliesCollapsed = ui::allRepliesCollapsed,
             onToggleAllReplies = ui::toggleAllReplies,
-            isRepliesCollapsed = ui::isRepliesCollapsed,
-            onToggleReplies = ui::toggleReplies,
         ),
         listState = runtime.listState,
     )

@@ -27,6 +27,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,6 +43,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -76,6 +79,7 @@ data class TeakChip(val key: Any, val label: String)
  * 底色和胶囊都画在同一层 draw 里，首帧就得知道坐标，否则会先闪一帧没有底色的标签。
  *
  * [bleed] 用来抵消外层内容边距，让这一行能一直滚到屏幕边缘再被裁切（0 表示不扩）。
+ * [elasticTravel] 让指示器接触时拉伸标签，并支持在标签间拖动选择。
  */
 @Composable
 fun TeakSlidingChipRow(
@@ -89,6 +93,7 @@ fun TeakSlidingChipRow(
     spacing: Dp = 8.dp,
     verticalPadding: Dp = 0.dp,
     fontSize: TextUnit = 13.sp,
+    elasticTravel: Boolean = false,
 ) {
     if (chips.isEmpty()) return
     val colors = MiuixTheme.colorScheme
@@ -119,60 +124,29 @@ fun TeakSlidingChipRow(
         }
     }
     val selectedIndex = chips.indexOfFirst { it.key == selectedKey }
-    val targetLeftPx = if (selectedIndex >= 0) offsets[selectedIndex].toFloat() else 0f
-    val targetWidthPx = if (selectedIndex >= 0) chipWidths[selectedIndex].toFloat() else 0f
-    val indicatorLeft = remember { Animatable(targetLeftPx) }
-    val indicatorWidth = remember { Animatable(targetWidthPx) }
-    // 位移速度（px/s）只用来算「甩出去时被拉多长」，不参与位置本身，所以不会把块拉断。
-    val travelSpeed = remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(targetLeftPx, targetWidthPx, selectedIndex) {
-        if (selectedIndex < 0) return@LaunchedEffect
-        if (!TeakMotion.enabled) {
-            indicatorLeft.snapTo(targetLeftPx)
-            indicatorWidth.snapTo(targetWidthPx)
-            travelSpeed.floatValue = 0f
-            return@LaunchedEffect
-        }
-        // 距离越远阻尼越大：近处弹性足一点，长距离只留一点点，不会冲过头。
-        // 刚度放低到 320：起步和收尾都更慢，中段再快，曲线比原来更“非线性”。
-        val distance = abs(targetLeftPx - indicatorLeft.value)
-        val damping = (0.78f + distance / 1200f * 0.10f).coerceIn(0.78f, 0.88f)
-        var previous = indicatorLeft.value
-        var previousAt = System.nanoTime()
-        coroutineScope {
-            launch {
-                indicatorLeft.animateTo(
-                    targetLeftPx,
-                    spring(dampingRatio = damping, stiffness = 320f),
-                ) {
-                    val now = System.nanoTime()
-                    val dt = ((now - previousAt) / 1_000_000_000f).coerceIn(0.004f, 0.05f)
-                    // 单帧速度抖得厉害，做一点低通，拉伸才不会一跳一跳。
-                    travelSpeed.floatValue =
-                        travelSpeed.floatValue * 0.45f + ((value - previous) / dt) * 0.55f
-                    previous = value
-                    previousAt = now
-                }
-                travelSpeed.floatValue = 0f
-            }
-            launch {
-                indicatorWidth.animateTo(targetWidthPx, spring(dampingRatio = 0.78f, stiffness = 420f))
-            }
-        }
+    val stops = remember(chips, offsets, chipWidths) {
+        chips.mapIndexed { i, chip -> TeakChipStop(chip.key, offsets[i].toFloat(), chipWidths[i].toFloat()) }
     }
+    val elastic = if (elasticTravel) rememberElasticChipMotion(stops, selectedKey, density.density) else null
+    val indicator = if (elastic == null) {
+        rememberSlidingChipIndicator(stops.getOrNull(selectedIndex))
+    } else {
+        remember(elastic) { { ChipIndicatorBounds(elastic.indicatorLeft, elastic.indicatorWidth) } }
+    }
+    val latestChips by rememberUpdatedState(chips)
+    val latestOnSelect by rememberUpdatedState(onSelect)
     val chipBackground = colors.surfaceContainer
     val indicatorColor = colors.primary.copy(alpha = 0.92f)
     val scrollState = rememberScrollState()
-    // 甩出去的时候两边对称鼓出去一点：速度越快拉得越长，停下就收回来。
-    val stretchNow: () -> Float = {
-        val speed = travelSpeed.floatValue.coerceIn(-4000f, 4000f)
-        (abs(speed) / 1000f * 24f).coerceIn(0f, 36f)
-    }
-    val blockLeft: () -> Float = { indicatorLeft.value - stretchNow() / 2f }
-    val blockWidth: () -> Float = { (indicatorWidth.value + stretchNow()).coerceAtLeast(4f) }
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val viewport = maxWidth
+        val viewportPx = with(density) { (viewport + bleed * 2).toPx() }
+        val dragModifier = if (elastic == null) Modifier else {
+            Modifier.elasticChipDrag(elastic, scrollState, viewportPx, density.density) { key ->
+                latestChips.firstOrNull { it.key == key }?.let(latestOnSelect)
+            }
+        }
         Box(
             modifier = Modifier
                 .padding(vertical = verticalPadding)
@@ -181,7 +155,7 @@ fun TeakSlidingChipRow(
                 .horizontalScroll(scrollState),
         ) {
             Row(
-                modifier = Modifier.height(height),
+                modifier = Modifier.height(height).then(dragModifier),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Spacer(Modifier.width(bleed * 2))
@@ -195,8 +169,8 @@ fun TeakSlidingChipRow(
                         style = labelStyle,
                         background = chipBackground,
                         indicator = indicatorColor,
-                        blockLeft = blockLeft,
-                        blockWidth = blockWidth,
+                        indicatorBounds = indicator,
+                        deformation = elastic?.let { motion -> { motion.deformation(chip.key) } },
                         onClick = { onSelect(chip) },
                     )
                     // 间距自己加而不是用 spacedBy：Row 里还有开头的 Spacer，spacedBy 会把它也算一段，
@@ -208,14 +182,72 @@ fun TeakSlidingChipRow(
     }
 }
 
+private data class ChipIndicatorBounds(val left: Float, val width: Float)
+
+@Composable
+private fun rememberElasticChipMotion(stops: List<TeakChipStop>, selectedKey: Any?, dpPx: Float): TeakElasticChipMotion {
+    val scope = rememberCoroutineScope()
+    val enabled = TeakMotion.enabled
+    val motion = remember(scope) {
+        TeakElasticChipMotion(scope).apply { sync(stops, selectedKey, dpPx, enabled) }
+    }
+    LaunchedEffect(stops, selectedKey, dpPx, enabled) {
+        motion.sync(stops, selectedKey, dpPx, enabled)
+    }
+    return motion
+}
+
+@Composable
+private fun rememberSlidingChipIndicator(target: TeakChipStop?): () -> ChipIndicatorBounds {
+    val indicatorLeft = remember { Animatable(target?.left ?: 0f) }
+    val indicatorWidth = remember { Animatable(target?.width ?: 0f) }
+    val travelSpeed = remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(target, TeakMotion.enabled) {
+        if (target == null) return@LaunchedEffect
+        if (!TeakMotion.enabled) {
+            indicatorLeft.snapTo(target.left)
+            indicatorWidth.snapTo(target.width)
+            travelSpeed.floatValue = 0f
+            return@LaunchedEffect
+        }
+        val distance = abs(target.left - indicatorLeft.value)
+        val damping = (0.78f + distance / 1200f * 0.10f).coerceIn(0.78f, 0.88f)
+        var previous = indicatorLeft.value
+        var previousAt = System.nanoTime()
+        coroutineScope {
+            launch {
+                indicatorLeft.animateTo(target.left, spring(dampingRatio = damping, stiffness = 320f)) {
+                    val now = System.nanoTime()
+                    val dt = ((now - previousAt) / 1_000_000_000f).coerceIn(0.004f, 0.05f)
+                    travelSpeed.floatValue =
+                        travelSpeed.floatValue * 0.45f + ((value - previous) / dt) * 0.55f
+                    previous = value
+                    previousAt = now
+                }
+                travelSpeed.floatValue = 0f
+            }
+            launch {
+                indicatorWidth.animateTo(target.width, spring(dampingRatio = 0.78f, stiffness = 420f))
+            }
+        }
+    }
+    return remember {
+        {
+            val speed = travelSpeed.floatValue.coerceIn(-4000f, 4000f)
+            val stretch = (abs(speed) / 1000f * 24f).coerceIn(0f, 36f)
+            ChipIndicatorBounds(indicatorLeft.value - stretch / 2f, (indicatorWidth.value + stretch).coerceAtLeast(4f))
+        }
+    }
+}
+
 /**
  * 一枚标签自己画灰底和粉色块、自己缩放。
  *
  * 底色和粉色块必须画在标签自己的 draw 里：选中时整枚胶囊要一起缩一下，
  * 如果胶囊还由外层 Row 画，缩放只作用到文字，粉色块也不会跟着胶囊收缩。
  *
- * 粉色块按这枚胶囊的圆角路径裁切：它只在标签内部可见，两枚之间的空隙是被「盖住」的，
- * 而不是在整行上直接擦过去。高度始终等于胶囊高度，不做纵向压缩。
+ * 粉色块按胶囊路径裁切，只在标签内部可见。变形时把它的屏幕位置换算回标签坐标，
+ * 保证位移和缩放改变的是遮罩轮廓，指示器仍沿同一条轨迹运动。
  */
 @Composable
 private fun TeakChipLabel(
@@ -227,8 +259,8 @@ private fun TeakChipLabel(
     style: TextStyle,
     background: Color,
     indicator: Color,
-    blockLeft: () -> Float,
-    blockWidth: () -> Float,
+    indicatorBounds: () -> ChipIndicatorBounds,
+    deformation: (() -> TeakChipDeformation)?,
     onClick: () -> Unit,
 ) {
     val colors = MiuixTheme.colorScheme
@@ -245,7 +277,8 @@ private fun TeakChipLabel(
     val shrink = remember { Animatable(1f) }
     var wasSelected by remember { mutableStateOf(selected) }
     var settledOnce by remember { mutableStateOf(false) }
-    LaunchedEffect(selected) {
+    LaunchedEffect(selected, deformation != null) {
+        if (deformation != null) return@LaunchedEffect
         // 首帧不播：进页面时选中项不该自己缩一下。
         if (!settledOnce) {
             settledOnce = true
@@ -281,16 +314,28 @@ private fun TeakChipLabel(
             // 宽高按量出来的像素写死，而不是 px→dp→px 绕一圈：每枚差一像素，
             // 一排放下来就会整体错位，粉色块和胶囊对不上。
             .chipSize(widthPx, heightPx)
+            .clickable(interactionSource = null, indication = null, onClick = onClick)
             .graphicsLayer {
-                scaleX = shrink.value
-                scaleY = shrink.value
+                val shape = deformation?.invoke()
+                if (shape != null) {
+                    scaleX = 1f + shape.stretch
+                    scaleY = 1f / scaleX
+                    translationX = shape.translationPx
+                } else {
+                    scaleX = shrink.value
+                    scaleY = shrink.value
+                }
             }
             .drawBehind {
                 val h = heightPx.toFloat()
                 // 连续圆角（Kyant Capsule / Miuix 同源），不是 drawRoundRect 的普通圆角。
                 drawPath(capsulePath, background)
-                val left = blockLeft() - offsetPx
-                val blockW = blockWidth()
+                val block = indicatorBounds()
+                val shape = deformation?.invoke()
+                val scale = 1f + (shape?.stretch ?: 0f)
+                val midpoint = widthPx * 0.5f
+                val left = (block.left - offsetPx - (shape?.translationPx ?: 0f) - midpoint) / scale + midpoint
+                val blockW = block.width / scale
                 if (blockW > 0f && left + blockW > 0f && left < widthPx) {
                     if (blockW != cachedBlockWidth) {
                         blockPath.rewind()
@@ -301,13 +346,17 @@ private fun TeakChipLabel(
                         translate(left, 0f) { drawPath(blockPath, indicator) }
                     }
                 }
-            }
-            .clickable(interactionSource = null, indication = null, onClick = onClick),
+            },
         contentAlignment = Alignment.Center,
     ) {
+        val tint = if (deformation == null) textColor else {
+            val block = indicatorBounds()
+            val overlap = minOf(block.left + block.width, offsetPx + widthPx) - maxOf(block.left, offsetPx)
+            lerp(colors.onBackgroundVariant, Color.White, (overlap / widthPx).coerceIn(0f, 1f))
+        }
         Text(
             text = chip.label,
-            color = textColor,
+            color = tint,
             style = style,
             maxLines = 1,
         )

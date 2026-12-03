@@ -2,7 +2,7 @@ package com.aritxonly.bdfun.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
-import com.aritxonly.bdfun.navigateToVideo
+import com.aritxonly.bdfun.core.model.video.VideoItem
 import com.aritxonly.bdfun.navigateToSpace
 
 @Composable
@@ -10,7 +10,7 @@ internal fun androidx.compose.foundation.layout.BoxScope.VideoScreenPager(
     request: VideoScreenRequest, presentation: VideoScreenPresentation,
     pager: androidx.compose.foundation.pager.PagerState, inlineLayout: VideoInlineLayout,
     pageUi: VideoDetailUiStateHolder, description: VideoDescriptionStateHolder,
-    content: VideoScreenContent, actions: VideoDetailViewActions,
+    content: VideoScreenContent, actions: VideoDetailViewActions, onRelated: (VideoItem) -> Unit,
 ) {
     val page = LocalVideoPageState.current
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -22,7 +22,7 @@ internal fun androidx.compose.foundation.layout.BoxScope.VideoScreenPager(
                 navigateToSpace(context, content.read.detail?.ownerMid ?: content.video.ownerMid)
             }),
         onPage = actions::switchPage,
-        onRelated = { page.pauseAll(); navigateToVideo(context, it, fromVideoPage = true) },
+        onRelated = onRelated,
     )
     VideoDetailContentPager(request, presentation, pager, inlineLayout, pageUi, description,
         content, renderActions, VideoDetailPagerSlots(

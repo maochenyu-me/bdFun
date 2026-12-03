@@ -5,6 +5,7 @@ import com.aritxonly.bdfun.feature.video.presentation.observeVideoFeatureState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 
@@ -19,8 +20,10 @@ fun VideoDetailEntry(
     androidx.compose.runtime.LaunchedEffect(request.video.bvid, localCollection.first) {
         holders.controllers.detail.setLocalCollection(localCollection.first, localCollection.second)
     }
-    val collected = observeVideoFeatureState(holders.controllers.detail, holders.controllers.selection,
-        holders.controllers.interaction, holders.metadata)
+    val collected = key(request.video.bvid) {
+        observeVideoFeatureState(holders.controllers.detail, holders.controllers.selection,
+            holders.controllers.interaction, holders.metadata)
+    }
     val (detail, selection, interaction, metadata) = collected
     // 只更新当前标识；真正退出时仍由 Activity 清理读取缓存。
     LaunchedEffect(selection.bvid) { ports.publishBvid(selection.bvid) }

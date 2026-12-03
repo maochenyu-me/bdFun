@@ -1,13 +1,15 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.bdfun.openInAppWebPage
+
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import coil.compose.AsyncImage
 import com.aritxonly.bdfun.BrandPink
 import com.aritxonly.bdfun.navigateToVideoByBvid
+import com.aritxonly.bdfun.navigateToSpace
 
 internal class VideoMetadataAssembly(val appearance: VideoMetadataAppearance, val slots: VideoMetadataSlots)
 
@@ -25,19 +27,16 @@ internal fun rememberVideoMetadataAssembly(): VideoMetadataAssembly {
                     contentScale = ContentScale.Crop, modifier = modifier)
             },
             metric = { play, color, size -> MetricGlyph(play = play, color = color, size = size) },
-            links = { text, linkColor ->
+            links = { text, linkColor, mentions ->
                 val titles = rememberBiliLinkTitles(text)
                 val linkContext = LocalContext.current
-                val uriHandler = LocalUriHandler.current
-                VideoDescriptionLinks(titles) { segment ->
+                VideoDescriptionLinks(titles to mentions) { segment ->
                     linkifyText(segment, linkColor, titles,
                         onOpenVideo = { navigateToVideoByBvid(linkContext, it) },
-                        onOpen = { uriHandler.openUri(it) })
+                        mentions = mentions,
+                        onOpenUser = { navigateToSpace(linkContext, it) },
+                        onOpen = { openInAppWebPage(linkContext, it) })
                 }
-            },
-            copyDescription = { text ->
-                context.copyToClipboard("简介", text)
-                context.showToast("已复制简介")
             },
             copyText = { text ->
                 context.copyToClipboard("BV 号", text)

@@ -11,5 +11,8 @@ class PlaybackPauseRegistry {
     }
     fun unregister(hook: (Boolean) -> Unit) { hooks.removeAll { it.pause === hook } }
     fun pauseFor(owner: Any) { hooks.filter { it.owner === owner }.forEach { it.pause(false) } }
+    fun pauseOthers(owner: Any) {
+        hooks.filter { it.owner != null && it.owner !== owner }.forEach { runCatching { it.pause(true) } }
+    }
     fun pauseAll(allowResume: Boolean = true) { hooks.toList().forEach { runCatching { it.pause(allowResume) } } }
 }

@@ -35,7 +35,7 @@ fun rememberVideoScreenStateHolders(request: VideoScreenRequest, ports: VideoDet
     val ui = remember { VideoDetailUiStateHolder() }
     val interaction = remember(video.bvid) { ports.controllers.interaction() }
     val metadata = remember(video.bvid) { ports.controllers.metadata() }
-    val description = remember { VideoDescriptionStateHolder() }
+    val description = remember(video.bvid) { VideoDescriptionStateHolder() }
     return remember(detail, interaction, selection, metadata, ui, description) {
         VideoScreenStateHolders(VideoDetailControllers(detail, interaction, selection, readCache), metadata, ui, description)
     }

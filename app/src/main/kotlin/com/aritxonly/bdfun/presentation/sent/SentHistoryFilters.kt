@@ -20,6 +20,7 @@ internal fun SentHistoryFilters(state: SentHistoryState, onSelect: (Int) -> Unit
         labels.mapIndexed { index, label -> TeakChip(index, "$label ${state.count(index)}") }
     }
     TeakSlidingChipRow(
+        elasticTravel = true,
         chips = chips,
         selectedKey = state.filter,
         onSelect = { chip -> (chip.key as? Int)?.let(onSelect) },

@@ -13,6 +13,9 @@ import com.aritxonly.bdfun.core.domain.resolvePlaybackSourceUrls
 import com.aritxonly.bdfun.core.model.video.Quality
 import com.aritxonly.bdfun.feature.video.presentation.VideoPlaybackPlatform
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.flow.first
 
 @Composable
 fun BindPlayerSource(
@@ -23,6 +26,7 @@ fun BindPlayerSource(
     progress: com.aritxonly.bdfun.core.domain.PlaybackProgressRepository, resumePlayback: () -> Boolean,
 ) {
     val log = diagnostics.log
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     val bvid = media.bvid
     val info = media.info
     val quality = media.quality
@@ -76,6 +80,8 @@ fun BindPlayerSource(
         val localResume = if (resumePlayback() && previousKey != mediaKey && resumePositionMs <= 0L) {
             progress.resumeFor(bvid, presentation.fullscreenInfo.currentCid)
         } else 0L
+        // 进度读写也可能挂起，准备播放前再确认旧详情页是否已回到前台。
+        if (!playback.refresh().playWhenReady && !lifecycle.awaitPlaybackWindow()) return@LaunchedEffect
         val target = quality?.videoTarget()
         ui.preparedMediaKey.value = mediaKey
         ui.preparedVideoUrl.value = url
@@ -92,6 +98,10 @@ fun BindPlayerSource(
     }
 
 }
+
+private suspend fun Lifecycle.awaitPlaybackWindow(): Boolean =
+    currentStateFlow.first { it == Lifecycle.State.RESUMED || it == Lifecycle.State.DESTROYED } ==
+        Lifecycle.State.RESUMED
 
 internal fun Quality.videoTarget() = PlaybackVideoTarget(
     qualityId = id,

@@ -4,6 +4,7 @@ import android.app.PictureInPictureParams
 import android.util.Rational
 import com.aritxonly.bdfun.AppGraph
 import com.aritxonly.bdfun.VideoActivity
+import com.aritxonly.bdfun.core.domain.shouldContinueOnVideoExit
 import com.aritxonly.bdfun.ui.BackgroundPlayback
 
 /**
@@ -12,7 +13,8 @@ import com.aritxonly.bdfun.ui.BackgroundPlayback
  */
 internal fun VideoActivity.applyVideoExitPlayback(portraitVideo: Boolean, pause: () -> Unit) {
     val settings = AppGraph.settings
-    if (!settings.continueAfterVideoExit) {
+    val returningToVideo = intent?.getBooleanExtra("fromVideoPage", false) == true
+    if (!shouldContinueOnVideoExit(settings.continueAfterVideoExit, returningToVideo)) {
         BackgroundPlayback.cancelHandOff()
         pause()
         finish()
@@ -42,7 +44,8 @@ internal fun VideoActivity.tryEnterBackgroundPip() {
     if (!settings.backgroundPlay || !settings.backgroundPip) return
     if (isFinishing || isInPictureInPictureMode) return
     val session = BackgroundPlayback.state.value
-    if (!session.active || !session.playback.playWhenReady) return
+    if (!BackgroundPlayback.ownsForeground(this) || !session.active ||
+        !session.playback.playWhenReady || session.playback.ended) return
     runCatching {
         enterPictureInPictureMode(
             PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build(),

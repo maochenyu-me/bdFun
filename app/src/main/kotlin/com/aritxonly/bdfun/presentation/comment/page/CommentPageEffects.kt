@@ -45,7 +45,7 @@ private fun CommentSenderEffect(runtime: CommentPageRuntime) {
     val ui = runtime.ui
     DisposableEffect(runtime.actions, page) {
         if (request.commentType == 1) page.aid = request.aid
-        val sender: suspend (String, String?) -> Boolean = sender@ { text, pictures ->
+        val sender: suspend (String, String?, Boolean, Map<String, Long>) -> Boolean = sender@ { text, pictures, syncToDynamic, selectedMentions ->
             val root = page.replyTarget.root
             val parent = page.replyTarget.parent
             val targetName = page.replyTarget.name
@@ -53,13 +53,14 @@ private fun CommentSenderEffect(runtime: CommentPageRuntime) {
             // 回复楼里的某个人而不是楼主时，正文明确写出对象，否则服务端只会显示成回复楼主。
             val message = threadReplyMessage(text, targetName, parent, root)
             // 同时登记成真正的提及：对方能收到 @ 通知，正文里的 @ 也能点进主页。
-            val atNameToMid = if (parent > 0L && parent != root && targetMid > 0L && !targetName.isNullOrBlank()) {
+            val replyMention = if (parent > 0L && parent != root && targetMid > 0L && !targetName.isNullOrBlank()) {
                 mapOf(targetName to targetMid)
             } else {
                 emptyMap()
             }
+            val atNameToMid = selectedMentions.filterKeys { "@$it" in text } + replyMention
             val mentions = atNameToMid.map { (name, mid) -> CommentMention(mid, name) }
-            val result = runtime.actions.post(message, root, parent, pictures, atNameToMid)
+            val result = runtime.actions.post(message, root, parent, pictures, atNameToMid, syncToDynamic)
             if (result == null) false else {
                 page.dependencies.sentHistory.record("comment", text, request.bvid, request.title)
                 page.replyTarget.clear()
@@ -80,8 +81,6 @@ private fun CommentSenderEffect(runtime: CommentPageRuntime) {
                     // 根评论已翻页翻出去时才退回原来的重载 + 定位。
                     val local = runtime.localComment(message, result, root, parent, mentions)
                     val attached = runtime.list.addLocalPreviewReply(root, local)
-                    // 这一楼如果正好折叠着，刚发的回复会被藏在「共 N 条回复」后面：先展开再闪。
-                    runtime.ui.expandReplies(root)
                     if (attached) {
                         runCatching { runtime.listState.animateScrollToItem(0) }
                         currentCoroutineContext().ensureActive()

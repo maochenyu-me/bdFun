@@ -1,27 +1,21 @@
 package com.aritxonly.bdfun.ui
 
 import android.content.res.Configuration
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,8 +31,8 @@ import androidx.compose.ui.unit.sp
 import com.kyant.shapes.Capsule
 import com.aritxonly.bdfun.core.domain.usesPortraitChrome
 import kotlinx.coroutines.delay
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import com.aritxonly.teak.common.chrome.TeakMotion
 
 @Composable
 fun FullscreenPlayerChrome(
@@ -75,47 +69,45 @@ fun FullscreenPlayerChrome(
         return
     }
 
-    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val ui = rememberFullscreenPanelState(panel, onPanelHidden)
-        val lastPanel by ui.lastPanel
-        val panelVisible by ui.panelVisible
-        // 竖屏视频在竖屏窗口下换用竖排 chrome：横向那一套在窄屏会把标题、互动挤成一排
-        val windowPortrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
-        val portraitChrome = usesPortraitChrome(portraitVideo, windowPortrait)
+    val windowPortrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
+    val portraitChrome = usesPortraitChrome(portraitVideo, windowPortrait)
+    val ui = rememberFullscreenPanelState(panel, onPanelHidden)
+    val lastPanel by ui.lastPanel
+    val panelVisible = lastPanel != FullscreenPanel.None
+    val controlsOpacity = {
+        if (scrubOnly) 0f else if (panelVisible) ui.shade.value.x else 1f
+    }
+    val panelOpacity = { if (panelVisible) ui.shade.value.y else 0f }
+    BoxWithConstraints(
+        modifier = modifier.fillMaxSize().fullscreenPlayerShade(
+            windowPortrait, lastPanel == FullscreenPanel.Comments, controlsOpacity, panelOpacity,
+        ),
+    ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .graphicsLayer {
-                    alpha = if (!panelVisible && !scrubOnly) 1f else 0f
-                },
+                .graphicsLayer { alpha = controlsOpacity() },
         ) {
-if (portraitChrome) {
-            // [合并] 本地竖屏 chrome 优先：竖屏视频在竖屏窗口里横向控件会挤成一排。
-            PortraitFullscreenChrome(info, playback, actions, onPanelChanged, appearance, slots, scrub)
-        } else {
-            // [合并] 上游新增 portrait/deviceStatus/danmakuEnabled 参数。本地的「竖屏窗口」判定
-            // 叫 portraitChrome（还叠了 portraitVideo），这里把窗口朝向单独传下去，
-            // 供上游的时钟/刘海留白分支使用。
-            FullscreenChromeMasks(appearance, windowPortrait, slots.deviceStatus)
-            FullscreenHeader(info, actions, onPanelChanged, appearance, windowPortrait, playback.danmakuEnabled)
-            FullscreenAuthor(info, actions, appearance, slots, windowPortrait)
-            FullscreenTimeline(playback, actions, scrub, windowPortrait)
-            // [本地修改] 底部横排控件只在横向 chrome 下画；竖屏 chrome 自带的
-            // PortraitChromeControls 已包含进度/播放/时间/入口，二者同画会重叠成两套。
-            // 上游合并冲突时保留本段（把这一行留在 else 分支内）。
-            FullscreenBottomControls(info, playback, actions, onPanelChanged, appearance, windowPortrait)
-        }
+            if (portraitChrome) {
+                PortraitFullscreenChrome(info, playback, actions, onPanelChanged, appearance, slots, scrub)
+            } else {
+                FullscreenChromeStatus(appearance, windowPortrait, slots.deviceStatus)
+                FullscreenHeader(info, actions, onPanelChanged, appearance, windowPortrait, playback.danmakuEnabled)
+                FullscreenAuthor(info, actions, appearance, slots, windowPortrait)
+                FullscreenTimeline(playback, actions, scrub, windowPortrait)
+                FullscreenBottomControls(info, playback, actions, onPanelChanged, appearance, windowPortrait)
+            }
         }
 
         // 二级面板：统一右侧渐变遮罩
-        if (panelVisible && lastPanel != FullscreenPanel.None) {
+        if (panelVisible) {
             FullscreenPanelHost(
                 panel = lastPanel,
                 info = info,
                 playback = playback,
                 actions = actions,
                 onClose = { onPanelChanged(FullscreenPanel.None) },
-                visible = panel != FullscreenPanel.None,
+                reveal = panelOpacity,
                 accentColor = appearance.accentColor,
                 danmakuSettings = slots.danmakuSettings,
                 // 竖屏窗口换用底部实心面板，横屏仍是右侧渐变换出。
@@ -135,7 +127,7 @@ class FullscreenScrubActions(
 
 private class FullscreenPanelPresentationStateHolder(initial: FullscreenPanel) {
     val lastPanel = mutableStateOf(initial)
-    val panelVisible = mutableStateOf(initial != FullscreenPanel.None)
+    val shade = Animatable(Offset(1f, 0f), Offset.VectorConverter)
 }
 
 @Composable
@@ -144,15 +136,21 @@ private fun rememberFullscreenPanelState(
 ): FullscreenPanelPresentationStateHolder {
     val ui = remember { FullscreenPanelPresentationStateHolder(panel) }
     var lastPanel by ui.lastPanel
-    var panelVisible by ui.panelVisible
-    LaunchedEffect(panel) {
-        if (panel != FullscreenPanel.None) {
+    val onHidden by rememberUpdatedState(onPanelHidden)
+    val animate = TeakMotion.enabled
+    LaunchedEffect(panel, animate) {
+        val opening = panel != FullscreenPanel.None
+        if (opening) {
+            if (lastPanel == FullscreenPanel.None) ui.shade.snapTo(Offset(1f, 0f))
             lastPanel = panel
-            panelVisible = true
-        } else if (panelVisible) {
-            delay(264L)
-            panelVisible = false
-            onPanelHidden()
+        }
+        if (lastPanel == FullscreenPanel.None) return@LaunchedEffect
+        val target = if (opening) Offset(0f, 1f) else Offset.Zero
+        if (animate) ui.shade.animateTo(target, tween(180)) else ui.shade.snapTo(target)
+        // 保留面板直至退场结束，避免低帧率下结束时间早于最后一帧。
+        if (!opening) {
+            onHidden()
+            lastPanel = FullscreenPanel.None
         }
     }
     return ui

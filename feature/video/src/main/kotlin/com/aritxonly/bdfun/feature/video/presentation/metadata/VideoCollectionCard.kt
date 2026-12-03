@@ -1,50 +1,61 @@
 package com.aritxonly.bdfun.ui
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import com.aritxonly.teak.common.theme.LocalTeakContentColors
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
+import com.aritxonly.bdfun.core.model.video.VideoEpisode
+import com.aritxonly.bdfun.core.model.video.VideoPage
+import com.aritxonly.teak.common.theme.LocalTeakContentColors
 
-/** 合集：点开整张圆角卡片向下展开，内部可以上下滑查看更早/更晚的单集。 */
 @Composable
 internal fun VideoCollectionCard(
     title: String,
-    episodes: List<com.aritxonly.bdfun.core.model.video.VideoEpisode>,
+    episodes: List<VideoEpisode>,
     currentCid: Long,
+    currentBvid: String,
+    maxSheetHeight: Dp,
     slots: VideoDetailTailSlots,
-    onSelect: (com.aritxonly.bdfun.core.model.video.VideoEpisode) -> Unit,
+    onSelect: (VideoEpisode) -> Unit,
 ) {
-    val collectionColor = LocalTeakContentColors.current.groupedBackground
-    val presentation = rememberVideoCollectionPresentation(title, episodes, currentCid)
-    val expansion = presentation.expansion
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(collectionColor),
-    ) {
-        VideoCollectionHeader(title, episodes.size, presentation.currentIndex, expansion.expanded,
-            onExpand = { expansion.expanded = !expansion.expanded }, onScroll = presentation.scrollTo)
-        AnimatedVisibility(
-            visible = expansion.expanded,
-            enter = expandVertically() + fadeIn(),
-            exit = shrinkVertically() + fadeOut(),
-        ) {
-            VideoCollectionEpisodes(episodes, currentCid, presentation, slots, onSelect)
+    var open by remember { mutableStateOf(false) }
+    val currentIndex = episodes.indexOfFirst { it.cid == currentCid }.let { byCid ->
+        if (byCid >= 0) byCid else episodes.indexOfFirst { it.bvid == currentBvid }.coerceAtLeast(0)
+    }
+    val pages = remember(episodes) {
+        episodes.mapIndexed { index, episode ->
+            VideoPage(episode.cid, index + 1, episode.title, episode.duration, episode.cover)
         }
     }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+        .background(LocalTeakContentColors.current.groupedBackground)) {
+        VideoCollectionHeader(title, episodes.size, currentIndex) { open = true }
+    }
+    VideoPagesSheet(
+        show = open,
+        title = title,
+        pages = pages,
+        currentIndex = currentIndex,
+        fallbackCover = "",
+        publishDate = 0L,
+        collectionRow = { index, active, onClick ->
+            slots.collectionRow(episodes[index], active, onClick)
+        },
+        onDismiss = { open = false },
+        onPage = { page ->
+            open = false
+            episodes.getOrNull(page.page - 1)?.let(onSelect)
+        },
+        cover = slots.cover,
+        maxBodyHeight = maxSheetHeight,
+    )
 }

@@ -10,14 +10,14 @@ data class FeedItem(
     val images: List<String>,
     val video: VideoItem?,
     val counts: FeedCounts,
+    val attachments: FeedAttachments = FeedAttachments(),
     /** 评论区 oid / type：动态接口的 basic.comment_id_str / comment_type。 */
     val commentOid: String = id,
     val commentType: Int = 17,
-    val attachments: FeedAttachments = FeedAttachments(),
     val imageAspectRatios: Map<String, Double?> = emptyMap(),
-    /** [本地修改] 专栏动态的 articleId；非 0 时点击进专栏阅读页。上游合并时保留。 */
-    val articleId: Long = 0L,
 ) {
+    val articleId get() = attachments.articleId
+    val mentions get() = attachments.mentions
     val name get() = author.name
     val face get() = author.face
     val mid get() = author.mid
@@ -32,11 +32,11 @@ data class FeedItem(
     val isCharge get() = attachments.isCharge
     // [本地新增] 动态 archive 角标原文（合作视频等），供封面角标显示；上游合并时保留。
     val archiveBadgeText get() = attachments.archiveBadgeText
-    val pgcCover get() = attachments.pgcCover
-    val pgcTitle get() = attachments.pgcTitle
-    val pgcLabel get() = attachments.pgcLabel
-    val pgcSeasonId get() = attachments.pgcSeasonId
-    val pgcEpId get() = attachments.pgcEpId
+    val pgcCover get() = attachments.pgc.cover
+    val pgcTitle get() = attachments.pgc.title
+    val pgcLabel get() = attachments.pgc.label
+    val pgcSeasonId get() = attachments.pgc.seasonId
+    val pgcEpId get() = attachments.pgc.episodeId
     val moduleTag get() = attachments.moduleTag
     val liveRecommendation get() = attachments.liveRecommendation
     val ipLocation get() = author.ipLocation
@@ -60,6 +60,9 @@ data class FeedCounts(
 )
 
 data class FeedAttachments(
+    /** 专栏动态 articleId；非 0 时点击进专栏阅读页。 */
+    val articleId: Long = 0L,
+    val mentions: Map<String, Long> = emptyMap(),
     /** 专栏 / 图文 opus 的标题（正文仍放 [FeedItem.text]）。 */
     val title: String = "",
     /** 转发动态的原动态内容。 */
@@ -74,12 +77,16 @@ data class FeedAttachments(
      */
     val archiveBadgeText: String = "",
     /** 番剧 / 电影 / 纪录片等 PGC 内容（动态 PGC 卡）。 */
-    val pgcCover: String = "",
-    val pgcTitle: String = "",
-    val pgcLabel: String = "",
-    /** 番剧 / 影视入口：动态 PGC 卡只带 season_id / ep_id 进详情页。 */
-    val pgcSeasonId: Long = 0L,
-    val pgcEpId: Long = 0L,
+    val pgc: FeedPgcInfo = FeedPgcInfo(),
     val moduleTag: String = "",
     val liveRecommendation: FeedLiveRecommendation? = null,
+    val imageAspectRatios: Map<String, Double?> = emptyMap(),
+)
+
+data class FeedPgcInfo(
+    val cover: String = "",
+    val title: String = "",
+    val label: String = "",
+    val seasonId: Long = 0L,
+    val episodeId: Long = 0L,
 )

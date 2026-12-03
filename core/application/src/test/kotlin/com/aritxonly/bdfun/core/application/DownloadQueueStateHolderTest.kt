@@ -45,6 +45,39 @@ class DownloadQueueStateHolderTest {
         transfer.result = null; assertTrue(queue.enqueue(cacheDetail(), cacheQuality(), 7, "audio", 12))
         assertEquals(CacheStatus.Completed, queue.items.single().status); queue.close()
     }
+    @Test fun fallsBackToOriginalUrlsWhenRewrittenCdnFails() = runBlocking {
+        val files = CacheFilesFake()
+        val transfer = object : CacheTransferFake(files) {
+            override suspend fun download(url: String, target: String, onBytes: suspend (Long) -> Unit): Outcome<Long> {
+                if (url.startsWith("cdn")) {
+                    calls += "GET:$url"
+                    storage.sizes[target] = 5
+                    return Outcome.Failure(AppError.Network("HTTP 403"))
+                }
+                return super.download(url, target, onBytes)
+            }
+        }
+        val queue = cacheQueue(files, transfer); queue.initialize()
+        val quality = cacheQuality().copy(videoUrl = "cdn-video", rawVideoUrl = "video")
+        assertTrue(queue.enqueue(cacheDetail(), quality, 7, "cdn-audio", 12, "audio"))
+        assertEquals(CacheStatus.Completed, queue.items.single().status)
+        assertTrue(transfer.calls.containsAll(listOf("GET:cdn-video", "GET:video", "GET:cdn-audio", "GET:audio")))
+        assertEquals(120L, queue.items.single().bytes)
+        queue.close()
+    }
+    @Test fun failedAudioDoesNotCommitVideo() = runBlocking {
+        val files = CacheFilesFake()
+        val transfer = object : CacheTransferFake(files) {
+            override suspend fun download(url: String, target: String, onBytes: suspend (Long) -> Unit): Outcome<Long> =
+                if (url == "audio") Outcome.Failure(AppError.Network("offline")) else super.download(url, target, onBytes)
+        }
+        val queue = cacheQueue(files, transfer); queue.initialize()
+        queue.enqueue(cacheDetail(), cacheQuality(), 7, "audio", 12)
+        assertEquals(CacheStatus.Failed, queue.items.single().status)
+        assertTrue(files.sizes.isEmpty())
+        assertFalse(files.events.any { it.startsWith("commit:") })
+        queue.close()
+    }
     @Test fun deletionCancelsTaskRemovesFilesAndDoesNotPublishFailureRow() = runBlocking {
         val files = CacheFilesFake(); val transfer = CacheTransferFake(files).apply { gate = CompletableDeferred() }
         val queue = cacheQueue(files, transfer); queue.initialize(); queue.enqueue(cacheDetail(), cacheQuality(), 7, "audio", 12)

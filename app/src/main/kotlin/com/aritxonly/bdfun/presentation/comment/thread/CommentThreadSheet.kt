@@ -1,12 +1,29 @@
 package com.aritxonly.bdfun.ui
 
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalDensity
+import com.aritxonly.teak.common.chrome.TeakMotion
 
-/** 展开窗口继续跟随播放器底边，挂载、退场与原 220ms 减速动画保持一致。 */
+@Composable
+internal fun rememberCommentThreadProgress(visible: Boolean, animationsEnabled: Boolean = TeakMotion.enabled): State<Float> =
+    animateFloatAsState(
+        targetValue = if (visible) 1f else 0f,
+        animationSpec = if (!animationsEnabled) snap() else if (visible) {
+            tween(288, easing = CubicBezierEasing(0.22f, 0.56f, 0.28f, 1f))
+        } else {
+            tween(248, easing = CubicBezierEasing(0.38f, 0f, 0.34f, 1f))
+        },
+        label = "commentThreadProgress",
+    )
+
+/** 展开窗口继续跟随播放器底边。 */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun CommentThreadSheet(
@@ -15,6 +32,7 @@ internal fun CommentThreadSheet(
     /** 和主评论区同一套左右留白：视频详情是平铺列表（4dp），其它入口 12dp。 */
     flatList: Boolean = false,
     animationsEnabled: Boolean = true,
+    fullscreenProgress: State<Float>? = null,
 ) {
     val thread = rememberCommentThreadRuntime(input)
     val state by key(thread.controller) { thread.controller.state.collectAsState() }
@@ -24,22 +42,20 @@ internal fun CommentThreadSheet(
     // 这时若按键盘态去掉导航栏留白，输入框会压到导航栏底下（楼中楼改成页内覆盖层后尤其明显）。
     val imeVisible = WindowInsets.isImeVisible &&
         WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val overlayHost = LocalCommentThreadOverlayHost.current
     val mount = remember { CommentThreadMountStateHolder() }
     LaunchedEffect(Unit) { mount.mounted = true }
-    DisposableEffect(page, input.visible) {
-        if (input.visible) page.commentThreadVisible = true
-        onDispose { page.commentThreadVisible = false }
-    }
-    // 展开/关闭比原来慢 20%（220ms → 264ms），并换成更柔和的先快后慢曲线，
-    // 收起时不会一下子"抽"走。
-    val progress = rememberSmoothFloat(
-        target = if (input.visible && mount.mounted) 1f else 0f,
-        durationMs = 264f, easing = EaseOutSoft,
-    )
-    // 全屏评论面板里主评论区要在楼中楼完整退场后再回来，避免两层文字叠在一起。
-    // 其它入口仍保留原来的 page 状态用途，只把动画存活期同步出去。
+    val progress = (fullscreenProgress ?: rememberCommentThreadProgress(input.visible && mount.mounted, animationsEnabled)).value
+    // 让玻璃采样层保持到楼中楼完全移出可见区域。
     SideEffect {
         page.commentThreadVisible = input.visible || progress > 0.005f
+        overlayHost?.backdropProgress = progress
+    }
+    DisposableEffect(page, overlayHost) {
+        onDispose {
+            page.commentThreadVisible = false
+            overlayHost?.backdropProgress = 0f
+        }
     }
     if (!input.visible && progress <= 0.005f) return
     val allReplies = remember(input.replies, state.extra, state.deleted) {

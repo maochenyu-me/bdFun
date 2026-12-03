@@ -64,9 +64,9 @@ fun BindVideoFullscreenState(
     val landscape = configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
     // 横屏宽度会把直板机也判成分栏；用不随旋转交换的最小宽度区分紧凑设备。
     val smallestWidthDp = configuration.smallestScreenWidthDp
-    LaunchedEffect(landscape, smallestWidthDp) {
+    LaunchedEffect(landscape, smallestWidthDp, portraitVideo) {
         com.aritxonly.bdfun.core.domain.fullscreenAfterVideoRotation(
-            landscape, smallestWidthDp, autoRotate,
+            landscape, smallestWidthDp, autoRotate, portraitVideo,
         )?.let { ui.fullscreenIntent.value = it }
     }
 }

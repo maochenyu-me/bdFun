@@ -9,7 +9,9 @@ import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withLink
 import com.aritxonly.bdfun.core.application.collectRichLinks
+import com.aritxonly.bdfun.core.application.RichTextHit
 import com.aritxonly.bdfun.core.model.video.ResolvedVideoLink
+import com.aritxonly.bdfun.core.model.video.VideoDescriptionMention
 
 /**
  * 把正文里的链接染成主题色并变成可点击。
@@ -21,33 +23,42 @@ internal fun linkifyText(
     linkColor: Color,
     titles: Map<String, ResolvedVideoLink> = emptyMap(),
     onOpenVideo: (String) -> Unit = {},
+    mentions: List<VideoDescriptionMention> = emptyList(),
+    onOpenUser: (Long) -> Unit = {},
     onOpen: (String) -> Unit,
 ): AnnotatedString {
-    val links = collectRichLinks(text)
-    val sorted = links.sortedBy { it.start }
+    val userLinks = mentions.filter { it.start >= 0 && it.end in it.start + 1..text.length && it.mid > 0 }
+        .map { RichTextHit(it.start, it.end, mentionMid = it.mid) }
+    val links = collectRichLinks(text).filter { link ->
+        userLinks.none { user -> user.start < link.end && link.start < user.end }
+    }
+    val sorted = (links + userLinks).sortedBy { it.start }
     if (sorted.isEmpty()) return AnnotatedString(text)
     return buildAnnotatedString {
         var index = 0
         for (link in sorted) {
             if (link.start < index) continue
             if (link.start > index) append(text.substring(index, link.start))
-            val isVideo = link.video || isBiliVideoTextToken(link.linkUrl.orEmpty())
-            val label = if (isVideo) biliDisplayText(link.linkUrl.orEmpty(), titles) else link.linkUrl.orEmpty()
+            val url = link.linkUrl.orEmpty()
+            val isVideo = link.video || isBiliVideoTextToken(url)
+            val label = when {
+                link.mentionMid > 0L -> text.substring(link.start, link.end)
+                isVideo -> biliDisplayText(url, titles)
+                else -> url
+            }
             withLink(
                 LinkAnnotation.Clickable(
-                    tag = "url-${link.start}",
+                    tag = "description-link-${link.start}",
                     styles = TextLinkStyles(style = SpanStyle(color = linkColor)),
                     linkInteractionListener = {
-                        if (isVideo) {
-                            val bvid = titles[link.linkUrl.orEmpty()]?.bvid
-                                ?: if (link.linkUrl.orEmpty().startsWith("BV", ignoreCase = true)) {
-                                    "BV" + link.linkUrl.orEmpty().substring(2)
-                                } else {
-                                    null
-                                }
-                            if (bvid != null) onOpenVideo(bvid) else onOpen(link.linkUrl.orEmpty())
-                        } else {
-                            onOpen(link.linkUrl.orEmpty())
+                        when {
+                            link.mentionMid > 0L -> onOpenUser(link.mentionMid)
+                            isVideo -> {
+                                val bvid = titles[url]?.bvid ?: url.takeIf { it.startsWith("BV", ignoreCase = true) }
+                                    ?.let { "BV" + it.substring(2) }
+                                if (bvid != null) onOpenVideo(bvid) else onOpen(url)
+                            }
+                            else -> onOpen(url)
                         }
                     },
                 ),

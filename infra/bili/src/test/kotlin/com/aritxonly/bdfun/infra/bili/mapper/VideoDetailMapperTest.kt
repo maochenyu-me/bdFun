@@ -72,6 +72,23 @@ class VideoDetailMapperTest {
         assertEquals("decoded:${dto.title}", video.title)
     }
 
+    @Test fun descriptionMentionUsesStructuredRangeAndKeepsFullAccountId() {
+        val data = JSONObject("""{
+          "desc":"🙂作者 @名字 和纯文本 @名字",
+          "desc_v2":[
+            {"type":1,"raw_text":"🙂作者 ","biz_id":0},
+            {"type":2,"raw_text":"名字","biz_id":3690985378810373},
+            {"type":1,"raw_text":" 和纯文本 @名字","biz_id":0}
+          ]
+        }""")
+        val video = mapVideoDetail(readVideoDetail(data)) { it }
+        val mention = video.descriptionMentions.single()
+        assertEquals(data.getString("desc"), video.desc)
+        assertEquals("@名字", video.desc.substring(mention.start, mention.end))
+        assertEquals(video.desc.indexOf('@'), mention.start)
+        assertEquals(3690985378810373L, mention.mid)
+    }
+
     @Test fun feedVideoUsesRealRelatedItemAndRejectsMissingBvid() {
         val first = sample("related.json").getJSONArray("data").getJSONObject(0)
         val dto = readFeedVideo(first)!!

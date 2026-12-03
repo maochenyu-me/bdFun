@@ -1,5 +1,8 @@
 package com.aritxonly.bdfun.ui
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -9,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -24,6 +28,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.teak.common.icons.AppGlyph
@@ -35,6 +40,7 @@ import kotlin.math.roundToInt
 /** 弹幕互动卡片的投票行、评分胶囊与图标按钮；从 Overlay 拆出，保持单文件尺寸。 */
 @Composable
 internal fun VoteOptionRow(
+    height: Dp,
     label: String,
     selected: Boolean,
     showRatio: Boolean,
@@ -45,36 +51,45 @@ internal fun VoteOptionRow(
     // 投票选项：参考官方投票弹幕——圆角矩形、左标题右百分比，选中项用主题粉底。
     val shape = RoundedCornerShape(8.dp)
     val accent = MiuixTheme.colorScheme.primary
+    val optionFont = (height.value * 0.7f).coerceIn(8f, 12f).sp
+    val animatedRatio = animateFloatAsState(
+        targetValue = if (showRatio) ratio.coerceIn(0f, 1f) else 0f,
+        animationSpec = tween(durationMillis = 650, easing = FastOutSlowInEasing),
+        label = "voteRatio",
+    )
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 32.dp)
+            .height(height)
             .clip(shape)
             .background(if (selected && !showRatio) accent.copy(alpha = 0.32f) else Color.White.copy(alpha = 0.08f))
             .drawBehind {
-                if (showRatio && ratio > 0f) {
+                val visibleRatio = animatedRatio.value
+                if (visibleRatio > 0f) {
                     // 比例就是填充长度：50% 填一半，100% 填满；直接画在圆角裁剪内。
                     drawRect(
                         color = accent.copy(alpha = if (selected) 0.62f else 0.42f),
                         size = androidx.compose.ui.geometry.Size(
-                            width = size.width * ratio.coerceIn(0f, 1f),
+                            width = size.width * visibleRatio,
                             height = size.height,
                         ),
                     )
                 }
             }
             .clickable(enabled = enabled, interactionSource = null, indication = null, onClick = onClick),
+        contentAlignment = Alignment.CenterStart,
     ) {
         Row(
             // 每个选项上下收窄一点，整张投票卡不再显得又高又满。
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 5.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = if (selected) "✓ $label" else label,
                 color = Color.White.copy(alpha = if (enabled || selected) 0.95f else 0.72f),
-                fontSize = 13.5.sp,
-                maxLines = 2,
+                fontSize = optionFont,
+                lineHeight = optionFont,
+                maxLines = if (height >= 26.dp) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
@@ -83,7 +98,7 @@ internal fun VoteOptionRow(
                 Text(
                     text = "${(ratio * 100).roundToInt()}%",
                     color = Color.White.copy(alpha = 0.82f),
-                    fontSize = 13.sp,
+                    fontSize = optionFont,
                     maxLines = 1,
                 )
             }
@@ -193,7 +208,6 @@ private fun CapsuleIconBox(onClick: () -> Unit, content: @Composable () -> Unit)
         modifier = Modifier
             .size(30.dp)
             .clip(shape)
-            .border(0.5.dp, Color.White.copy(alpha = 0.3f), shape)
             .clickable(interactionSource = null, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

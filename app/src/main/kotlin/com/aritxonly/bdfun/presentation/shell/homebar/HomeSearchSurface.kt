@@ -1,6 +1,7 @@
 package com.aritxonly.bdfun.ui
 
 
+import com.aritxonly.teak.common.chrome.TeakChromeDefaults
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.height
@@ -8,7 +9,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.aritxonly.teak.common.material.TeakGlassSurface
 import com.kyant.shapes.Capsule
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -27,7 +27,7 @@ internal fun androidx.compose.foundation.layout.RowScope.HomeSearchSurface(searc
     val recipe = material.recipe
     val backdrop = material.backdrop
     // 搜索框高度跟返回键玻璃圆面直径一致：返回键多大，胶囊就多高，并排时上下边对齐。
-    val searchHeight = com.aritxonly.teak.common.chrome.teakTopBarActionSize()
+    val searchHeight = TeakChromeDefaults.TopBarButtonSize
     // 经典样式：搜索框是平面浅灰胶囊，不叠玻璃高光/阴影。
     if (classic) {
         androidx.compose.foundation.layout.Box(

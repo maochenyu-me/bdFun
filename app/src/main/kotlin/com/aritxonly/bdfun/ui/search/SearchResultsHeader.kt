@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teak.common.chrome.TeakChromeDefaults
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -72,7 +73,7 @@ internal fun ResultsTabHeader(
         ) { onClick ->
             TeakGlassIconButton(
                 onClick = onClick,
-                size = 40.dp,
+                size = TeakChromeDefaults.TopBarButtonSize,
                 backdrop = LocalTeakBackdrop.current,
             ) {
                 FunnelGlyph()
@@ -83,5 +84,5 @@ internal fun ResultsTabHeader(
 
 @Composable
 internal fun FunnelGlyph() {
-    AppGlyph(MiuixIcons.Filter, MiuixTheme.colorScheme.onBackgroundVariant, size = 17.dp)
+    AppGlyph(MiuixIcons.Filter, MiuixTheme.colorScheme.onBackgroundVariant, size = TeakChromeDefaults.TopBarIconSize)
 }

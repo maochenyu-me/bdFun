@@ -48,14 +48,15 @@ internal fun rememberMainShellState(background: Color): MainShellState {
     // 再次点击当前底栏项 → 触发该页刷新
     val appScope = rememberCoroutineScope()
     val unreadMessageCount = rememberMainMessageBadge(AppGraph.session.identity)
+    val dynamicEntered = ui.dynamicTabRequested && destinations[tabPagerState.settledPage].key == "dynamics"
+    val unreadDynamicCount = rememberDynamicBadge(AppGraph.session.identity, dynamicEntered)
 
-    LaunchedEffect(Unit) {
-        AppGraph.refreshSession()
-    }
+    BindMainSessionRefresh()
     // 视频页收起态点「回首页」：主壳可能还在后面的栈里，这里消费一次跨页请求。
     val mainTabRequests = AppGraph.mainTabRequests
     LaunchedEffect(mainTabRequests.pendingHome) {
         if (mainTabRequests.pendingHome) {
+            ui.dynamicTabRequested = false
             tabPagerState.scrollToPage(0)
             ui.homeSection = 0
             mainTabRequests.consumeHome()
@@ -85,15 +86,7 @@ internal fun rememberMainShellState(background: Color): MainShellState {
         drawRect(background)
         drawContent()
     }
-    val tabItems = destinations.map { destination ->
-        TeakFloatingTabItem(
-            key = destination.key,
-            label = destination.label,
-            selectedIcon = rememberAntialiasedIconPainter(rememberVectorPainter(destination.icon)),
-            unselectedIcon = rememberAntialiasedIconPainter(rememberVectorPainter(destination.icon)),
-            iconScale = if (destination.key == "home") 0.95f else 1f,
-        )
-    }
+    val tabItems = rememberMainTabItems(destinations, unreadDynamicCount)
 
     val wideNavigation = isWideFoldTopBar() && LocalConfiguration.current.screenWidthDp >= 600
     val bottom = remember { BottomSearchShellStateHolder(ui, appScope, { searchChrome.reset() }) { AppGraph.settings.animationsEnabled } }
@@ -104,6 +97,20 @@ internal fun rememberMainShellState(background: Color): MainShellState {
         MainShellBackdrops(backdrop, searchBackdrop, wideNavigation), searchReveal,
         bottom, { AppGraph.searchStateHolder() },
     )
+}
+
+@Composable
+private fun BindMainSessionRefresh() {
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) {
+        var firstStart = true
+        lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            if (firstStart || !AppGraph.session.resolved) {
+                firstStart = false
+                AppGraph.refreshSession()
+            }
+        }
+    }
 }
 
 @Composable
@@ -176,4 +183,20 @@ private fun rememberMainShellUi(channels: Set<String>, order: List<String>): Mai
         ui.homeSection = com.aritxonly.bdfun.core.domain.HomeChannelPolicy.selected(ui.homeSection, channels, order)
     }
     return ui
+}
+
+@Composable
+private fun rememberMainTabItems(destinations: List<Destination>, unreadDynamicCount: Int): List<TeakFloatingTabItem> {
+    return destinations.map { destination ->
+        TeakFloatingTabItem(
+            key = destination.key,
+            label = destination.label,
+            selectedIcon = rememberAntialiasedIconPainter(rememberVectorPainter(destination.icon)),
+            unselectedIcon = rememberAntialiasedIconPainter(rememberVectorPainter(destination.icon)),
+            iconScale = if (destination.key == "home") 0.95f else 1f,
+            badge = if (destination.key == "dynamics" && unreadDynamicCount > 0) {
+                if (unreadDynamicCount > 99) "99+" else unreadDynamicCount.toString()
+            } else null,
+        )
+    }
 }

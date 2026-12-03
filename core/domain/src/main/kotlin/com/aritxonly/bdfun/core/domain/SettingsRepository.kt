@@ -99,6 +99,7 @@ interface PlaybackSettings : SponsorSkipSettings {
     var boostDefaultSpeed: Float
     var showFullscreenTime: Boolean
     var showFullscreenActions: Boolean
+    var showFullscreenRecommendations: Boolean
     /** 详情页「评论」标签是否附带评论数（如「评论 406」）。 */
     var showCommentCount: Boolean
     /** 评论正文里的「1:00」是否可点击跳到对应位置。 */

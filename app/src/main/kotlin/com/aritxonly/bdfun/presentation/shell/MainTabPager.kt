@@ -105,6 +105,7 @@ internal fun MainTabPager(
                 ) {
                     FeedScreen(
                     loggedIn = session != null,
+                    sessionLoading = AppGraph.api.isLoggedIn && (!AppGraph.session.resolved || AppGraph.session.refreshing),
                     onNeedLogin = { navigateToLogin(context) },
                     onOpenVideo = { navigateToVideo(context, it) },
                     onOpenFeed = { navigateToFeed(context, it) },
@@ -260,7 +261,7 @@ private fun MainMineTab(session: UserProfile?, settings: SettingsBindings, mineL
     val context = androidx.compose.ui.platform.LocalContext.current
     MineScreen(
         com.aritxonly.bdfun.ui.MineScreenRequest(session, settings.sentHistoryEntry, AppGraph.session.identity.revision,
-            AppGraph.session.refreshing, AppGraph.session.identity.mid != null),
+            !AppGraph.session.resolved || AppGraph.session.refreshing, AppGraph.api.isLoggedIn),
         com.aritxonly.bdfun.ui.MineNavigation(
             { navigateToLogin(context) }, { navigateToSettings(context) },
             { navigateToLibrary(context) }, { navigateToHistory(context) },

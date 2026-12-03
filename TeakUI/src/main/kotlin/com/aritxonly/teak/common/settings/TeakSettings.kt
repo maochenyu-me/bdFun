@@ -1,5 +1,6 @@
 package com.aritxonly.teak.common.settings
 
+import androidx.compose.ui.layout.boundsInWindow
 import com.aritxonly.teak.common.theme.TeakUiStyle
 
 import androidx.compose.foundation.background
@@ -267,6 +268,10 @@ fun TeakSettingsDropdownRow(
     onOpen: (() -> Unit)? = null,
 ) {
     if (options.isEmpty()) return
+    if (TeakUiStyle.isClassic && com.aritxonly.teak.common.theme.LocalTeakPredictiveBackEnabled.current) {
+        PredictiveClassicDropdown(title, description, options, selected, onSelected, modifier, panelWidth, closedValue, onOpen)
+        return
+    }
     // 经典样式使用 Miuix 的普通 Overlay 下拉，平面菜单不带玻璃和圆角浮层。
     if (TeakUiStyle.isClassic) {
         top.yukonga.miuix.kmp.preference.OverlayDropdownPreference(
@@ -306,4 +311,38 @@ fun TeakSettingsDropdownRow(
             }
         },
     )
+}
+
+@Composable
+private fun PredictiveClassicDropdown(
+    title: String, description: String, options: List<String>, selected: Int,
+    onSelected: (Int) -> Unit, modifier: Modifier, panelWidth: androidx.compose.ui.unit.Dp,
+    closedValue: String?, onOpen: (() -> Unit)?,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    var bounds by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
+    top.yukonga.miuix.kmp.basic.BasicComponent(
+        title = title,
+        summary = description.takeIf { it.isNotBlank() },
+        modifier = modifier.onGloballyPositioned { bounds = it.boundsInWindow() },
+        endActions = {
+            top.yukonga.miuix.kmp.basic.Text(
+                text = closedValue ?: options.getOrNull(selected).orEmpty(),
+                color = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                fontSize = 14.sp,
+            )
+        },
+        onClick = { expanded = true; onOpen?.invoke() },
+    )
+    com.aritxonly.teak.common.modal.TeakAnchoredGlassMenu(
+        visible = expanded, onDismiss = { expanded = false }, anchorInWindow = bounds,
+        minWidth = panelWidth, maxWidth = panelWidth,
+    ) {
+        options.forEachIndexed { index, option ->
+            top.yukonga.miuix.kmp.glass.GlassPopupItem(
+                text = option, selected = selected == index,
+                onClick = { expanded = false; onSelected(index) },
+            )
+        }
+    }
 }

@@ -24,7 +24,7 @@ internal class DanmakuSettingsStateHolder(
 
     private val liveDmScaleFullscreenState = stateCell("liveDmScaleFullscreenState", prefs.getFloat("live_dm_scale_fullscreen", 1f))
 
-    private val dmAreaState = stateCell("dmAreaState", prefs.getFloat("dm_area", 1f))
+    private val dmAreaState = stateCell("dmAreaState", snapDanmakuArea(prefs.getFloat("dm_area", 1f)))
 
     private val dmSpeedState = stateCell("dmSpeedState", prefs.getFloat("dm_speed", 1f))
 
@@ -123,7 +123,7 @@ internal class DanmakuSettingsStateHolder(
     override var danmakuArea: Float
         get() = dmAreaState.value
         set(value) {
-            dmAreaState.value = value.coerceIn(0.15f, 1f)
+            dmAreaState.value = snapDanmakuArea(value)
             persistFloatEventually("dm_area", dmAreaState.value)
         }
 

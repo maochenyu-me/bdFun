@@ -1,7 +1,8 @@
 package com.aritxonly.bdfun
 
+import com.aritxonly.bdfun.openInAppWebPage
+
 import android.content.Intent
-import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -56,7 +57,7 @@ internal fun SpaceToolsMenu(runtime: SpaceScreenRuntime, chrome: SpaceChromeStat
             contentColor = SpaceDangerRed,
             onClick = {
                 dismiss {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.bilibili.com/appeal/?prefid=0&mid=${content.mid}")))
+                    openInAppWebPage(context, "https://www.bilibili.com/appeal/?prefid=0&mid=${content.mid}")
                 }
             },
         )

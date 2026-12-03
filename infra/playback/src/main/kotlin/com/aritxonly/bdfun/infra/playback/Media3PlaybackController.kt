@@ -34,6 +34,16 @@ class Media3PlaybackController(
     loudnessEq: Boolean,
     diagnosticLog: ((String) -> Unit)? = null,
 ) : PlaybackController {
+    private val receivedBytes = java.util.concurrent.atomic.AtomicLong()
+    override val transferredBytes: Long get() = receivedBytes.get()
+    private val transferCounter = object : androidx.media3.datasource.TransferListener {
+        override fun onTransferInitializing(source: androidx.media3.datasource.DataSource, dataSpec: androidx.media3.datasource.DataSpec, isNetwork: Boolean) {}
+        override fun onTransferStart(source: androidx.media3.datasource.DataSource, dataSpec: androidx.media3.datasource.DataSpec, isNetwork: Boolean) {}
+        override fun onBytesTransferred(source: androidx.media3.datasource.DataSource, dataSpec: androidx.media3.datasource.DataSpec, isNetwork: Boolean, bytesTransferred: Int) {
+            if (isNetwork) receivedBytes.addAndGet(bytesTransferred.toLong())
+        }
+        override fun onTransferEnd(source: androidx.media3.datasource.DataSource, dataSpec: androidx.media3.datasource.DataSpec, isNetwork: Boolean) {}
+    }
     private val appContext = context.applicationContext
     val player: ExoPlayer = buildPlayer(appContext, decoderMode, buffering, loudnessEq, diagnosticLog)
     private val diagnostics = diagnosticLog?.let { PlaybackDiagnostics(appContext, it) }
@@ -188,11 +198,12 @@ class Media3PlaybackController(
         refresh()
     }
 
-    private fun dataSource(source: PlaybackSource): DefaultDataSource.Factory {
+    private fun dataSource(source: PlaybackSource): androidx.media3.datasource.DataSource.Factory {
         val http = DefaultHttpDataSource.Factory()
+            .setTransferListener(transferCounter)
             .setConnectTimeoutMs(15_000).setReadTimeoutMs(30_000)
             .setUserAgent(source.userAgent).setDefaultRequestProperties(source.headers)
-        return DefaultDataSource.Factory(appContext, http)
+        return PlaybackReplayCache.wrap(appContext, DefaultDataSource.Factory(appContext, http))
     }
 
     fun attachVideoOutput(output: Media3VideoHandoffOutput) {
@@ -205,7 +216,7 @@ class Media3PlaybackController(
         if (!released) videoHandoff.setEnabled(enabled)
     }
 
-    private fun createProgressiveMediaSource(source: PlaybackSource, data: DefaultDataSource.Factory): MediaSource {
+    private fun createProgressiveMediaSource(source: PlaybackSource, data: androidx.media3.datasource.DataSource.Factory): MediaSource {
         val video: MediaSource = ProgressiveMediaSource.Factory(data).createMediaSource(MediaItem.fromUri(source.videoUrl))
         val audioUrl = source.audioUrl
         return if (audioUrl.isNullOrBlank()) video else MergingMediaSource(video,

@@ -30,6 +30,8 @@ import top.yukonga.miuix.kmp.theme.ThemeController
  * 用对象而不是 CompositionLocal，这样设置页改完后所有已组合的组件都会立即重新读取；
  * 只有显式判断 [isClassic] 的地方才会改变，没判断的地方仍然保持官方样式。
  */
+val LocalTeakPredictiveBackEnabled = androidx.compose.runtime.staticCompositionLocalOf { false }
+
 object TeakUiStyle {
     var style by mutableStateOf(0)
 
@@ -57,6 +59,7 @@ fun TeakTheme(
     refractionEnabled: Boolean = true,
     fontScale: Float = 1f,
     hapticsEnabled: Boolean = true,
+    predictiveBackEnabled: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -108,6 +111,8 @@ fun TeakTheme(
     val systemHaptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     val haptics = if (hapticsEnabled) systemHaptics else SilentHapticFeedback
     CompositionLocalProvider(
+        LocalTeakPredictiveBackEnabled provides predictiveBackEnabled,
+        top.yukonga.miuix.kmp.glass.LocalGlassPopupPredictiveBack provides predictiveBackEnabled,
         LocalDensity provides scaledDensity,
         LocalTeakContentColors provides teakContentColors(dark),
         LocalHapticsEnabled provides hapticsEnabled,

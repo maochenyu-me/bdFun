@@ -37,6 +37,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.spaceSubmissionChips
             else -> AllCollectionsChipKey
         }
         TeakSlidingChipRow(
+        elasticTravel = true,
             chips = chips,
             selectedKey = selectedKey,
             onSelect = { chip ->

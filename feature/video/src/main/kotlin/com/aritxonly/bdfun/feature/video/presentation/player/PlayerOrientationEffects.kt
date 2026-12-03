@@ -29,7 +29,7 @@ fun BindPlayerOrientation(
         }
     }
     LaunchedEffect(fsLocked, fullscreen, portraitVideo) {
-        page.orientationLocked = fsLocked && fullscreen
+        page.orientationLocked = (fsLocked || portraitVideo) && fullscreen
         if (fullscreen) {
             val target = fullscreenOrientation(portraitVideo, fsLocked)
             activity?.requestedOrientation = target.toActivityOrientation()

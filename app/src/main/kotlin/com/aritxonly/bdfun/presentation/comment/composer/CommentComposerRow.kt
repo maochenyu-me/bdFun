@@ -14,14 +14,14 @@ import com.aritxonly.teak.common.material.TeakGlassIconButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-internal fun CommentComposerRow(content: CommentComposerContent, actions: CommentComposerActions, material: CommentComposerMaterial) {
+internal fun CommentComposerRow(content: CommentComposerContent, actions: CommentComposerActions, material: CommentComposerMaterial, field: @Composable (Boolean) -> Unit, morphing: Boolean) {
     val recipe = material.recipe
     val backdrop = material.backdrop
     Row(verticalAlignment = Alignment.CenterVertically) {
-        CommentComposerInput(content, actions, material)
+        CommentComposerInput(content, actions, material, field, morphing)
         Spacer(Modifier.width(8.dp))
         TeakGlassIconButton(
-            onClick = actions::toggleEmoji,
+            onClick = actions::toggleEmojiFromBar,
             size = 46.dp,
             recipe = recipe,
             backdrop = backdrop,

@@ -28,8 +28,9 @@ internal fun VideoActivityBody(
     isLoggedIn: () -> Boolean, settings: com.aritxonly.bdfun.feature.settings.presentation.SettingsBindings,
     scene: VideoActivityScene, layout: VideoActivityLayout, ui: VideoActivityPageStateHolder,
     pager: androidx.compose.foundation.pager.PagerState, scope: kotlinx.coroutines.CoroutineScope,
-    host: VideoActivityHostActions,
+    navigation: VideoBrowsingPageActions,
     contentBackdrop: top.yukonga.miuix.kmp.blur.LayerBackdrop? = null,
+    forceAutoPlay: Boolean,
 ) {
     val VideoPageBus = LocalVideoPageState.current
     val PlayerUiState = VideoPageBus.playerUi
@@ -43,32 +44,28 @@ internal fun VideoActivityBody(
     val loadedVideo = scene.video
     val commentRequest = scene.commentRequest
     var comments by ui.comments
-    // [合并] 竖屏评论走底部面板：播放器压到 38% 高度，评论从播放器底边往上铺。
-    val windowPortrait = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
-        android.content.res.Configuration.ORIENTATION_PORTRAIT
-    val portraitComments = windowPortrait && !splitPanes
+    val portraitComments = isPortraitCommentMode(splitPanes)
     // [合并] 默认清晰度按「打开这个视频时」的网络二选一：网络类型只随 bvid 变化读一次，
     // 避免组合期反复访问系统网络接口；设置值本身仍参与观察，改完后新打开的视频即时生效。
-    val cellularNetwork = remember(loadedVideo?.bvid) { host.isCellular() }
+    val cellularNetwork = remember(loadedVideo?.bvid) { navigation.isCellular() }
     val defaultQuality = com.aritxonly.bdfun.core.domain.defaultVideoQuality(
         cellular = cellularNetwork,
         wifiQuality = settings.wifiQualityPreference,
         cellularQuality = settings.cellularQualityPreference,
     )
 
-    VideoPageBody(layout, ui, commentsVisible = pager.currentPage == 1, playerBottomPx = { VideoPageBus.playerBottomPx },
+    VideoPageBody(
+        layout, ui, commentsVisible = pager.currentPage == 1,
+        playerBottomPx = { VideoPageBus.playerBottomPx },
         contentBackdrop = contentBackdrop,
-        // 竖屏评论面板收起（箭头或侧滑）后回到播放器全屏，而不是停在简介/评论页。
-        onCommentsDismissed = {
-            if (portraitComments) PlayerUiState.fullscreenIntent = true
-        },
+        onCommentsDismissed = { dismissPortraitComments(portraitComments, PlayerUiState) },
         detail = {
         VideoScreen(
             isLoggedIn = isLoggedIn,
             request = com.aritxonly.bdfun.ui.VideoScreenRequest(
                 video = loadedVideo,
                 defaultQuality = defaultQuality,
-                openedFromVideoPage = host.openedFromVideoPage(),
+                openedFromVideoPage = navigation.hasPreviousVideo,
                 initialCommentRoot = commentRequest.first,
                 initialCommentTarget = commentRequest.second,
                 initialSeekMs = commentRequest.third,
@@ -93,12 +90,14 @@ internal fun VideoActivityBody(
                     if (paneLayout.isSplit) scope.launch { pager.animateScrollToPage(1) }
                     else comments = it
                 },
-                onBack = { host.onBack() },
-                // 面板展开时点画面：先收面板，再回全屏播放（对齐参考实现里点小窗进播放）。
+                onBack = navigation.onBack,
                 onDismissComments = {
                     comments = null
                     if (portraitComments) PlayerUiState.fullscreenIntent = true
                 },
+                onPlayRelated = { navigation.onOpenRelated(it, true) },
+                onBrowseRelated = { navigation.onOpenRelated(it, false) },
+                forceAutoPlay = forceAutoPlay,
                 // Tab 条在覆盖层，通过这个单向通道拿到详情里的 stat.reply。
                 onCommentCount = { ui.commentCount.value = it },
             ),
@@ -119,6 +118,15 @@ internal fun VideoActivityBody(
  * [collapseOnJump] 只在「面板压着播放器」时打开：点时间戳先收面板回到画面，
  * 铺满整页的评论区（以及已经全屏的形态）不能跟着收。
  */
+private fun dismissPortraitComments(portraitComments: Boolean, playerUiState: VideoPagePresentationState) {
+    if (portraitComments) playerUiState.fullscreenIntent = true
+}
+
+@Composable
+private fun isPortraitCommentMode(splitPanes: Boolean) =
+    androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
+        android.content.res.Configuration.ORIENTATION_PORTRAIT && !splitPanes
+
 @Composable
 private fun PortraitCommentSlot(
     video: com.aritxonly.bdfun.core.model.video.VideoDetail, onBack: () -> Unit,

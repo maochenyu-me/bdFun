@@ -79,11 +79,12 @@ internal fun HomePullRefreshBox(
         onSettledStart = {},
         animatePull = { target, duration -> session.animatePullTo(target, duration) },
     )
+    val connection = remember(session) { session.connection() }
     Box(modifier) {
         content(
             Modifier
                 .offset { IntOffset(0, offsetPx.floatValue.roundToInt()) }
-                .nestedScroll(session.connection()),
+                .nestedScroll(connection),
         )
         // 下拉位移是拖拽回调每帧写入的：位移本身在 offset 里绘制期读，
         // 小电视的淡入/位移也走绘制期 lambda，拖动时不再每帧重组指示器。

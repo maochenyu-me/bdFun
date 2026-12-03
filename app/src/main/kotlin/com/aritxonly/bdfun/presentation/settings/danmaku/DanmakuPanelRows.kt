@@ -189,11 +189,3 @@ internal fun DmActionRow(
             tint = LocalDanmakuPanelPalette.current.arrow)
     }
 }
-
-internal fun speedWord(speed: Float): String = when {
-    speed < 0.75f -> "极慢"
-    speed < 0.95f -> "慢"
-    speed <= 1.05f -> "正常"
-    speed < 1.5f -> "快"
-    else -> "极快"
-}

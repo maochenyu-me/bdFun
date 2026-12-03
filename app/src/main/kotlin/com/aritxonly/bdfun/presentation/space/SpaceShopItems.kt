@@ -1,7 +1,7 @@
 package com.aritxonly.bdfun
 
-import android.content.Intent
-import android.net.Uri
+import com.aritxonly.bdfun.openInAppWebPage
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -37,9 +37,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.spaceShopItems(
                             context.showToast("该商品暂未提供打开链接")
                         } else {
                             runCatching {
-                                context.startActivity(
-                                    Intent(Intent.ACTION_VIEW, Uri.parse(item.url)),
-                                )
+                                openInAppWebPage(context, item.url)
                             }.onFailure { context.showToast("无法打开商品") }
                         }
                     },

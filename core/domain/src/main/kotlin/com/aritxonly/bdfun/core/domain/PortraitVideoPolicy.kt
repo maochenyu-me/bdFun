@@ -28,6 +28,10 @@ fun fullscreenOrientation(portraitVideo: Boolean, orientationLocked: Boolean): F
 fun usesPortraitChrome(portraitVideo: Boolean, windowPortrait: Boolean): Boolean =
     portraitVideo && windowPortrait
 
+/** 竖屏互动栏占据播放器右侧，不显示同一区域的推荐缩略卡。 */
+fun showFullscreenRecommendationPeek(portraitVideo: Boolean, windowPortrait: Boolean): Boolean =
+    !usesPortraitChrome(portraitVideo, windowPortrait)
+
 /** 画中画窗口比例（不含系统栏差异）。 */
 data class PlayerAspectRatio(val width: Int, val height: Int)
 

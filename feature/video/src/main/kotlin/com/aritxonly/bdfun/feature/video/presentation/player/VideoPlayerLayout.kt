@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -59,34 +60,26 @@ fun VideoPlayerLayout(
         // 自动跳过：进入片段即跳到结尾；不写 dismissed，用户拖回片段时会再次生效。
         SponsorAutoSkipEffect(sponsor, playback)
 
-        // 新视频/分 P 首帧未出来时保持黑屏加载，不再先闪一下封面；
-        // 换 CDN 和清晰度仍由播放器保留上一帧。
-
-        PlayerStatusOverlays(
-            ui, fullscreen, ended, durationMs, ports.picture.playIcon, ports.buffering,
-            onReplay = {
-                // 只 seek 回 0 并重新 play，不重建播放器/播放源，已缓冲区间继续可用。
-                playback.seekTo(0)
-                playback.play()
-            },
-        )
-
         BindPlayerOverlayBackHandling(ui, fullscreen)
 
         val fsActions = ports.fullscreenActions
+        if (ended && !presentation.pictureInPicture && !ui.fsLocked.value && !ui.fsAudioOnly.value) {
+            PlayerEndedOverlay(presentation, actions.navigation, ui, ports) {
+                playback.seekTo(0)
+                playback.play()
+            }
+            if (ui.fsPanel.value != FullscreenPanel.None) {
+                PlayerFullscreenOverlay(media, presentation, ui, fsActions, playing,
+                    positionMs, durationMs, bufferedMs, ports)
+            }
+            ports.inlineMore()
+            return@Box
+        }
 
-        PlayerZoomResetOverlay(ui, fullscreen)
-
-        PlayerFullscreenOverlay(
-            media, presentation, ui, fsActions, playing, positionMs, durationMs, bufferedMs, ports,
-        )
-
-        // 竖屏 chrome 的右侧已经是一整列互动按钮，锁按钮会和它叠在一起，所以竖屏不给锁；
-        // 听视频关掉视频轨后整屏只有一块听视频界面，没有能看的画面，锁也没有意义。
-        if (!portraitChrome && !audioOnly) PlayerLockOverlay(ui, fullscreen, ports.page)
-        PlayerScrubOverlay(ui, fullscreen, positionMs, durationMs, bufferedMs)
-
-        PlayerSubtitleLayer(fullscreenInfo, fullscreen, ui, positionMs)
+        PlayerPrimaryOverlays(ui, fullscreen, media, presentation, fsActions, playing,
+            positionMs, durationMs, bufferedMs, ports)
+        PlayerTransientOverlays(ui, fullscreen, presentation, ports, positionMs, durationMs,
+            bufferedMs, portraitChrome, audioOnly)
 
         PlayerInlineControls(playback, observed, presentation, actions, fsActions, ui, ports)
         PlayerInlineAudio(playback, observed, presentation, fsActions, ui, ports)
@@ -95,7 +88,46 @@ fun VideoPlayerLayout(
 
         ports.inlineMore()
         if (!presentation.pictureInPicture) ports.danmaku.overlays(this, danmakuVisible)
+        FullscreenRecommendations(media, presentation, actions.navigation, ui, ports)
     }
+}
+
+@Composable
+private fun BoxScope.PlayerPrimaryOverlays(
+    ui: VideoPlayerUiStateHolder,
+    fullscreen: Boolean,
+    media: VideoMediaInput,
+    presentation: VideoPlayerPresentation,
+    actions: FullscreenActions,
+    playing: Boolean,
+    positionMs: Long,
+    durationMs: Long,
+    bufferedMs: Long,
+    ports: PlayerRenderPorts,
+) {
+    PlayerStatusOverlays(ui, fullscreen, ports.picture.playIcon, ports.feedback.buffering)
+    PlayerZoomResetOverlay(ui, fullscreen)
+    PlayerFullscreenOverlay(media, presentation, ui, actions, playing, positionMs, durationMs, bufferedMs, ports)
+}
+
+@Composable
+private fun BoxScope.PlayerTransientOverlays(
+    ui: VideoPlayerUiStateHolder,
+    fullscreen: Boolean,
+    presentation: VideoPlayerPresentation,
+    ports: PlayerRenderPorts,
+    positionMs: Long,
+    durationMs: Long,
+    bufferedMs: Long,
+    portraitChrome: Boolean,
+    audioOnly: Boolean,
+) {
+    if (!portraitChrome && !audioOnly) PlayerLockOverlay(ui, fullscreen, ports.page)
+    PlayerScrubOverlay(ui, fullscreen, positionMs, durationMs, bufferedMs)
+    if (!audioOnly && !presentation.pictureInPicture) {
+        PlayerSeekFeedback(ui, fullscreen, durationMs, ports.feedback.seekThumbnail)
+    }
+    PlayerSubtitleLayer(presentation.fullscreenInfo, fullscreen, ui, positionMs)
 }
 
 @Composable

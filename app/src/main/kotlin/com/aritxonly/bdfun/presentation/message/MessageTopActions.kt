@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teak.common.chrome.TeakChromeDefaults
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
 
 import androidx.compose.runtime.Composable
@@ -11,7 +12,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.core.navigation.Route
 import com.aritxonly.teak.common.chrome.teakGlassGlyphColor
 import com.aritxonly.teak.common.icons.AppGlyph
@@ -34,7 +34,7 @@ fun MessageTopActions(showContacts: Boolean = false) {
         TeakTopGlassButton(
             onClick = { navigate(Route.MessageTools("contacts")) },
             modifier = Modifier.semantics { contentDescription = "联系人" },
-        ) { AppGlyph(MiuixIcons.ContactsBook, teakGlassGlyphColor(), size = 21.dp) }
+        ) { AppGlyph(MiuixIcons.ContactsBook, teakGlassGlyphColor(), size = TeakChromeDefaults.TopBarIconSize) }
     }
     TeakTopGlassButton(onClick = { MessagePageBus.requestReadAll() },
         modifier = Modifier.semantics { contentDescription = "全部已读" }) { MarkReadGlyph() }

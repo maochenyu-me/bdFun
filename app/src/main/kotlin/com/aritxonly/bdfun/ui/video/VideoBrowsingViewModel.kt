@@ -1,0 +1,22 @@
+package com.aritxonly.bdfun.ui
+
+import androidx.lifecycle.ViewModel
+import com.aritxonly.bdfun.core.model.video.VideoItem
+import com.aritxonly.bdfun.feature.video.application.VideoBrowsingStateHolder
+
+internal class VideoBrowsingViewModel : ViewModel() {
+    val stateHolder = VideoBrowsingStateHolder()
+
+    override fun onCleared() {
+        stateHolder.clear()
+    }
+}
+
+internal class VideoBrowsingPageActions(
+    val onBack: () -> Unit,
+    val onOpenRelated: (VideoItem, Boolean) -> Unit,
+    val hasPreviousVideo: Boolean,
+    val isCellular: () -> Boolean,
+    val onRemoveVisit: (String) -> Unit,
+    val playRelatedTransition: (VideoItem, android.graphics.Rect?, Float) -> Unit,
+)

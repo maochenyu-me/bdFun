@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teak.common.chrome.TeakChromeDefaults
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -55,7 +56,7 @@ internal fun LiveTopBar(
         // 返回键：纯图标，不加玻璃底（压在画面上，白箭头 + 点击热区）
         Box(
             modifier = Modifier
-                .size(38.dp)
+                .size(TeakChromeDefaults.TopBarButtonSize)
                 .clip(CircleShape)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
@@ -68,8 +69,7 @@ internal fun LiveTopBar(
                 imageVector = MiuixIcons.ChevronBackward,
                 contentDescription = "返回",
                 tint = Color.White,
-                // 和收藏页等页面一致：38dp 热区 + 22dp 图标
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(TeakChromeDefaults.TopBarIconSize),
             )
         }
 
@@ -90,7 +90,7 @@ internal fun LiveTopBar(
         TeakMorphMenuAnchor(menuState) { onClick ->
             Box(
                 modifier = Modifier
-                    .size(38.dp)
+                    .size(TeakChromeDefaults.TopBarButtonSize)
                     .clip(CircleShape)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
@@ -103,7 +103,7 @@ internal fun LiveTopBar(
                     imageVector = MiuixIcons.More,
                     contentDescription = "更多",
                     tint = Color.White,
-                    modifier = Modifier.size(21.dp),
+                    modifier = Modifier.size(TeakChromeDefaults.TopBarIconSize),
                 )
             }
         }

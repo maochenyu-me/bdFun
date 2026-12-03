@@ -2,7 +2,7 @@ package com.aritxonly.bdfun
 
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.compose.setContent
+import com.aritxonly.bdfun.input.setContent
 import androidx.activity.enableEdgeToEdge
 import com.aritxonly.bdfun.ui.OnboardingScreen
 import com.aritxonly.bdfun.ui.TeakBareTheme

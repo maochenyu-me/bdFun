@@ -229,7 +229,7 @@ internal class VideoPagePresentationState(
                 replyParent = value,
             ),
         ) }
-    var commentSender: (suspend (String, String?) -> Boolean)? = null
+    var commentSender: (suspend (String, String?, Boolean, Map<String, Long>) -> Boolean)? = null
     var pendingDanmakuAction by mutableStateOf<DanmakuActionRequest?>(null)
     override var danmakuOwnerMid by mutableLongStateOf(0L)
     override var styledDanmakuSender: StyledDanmakuSender? = null
@@ -247,6 +247,7 @@ internal class VideoPagePresentationState(
     override fun unregisterPause(hook: (Boolean) -> Unit) = pauses.unregister(hook)
     fun pauseFor(owner: Any) = pauses.pauseFor(owner)
     fun pauseAll(allowResume: Boolean = true) = pauses.pauseAll(allowResume)
+    fun pauseOtherPages(owner: Any) = pauses.pauseOthers(owner)
     private var pendingResume: (() -> Unit)? = null
     override fun setPendingResume(action: (() -> Unit)?) { pendingResume = action }
     override fun resumeIfPending() {

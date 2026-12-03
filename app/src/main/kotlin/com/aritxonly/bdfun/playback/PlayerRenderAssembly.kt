@@ -1,6 +1,7 @@
 package com.aritxonly.bdfun.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -56,7 +57,9 @@ context, playback, presentation.fullscreenInfo, actions, ui, presentation.portra
             playIcon = TeakIcon.PlayerPlay,
         ),
         surface = rememberPlayerSurfaceSlots(),
-        buffering = { modifier -> TvBuffering(modifier = modifier, tvSize = 26.4.dp) },
+        feedback = playerFeedbackSlots(playback, media.bvid, presentation.fullscreenInfo.currentCid) {
+            settings.showFullscreenRecommendations
+        },
         cover = { cover, modifier -> InlinePlayerCover(cover, modifier) },
         inlineAppearance = ::inlinePlayerAppearance,
         fullscreenVisuals = {
@@ -127,19 +130,17 @@ private fun SponsorSubmitOverlay(
     val request = ui.sponsorSubmitRequest.value
     LaunchedEffect(request, media.bvid, presentation.fullscreenInfo.currentCid) {
         val segments = request ?: return@LaunchedEffect
-        // 不能在请求网络前把 request 清零：effect 的 key 就是 request，
-        // 清零会让 key 变化、把正在执行提交的协程自己取消（表现为点提交毫无反应）。
-        // 完成后清；协程被取消也走 finally，同一份请求不会在网络结束后落空。
         try {
             submitSponsorSegments(media, presentation, segments, page, context) { visible = it }
         } finally {
             if (ui.sponsorSubmitRequest.value === request) ui.sponsorSubmitRequest.value = null
         }
     }
+    val playbackState by playback.state.collectAsState()
     SponsorSubmitSheet(
         visible = visible && enabled && !media.isPgc,
         durationSeconds = media.durationSeconds.toDouble(),
-        positionMs = playback.state.value.positionMs,
+        positionMs = playbackState.positionMs,
         submitMessage = null,
         onDismiss = { visible = false },
         onSubmit = { ui.sponsorSubmitRequest.value = it },
@@ -162,3 +163,15 @@ private suspend fun submitSponsorSegments(
         is Outcome.Failure -> context.showToast("提交失败：${(result.error as? AppError.Unknown)?.message.orEmpty()}")
     }
 }
+
+private fun playerFeedbackSlots(
+    playback: VideoPlaybackPlatform, bvid: String, cid: Long,
+    showFullscreenRecommendations: () -> Boolean,
+) = PlayerFeedbackSlots(
+    buffering = { modifier ->
+        TvBuffering(modifier = modifier, tvSize = 26.4.dp, transferredBytes = { playback.transferredBytes })
+    },
+    seekThumbnail = { position, modifier -> PlayerSeekThumbnail(bvid, cid, position, modifier) },
+    endedRecommendations = playerEndedRecommendationSlots,
+    showFullscreenRecommendations = showFullscreenRecommendations,
+)

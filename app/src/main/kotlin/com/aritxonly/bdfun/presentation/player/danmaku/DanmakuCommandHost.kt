@@ -202,7 +202,7 @@ internal fun commandCardPlacement(
         else -> 120.dp.value * density
     }
     val widthPx = (contentWidth * 0.5f).coerceAtLeast(minCardWidthPx)
-        .coerceAtMost(320.dp.value * density)
+        .coerceAtMost((if (command.kind == DanmakuCommandKind.Link) 140.dp else 320.dp).value * density)
         .coerceAtMost((contentWidth - safeInsetPx * 2f).coerceAtLeast(1f))
         .coerceAtLeast(1f)
     val maxWidthPx = contentLeft + contentWidth - widthPx - safeInsetPx
@@ -213,7 +213,7 @@ internal fun commandCardPlacement(
         width = (widthPx / density).dp,
         // 投票/评分卡要一次完整展示所有选项，允许用满播放器高度；其它卡片仍限制在一半。
         maxHeight = (if (command.kind == DanmakuCommandKind.Vote ||
-            command.kind == DanmakuCommandKind.Grade) {
+            command.kind == DanmakuCommandKind.Grade || command.kind == DanmakuCommandKind.Link) {
             (contentHeight - safeInsetPx * 2f).coerceAtLeast(1f)
         } else {
             (contentHeight * 0.5f).coerceAtLeast(1f)

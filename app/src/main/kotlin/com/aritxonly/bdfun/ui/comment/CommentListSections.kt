@@ -23,6 +23,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.aritxonly.teak.common.icons.AppGlyph
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.ChevronForward
+import top.yukonga.miuix.kmp.icon.extended.Filter
+import androidx.compose.ui.graphics.graphicsLayer
 import com.aritxonly.bdfun.data.CommentItem
 import com.aritxonly.teak.common.theme.TeakUiStyle
 import com.kyant.shapes.Capsule
@@ -95,7 +100,7 @@ internal fun CommentSortRow(
             )
         }
         if (onToggleReplies != null) {
-            CommentSortControl(if (repliesCollapsed) "折叠回复" else "展开回复", onToggleReplies)
+            CommentSortControl(if (repliesCollapsed) "折叠回复" else "展开回复", onToggleReplies, repliesCollapsed)
         }
         Spacer(Modifier.weight(1f))
         CommentSortControl(if (sortHot) "按热度" else "按时间", onSort)
@@ -103,16 +108,24 @@ internal fun CommentSortRow(
 }
 
 @Composable
-private fun CommentSortControl(text: String, onClick: () -> Unit) {
-    Text(
-        text = text,
-        color = MiuixTheme.colorScheme.onBackgroundVariant,
-        fontSize = 11.sp,
-        modifier = Modifier
-            .clip(Capsule())
-            .clickable(interactionSource = null, indication = null, onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 3.dp),
+private fun CommentSortControl(text: String, onClick: () -> Unit, repliesCollapsed: Boolean? = null) {
+    val haptics = rememberTeakHaptics()
+    val rotation = androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (repliesCollapsed == true) 90f else -90f,
+        animationSpec = androidx.compose.animation.core.tween(260), label = "replyArrow",
     )
+    Row(
+        modifier = Modifier.clip(Capsule())
+            .clickable(interactionSource = null, indication = null, onClick = { haptics.tap(); onClick() })
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val tint = MiuixTheme.colorScheme.onBackgroundVariant
+        AppGlyph(if (repliesCollapsed == null) MiuixIcons.Filter else MiuixIcons.ChevronForward,
+            tint, size = 11.dp, modifier = if (repliesCollapsed == null) Modifier else Modifier.graphicsLayer { rotationZ = rotation.value })
+        Spacer(Modifier.size(3.dp))
+        Text(text = text, color = tint, fontSize = 11.sp)
+    }
 }
 
 @Composable
@@ -139,7 +152,8 @@ internal fun CommentCardRow(item: CommentItem, disliked: Boolean, actions: Comme
                                     actions.onMenu(reply, state, androidx.compose.ui.geometry.Offset(bounds.left, bounds.top))
                                 },
                                 onPreviewLike = { reply -> actions.onLike(reply) },
-                                repliesCollapsed = actions.isRepliesCollapsed(item.rpid),
+                                onSeek = actions.onSeek,
+                                repliesCollapsed = actions.repliesCollapsed() || actions.isRepliesCollapsed(item.rpid),
                                 onToggleReplies = { actions.onToggleReplies(item.rpid) },
                             ),
                         )

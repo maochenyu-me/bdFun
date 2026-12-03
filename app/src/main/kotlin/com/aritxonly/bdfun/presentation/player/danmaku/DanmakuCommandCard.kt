@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,11 +16,19 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import com.aritxonly.bdfun.AppGraph
+import com.aritxonly.bdfun.core.model.video.VideoItem
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.core.model.video.DanmakuCommand
@@ -51,21 +60,91 @@ internal fun DanmakuCommandCard(
     command: DanmakuCommand, interaction: DanmakuCommandInteraction, modifier: Modifier,
     onDismiss: () -> Unit,
 ) {
+    if (command.kind == DanmakuCommandKind.Follow) {
+        FollowCommandStrip(command.attentionType, interaction, modifier, onDismiss)
+        return
+    }
+
+    if (command.kind == DanmakuCommandKind.Link) {
+        var video by remember(command.linkBvid) { mutableStateOf<VideoItem?>(null) }
+        LaunchedEffect(command.linkBvid) {
+            video = if (command.linkBvid.isBlank()) null else {
+                val result = AppGraph.videoRepository.videoDetail(command.linkBvid)
+                val detail = when (result) {
+                    is com.aritxonly.bdfun.core.common.Outcome.Success -> result.value
+                    is com.aritxonly.bdfun.core.common.Outcome.Failure -> null
+                }
+                detail?.let { VideoItem(detail.bvid, detail.aid, detail.title, detail.cover, detail.ownerName,
+                    detail.ownerFace, detail.ownerMid, detail.play, detail.danmaku, detail.duration, detail.pubdate) }
+            }
+        }
+        val item = video
+        if (item != null && item.cover.isNotBlank()) {
+            Box(modifier) {
+                PlayerVideoCard(item, Modifier, PlayerVideoCardSurface, interaction.onLink)
+                Box(Modifier.align(Alignment.TopEnd).padding(4.dp).size(24.dp)
+                    .clip(CircleShape).background(Color.Black.copy(alpha = 0.6f))
+                    .clickable(onClick = onDismiss), contentAlignment = Alignment.Center) {
+                    AppGlyph(MiuixIcons.Close, Color.White, size = 12.dp, contentDescription = "关闭")
+                }
+            }
+            return
+        }
+    }
+
     val shape = RoundedCornerShape(14.dp)
-    val contentColor = Color.White
-    // 投票卡按官方样式给更大的内边距和标题字号。
     val vote = command.kind == DanmakuCommandKind.Vote
-    Column(
-        modifier = modifier
-            .clip(shape)
-            .background(Color.Black.copy(alpha = 0.68f))
-            .border(0.5.dp, Color.White.copy(alpha = 0.22f), shape)
-            // 投票/互动卡一次性完整展示，不再用滚动条把选项藏起来。
-            .padding(if (vote) 12.dp else 10.dp),
-        verticalArrangement = Arrangement.spacedBy(if (vote) 6.dp else 6.dp),
-    ) {
-        CommandCardHeader(command, contentColor, onDismiss, if (vote) 15.sp else 12.sp)
-        CommandCardBody(command, interaction)
+    BoxWithConstraints(modifier) {
+        val count = command.options.size.coerceAtLeast(1)
+        val footerSpace = if (command.participants != null) 18.dp else 0.dp
+        // 先给标题、边距和参与人数留够空间，再把剩余高度均分给选项。
+        val optionHeight = ((maxHeight - 40.dp - footerSpace) / count - 2.dp).coerceIn(1.dp, 28.dp)
+        Column(
+            modifier = Modifier
+                .clip(shape)
+                .background(Color.Black.copy(alpha = 0.68f))
+                .border(0.5.dp, Color.White.copy(alpha = 0.22f), shape)
+                .padding(if (vote) 6.dp else 10.dp),
+            verticalArrangement = Arrangement.spacedBy(if (vote) 2.dp else 6.dp),
+        ) {
+            CommandCardHeader(command, Color.White, onDismiss, if (vote) 13.sp else 12.sp)
+            CommandCardBody(command, interaction, optionHeight)
+        }
+    }
+}
+
+@Composable
+private fun FollowCommandStrip(
+    type: Int,
+    interaction: DanmakuCommandInteraction,
+    modifier: Modifier,
+    onDismiss: () -> Unit,
+) {
+    Box(modifier, contentAlignment = Alignment.Center) {
+        if (type !in 1..2) {
+            UpFollowChip(interaction.authorFace, interaction.followed, interaction.avatar, onClick = interaction.onFollow)
+            return@Box
+        }
+
+        val shape = RoundedCornerShape(50)
+        val accent = MiuixTheme.colorScheme.primary
+        val actions = interaction.actions
+        Row(
+            modifier = Modifier.clip(shape).background(Color.Black.copy(alpha = 0.68f))
+                .border(0.5.dp, Color.White.copy(alpha = 0.22f), shape).padding(horizontal = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            CapsuleIconButton(TeakIcon.like(interaction.videoLiked),
+                if (interaction.videoLiked) accent else Color.White,
+                if (interaction.videoLiked) "取消点赞视频" else "点赞视频", actions.onLikeClick)
+            CapsuleIconButton(LucideIcons.CoinsFilled, Color.White, "投币", actions.onCommandCoin)
+            CapsuleIconButton(LucideIcons.Star, Color.White, "收藏", actions.onCommandFavorite)
+            if (type == 2) {
+                CapsuleIconButton(MiuixIcons.Add, if (interaction.followed) accent else Color.White,
+                    if (interaction.followed) "已关注" else "关注", interaction.onFollow)
+            }
+            CapsuleIconButton(MiuixIcons.Close, Color.White.copy(alpha = 0.75f), "关闭", onDismiss)
+        }
     }
 }
 
@@ -98,52 +177,25 @@ private fun CommandCardHeader(command: DanmakuCommand, contentColor: Color, onDi
 private fun CommandCardBody(
     command: DanmakuCommand,
     interaction: DanmakuCommandInteraction,
+    optionHeight: Dp,
 ) {
     val contentColor = Color.White
     val selected = interaction.selected
     val busy = interaction.busy
-    val actions = interaction.actions
-    val videoLiked = interaction.videoLiked
     val voteCounts = interaction.voteCounts
     val showVoteRatio = interaction.showVoteRatio
     val onLink = interaction.onLink
     val onSubmit = interaction.onSubmit
-    val authorFace = interaction.authorFace
-    val followed = interaction.followed
-    val avatar = interaction.avatar
-    val onFollow = interaction.onFollow
     when (command.kind) {
-        DanmakuCommandKind.Notice -> Unit
+        DanmakuCommandKind.Notice, DanmakuCommandKind.Follow -> Unit
         DanmakuCommandKind.Link -> CapsuleButton("打开关联视频", enabled = true, onClick = onLink)
-        DanmakuCommandKind.Follow -> {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                // 互动项仍保留点赞/投币/收藏；只有「关注」这一项换成播放器同款头像胶囊。
-                if (command.attentionType in 1..2) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        CapsuleIconButton(
-                            TeakIcon.like(videoLiked),
-                            if (videoLiked) MiuixTheme.colorScheme.primary else contentColor,
-                            description = if (videoLiked) "取消点赞视频" else "点赞视频",
-                            onClick = actions.onLikeClick,
-                        )
-                        CapsuleIconButton(LucideIcons.CoinsFilled, contentColor, "投币", actions.onCommandCoin)
-                        CapsuleIconButton(LucideIcons.Star, contentColor, "收藏", actions.onCommandFavorite)
-                    }
-                }
-                if (command.attentionType != 1) {
-                    UpFollowChip(
-                        authorFace = authorFace, followed = followed,
-                        avatar = avatar, onClick = onFollow,
-                    )
-                }
-            }
-        }
         DanmakuCommandKind.Vote -> {
             val total = command.options.sumOf { voteCounts[it.value] ?: it.count }
             command.options.forEach { option ->
                 val count = voteCounts[option.value] ?: option.count
                 val ratio = if (total > 0L) (count.toFloat() / total).coerceIn(0f, 1f) else 0f
                 VoteOptionRow(
+                    height = optionHeight,
                     label = option.label,
                     selected = selected == option.value,
                     showRatio = showVoteRatio,

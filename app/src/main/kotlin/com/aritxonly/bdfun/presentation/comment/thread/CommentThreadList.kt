@@ -23,14 +23,17 @@ internal fun CommentThreadList(render: CommentThreadRender) {
     val runtime = render.runtime
     val listState = render.listState
     val headerHeight = 46.dp
+    val fullscreen = LocalFullscreenCommentPanel.current
     val horizontalPadding = commentListHorizontalPadding(render.layout.flatList)
     LazyColumn(
         state = listState,
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .then(if (fullscreen) Modifier.padding(top = headerHeight) else Modifier),
         contentPadding = PaddingValues(
             start = horizontalPadding,
             end = horizontalPadding,
-            top = headerHeight + 8.dp,
+            top = if (fullscreen) 8.dp else headerHeight + 8.dp,
             // 输入框统一用主评论区那个、画在楼中楼之上：列表尾部必须始终给它让位。
             bottom = 88.dp,
         ),

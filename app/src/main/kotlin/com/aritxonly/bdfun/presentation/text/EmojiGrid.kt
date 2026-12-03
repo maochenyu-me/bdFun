@@ -77,7 +77,7 @@ internal fun EmojiGlassPanel(layout: EmojiGridLayout, spring: Float, onPick: (St
 }
 
 @Composable
-private fun EmojiGridContent(layout: EmojiGridLayout, onPick: (String) -> Unit) {
+internal fun EmojiGridContent(layout: EmojiGridLayout, onPick: (String) -> Unit) {
     androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
         columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(layout.columns),
         modifier = Modifier.fillMaxSize(),

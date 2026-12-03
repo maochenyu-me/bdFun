@@ -17,7 +17,7 @@ internal fun currentDanmakuLayerOptions(fullscreen: Boolean): DanmakuLayerOption
     return DanmakuLayerOptions(DanmakuFilterOptions(settings.danmakuDedupe, settings.danmakuBlockScroll,
         settings.danmakuBlockFixed, settings.danmakuBlockColor, settings.danmakuBlockAdvanced,
         settings.danmakuBlockCount, settings.danmakuKeywordFilter, settings.danmakuKeywords),
-        DanmakuLayerDrawing(settings.danmakuOpacity, settings.danmakuArea.coerceIn(0.15f, 1f),
+        DanmakuLayerDrawing(settings.danmakuOpacity, settings.danmakuArea.coerceIn(0f, 1f),
             settings.danmakuSpeedPref.coerceAtLeast(0.1f),
             if (fullscreen) settings.danmakuScaleFullscreen else settings.danmakuScaleInline,
             settings.danmakuStroke, false, settings.danmakuSubtitleGuard, settings.danmakuLowRefresh))

@@ -3,7 +3,7 @@ package com.aritxonly.bdfun.infra.playback
 import android.net.Uri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
-import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DataSource
 import androidx.media3.exoplayer.dash.DashMediaSource
 import androidx.media3.exoplayer.source.MediaSource
 import com.aritxonly.bdfun.core.application.PlaybackDashSource
@@ -17,7 +17,7 @@ import java.io.File
  */
 internal fun createDashMediaSource(
     dash: PlaybackDashSource,
-    data: DefaultDataSource.Factory,
+    data: DataSource.Factory,
     cacheDir: File,
 ): MediaSource? {
     val file = runCatching {

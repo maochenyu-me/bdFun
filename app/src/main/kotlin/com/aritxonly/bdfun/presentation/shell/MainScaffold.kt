@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import com.aritxonly.bdfun.ui.ScrollTopButton
+import com.aritxonly.bdfun.ui.showToast
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -97,6 +98,11 @@ private fun MainScaffoldContent(settings: SettingsBindings, shell: MainShellStat
                 alpha = 1f - progress
         }) { MainShellNavigation(settings, shell, dark) }
         MainBottomSearchLayer(settings, shell)
+        // 菜单独立于玻璃采样层，绘制在底栏之上。
+        val menuContext = androidx.compose.ui.platform.LocalContext.current
+        com.aritxonly.bdfun.feature.home.presentation.HomeVideoMorphHost(homeFeed) {
+            menuContext.showToast(it)
+        }
     }
 }
 

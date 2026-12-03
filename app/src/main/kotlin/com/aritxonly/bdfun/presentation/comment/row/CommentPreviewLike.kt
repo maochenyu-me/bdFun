@@ -1,6 +1,8 @@
 package com.aritxonly.bdfun.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,10 +15,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.teak.common.icons.AppGlyph
+import com.aritxonly.teak.common.navigation.rememberTeakReactionPress
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun CommentPreviewLike(liked: Boolean, likeCount: Int, onLike: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val press = rememberTeakReactionPress(interaction)
     val colors = MiuixTheme.colorScheme
     val tint = if (liked) colors.primary else colors.onBackgroundVariant
     Row(
@@ -24,13 +29,17 @@ internal fun CommentPreviewLike(liked: Boolean, likeCount: Int, onLike: () -> Un
         modifier = Modifier
             .fillMaxSize()
             .clickable(
-                interactionSource = null,
+                interactionSource = interaction,
                 indication = null,
-            ) { onLike() },
+            ) {
+                press.click()
+                onLike()
+            },
     ) {
         Spacer(Modifier.width(2.dp))
         AppGlyph(
-            MiuixReactionIcons.like(liked),
+            MiuixReactionIcons.commentLike(liked),
+            modifier = press.visual,
             tint = tint,
             size = 12.dp,
             contentDescription = if (liked) "取消点赞" else "点赞",

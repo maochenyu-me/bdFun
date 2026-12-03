@@ -94,8 +94,11 @@ internal fun VideoPagesSection(
     // 不能再用 if(open) 包住：那样关闭时整棵组合树被直接移除，sheet 自带的收起动画来不及播。
     VideoPagesSheet(
         show = open,
-        detail = detail,
-        currentCid = currentCid,
+        title = "分P",
+        pages = detail.pages,
+        currentIndex = detail.pages.indexOfFirst { it.cid == currentCid }.coerceAtLeast(0),
+        fallbackCover = detail.cover,
+        publishDate = detail.pubdate,
         onDismiss = { open = false },
         onPage = {
             open = false
@@ -107,10 +110,14 @@ internal fun VideoPagesSection(
 }
 
 @Composable
-private fun VideoPagesSheet(
+internal fun VideoPagesSheet(
     show: Boolean,
-    detail: VideoDetail,
-    currentCid: Long,
+    title: String,
+    pages: List<VideoPage>,
+    currentIndex: Int,
+    fallbackCover: String,
+    publishDate: Long,
+    collectionRow: (@Composable (Int, Boolean, () -> Unit) -> Unit)? = null,
     onDismiss: () -> Unit,
     onPage: (VideoPage) -> Unit,
     cover: @Composable (String, Modifier) -> Unit,
@@ -119,23 +126,20 @@ private fun VideoPagesSheet(
     val colors = MiuixTheme.colorScheme
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
-    val currentIndex = detail.pages.indexOfFirst { it.cid == currentCid }.coerceAtLeast(0)
-    // 收藏夹 sheet 是按内容高度给的（最多到播放器下沿），分P 也照这个来：
-    // 固定吃满 600dp 会在只有几 P 时留一大片空。
-    val rows = detail.pages.size.coerceAtLeast(1)
-    val listHeight = 79.dp * rows + 8.dp * (rows - 1)
-    val contentHeight = 56.dp + listHeight + 32.dp
+    androidx.compose.runtime.LaunchedEffect(show, currentIndex) {
+        if (show && pages.isNotEmpty()) listState.scrollToItem(currentIndex.coerceIn(0, pages.lastIndex))
+    }
     MiuixBottomSheet(
         show = show,
-        title = "分P",
+        title = title,
         onDismissRequest = onDismiss,
         sheetHeight = SheetHeight.MEDIUM,
-        maxBodyHeight = minOf(contentHeight, maxBodyHeight),
+        maxBodyHeight = maxBodyHeight,
         endAction = {
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 PageScrollButton(LucideIcons.ArrowUpToLine) { scope.launch { listState.animateScrollToItem(0) } }
                 PageScrollButton(LucideIcons.ArrowDownToLine) {
-                    scope.launch { listState.animateScrollToItem(detail.pages.lastIndex.coerceAtLeast(0)) }
+                    scope.launch { listState.animateScrollToItem(pages.lastIndex.coerceAtLeast(0)) }
                 }
                 PageScrollButton(LucideIcons.LocateFixedFilled) {
                     scope.launch { listState.animateScrollToItem(currentIndex) }
@@ -149,14 +153,16 @@ private fun VideoPagesSheet(
             contentPadding = padding,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            itemsIndexed(detail.pages, key = { _, page -> page.cid }) { index, page ->
-                VideoPageRow(
+            itemsIndexed(pages, key = { index, _ -> index }) { index, page ->
+                if (collectionRow != null) {
+                    collectionRow(index, index == currentIndex) { onPage(page) }
+                } else VideoPageRow(
                     page = page,
                     index = index,
                     // 每 P 用接口的 first_frame；没给才回退整稿封面（PiliPlus 同规则）。
-                    cover = page.firstFrame.ifBlank { detail.cover },
-                    publishDate = detail.pubdate,
-                    active = page.cid == currentCid,
+                    cover = page.firstFrame.ifBlank { fallbackCover },
+                    publishDate = publishDate,
+                    active = index == currentIndex,
                     onClick = { onPage(page) },
                     coverSlot = cover,
                 )

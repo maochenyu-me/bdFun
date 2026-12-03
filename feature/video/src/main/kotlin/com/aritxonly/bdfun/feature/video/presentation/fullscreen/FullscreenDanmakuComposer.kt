@@ -8,12 +8,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
@@ -48,6 +54,7 @@ import com.aritxonly.bdfun.feature.video.application.FullscreenDanmakuComposerSt
 import com.aritxonly.teak.common.icons.AppGlyph
 import com.aritxonly.teak.common.icons.LucideIcons
 import com.kyant.shapes.Capsule
+import com.aritxonly.teak.common.interaction.teakBlankTap
 import kotlinx.coroutines.delay
 
 @Composable
@@ -83,8 +90,10 @@ fun FullscreenDanmakuInput(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .teakBlankTap(true, onDismiss)
             .background(Color(0xF20A0A0C))
             .imePadding()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
             .padding(horizontal = 26.dp, vertical = 10.dp)
             .verticalScroll(rememberScrollState()),
     ) {
@@ -194,11 +203,6 @@ private fun ComposerInputSettings(ui: FullscreenDanmakuComposerStateHolder, comp
     val fontSize = state.fontSize
     val mode = state.mode
     val color = state.color
-    if (composer.allowVipColor || composer.allowUpIdentity) ComposerSettingRow(label = "身份与样式") {
-        if (composer.allowVipColor) ComposerChip("渐变色", state.appearance.vipColor, ui::toggleVipColor)
-        if (composer.allowVipColor && composer.allowUpIdentity) Spacer(Modifier.width(10.dp))
-        if (composer.allowUpIdentity) ComposerChip("UP 主标识", state.appearance.upIdentity, ui::toggleUpIdentity)
-    }
     ComposerSettingRow(label = "字体大小") {
         ComposerChip("默认", fontSize == 25) { ui.setFontSize(25) }
         Spacer(Modifier.width(10.dp))
@@ -210,12 +214,18 @@ private fun ComposerInputSettings(ui: FullscreenDanmakuComposerStateHolder, comp
         ComposerChip("置顶", mode == 5) { ui.setMode(5) }
         Spacer(Modifier.width(10.dp))
         ComposerChip("置底", mode == 4) { ui.setMode(4) }
+        if (composer.allowUpIdentity) {
+            Spacer(Modifier.width(10.dp))
+            ComposerChip("UP 主标识", state.appearance.upIdentity, ui::toggleUpIdentity)
+        }
     }
     ComposerSettingRow(label = "弹幕颜色") {
         Row(
-            modifier = Modifier.padding(start = 10.dp),
+            modifier = Modifier.horizontalScroll(rememberScrollState()).padding(start = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(9.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (composer.allowVipColor) ComposerChip("渐变色", state.appearance.vipColor, ui::toggleVipColor)
             ComposerColors.forEach { c ->
                 Box(
                     modifier = Modifier

@@ -20,6 +20,13 @@ internal val imCodec by lazy {
 
 internal suspend fun BiliApiContext.imRequest(method: String, requestType: String, replyType: String,
     value: JSONObject = JSONObject(), legacy: Boolean = false): JSONObject = withContext(Dispatchers.IO) {
+    val prefix = if (legacy) "bilibili.im.interfaces.v1." else "bilibili.app.im.v1."
+    val service = if (legacy) "bilibili.im.interface.v1.ImInterface" else "bilibili.app.im.v1.im"
+    grpcRequest(service, method, prefix + requestType, prefix + replyType, value)
+}
+
+internal suspend fun BiliApiContext.grpcRequest(service: String, method: String, requestType: String, replyType: String,
+    value: JSONObject): JSONObject = withContext(Dispatchers.IO) {
     val access = cookieJar.value("access_key")
     check(access.isNotBlank()) { "消息功能需要 App 登录凭证，请重新扫码登录" }
     ensureBuvid()
@@ -27,9 +34,7 @@ internal suspend fun BiliApiContext.imRequest(method: String, requestType: Strin
     val metadata = JSONObject().put("access_key", access).put("mobi_app", HdClientIdentity.mobiApp).put("device", "android")
         .put("build", HdClientIdentity.build).put("channel", "master").put("buvid", buvid).put("platform", "android")
     val device = JSONObject(metadata.toString()).apply { remove("access_key"); remove("device") }.put("app_id", 5).put("brand", "android").put("model", "android").put("osver", "15").put("version_name", "2.0.1")
-    val prefix = if (legacy) "bilibili.im.interfaces.v1." else "bilibili.app.im.v1."
-    val service = if (legacy) "bilibili.im.interface.v1.ImInterface" else "bilibili.app.im.v1.im"
-    val bytes = imCodec.encode(prefix + requestType, value)
+    val bytes = imCodec.encode(requestType, value)
     val frame = ByteBuffer.allocate(5 + bytes.size).put(0).putInt(bytes.size).put(bytes).array()
     val request = Request.Builder().url("https://app.bilibili.com/$service/$method")
         .header("authorization", "identify_v1 $access").header("User-Agent", HdClientIdentity.userAgent)
@@ -52,7 +57,7 @@ internal suspend fun BiliApiContext.imRequest(method: String, requestType: Strin
             imGrpcFailureText(status, response.header("grpc-message") ?: trailers["grpc-message"],
                 response.header("grpc-status-details-bin") ?: trailers["grpc-status-details-bin"])
         }
-        imCodec.decode(prefix + replyType, decodeImFrame(body))
+        imCodec.decode(replyType, decodeImFrame(body))
     }
 }
 

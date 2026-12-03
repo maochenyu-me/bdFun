@@ -213,6 +213,7 @@ internal fun BottomSheetContentLayout(
     }
 
     popupHost(internalVisible.value) {
+        val predictiveBackEnabled = com.aritxonly.teak.common.theme.LocalTeakPredictiveBackEnabled.current
         val navigationEventState = rememberNavigationEventState(currentInfo = NavigationEventInfo.None)
         NavigationBackHandler(
             state = navigationEventState,
@@ -237,13 +238,13 @@ internal fun BottomSheetContentLayout(
             },
         )
 
-        LaunchedEffect(allowDismiss) {
+        LaunchedEffect(allowDismiss, predictiveBackEnabled) {
             // Collect inside a single coroutine so the per-frame `transitionState` ticks during a
             // back gesture do not cancel/relaunch the LaunchedEffect on every progress update.
             snapshotFlow { navigationEventState.transitionState }
                 .collect { transitionState ->
                     if (
-                        transitionState is NavigationEventTransitionState.InProgress &&
+                        predictiveBackEnabled && transitionState is NavigationEventTransitionState.InProgress &&
                         transitionState.direction == NavigationEventTransitionState.TRANSITIONING_BACK
                     ) {
                         val maxOffset = if (sheetHeightPx.intValue > 0) sheetHeightPx.intValue.toFloat() else 500f

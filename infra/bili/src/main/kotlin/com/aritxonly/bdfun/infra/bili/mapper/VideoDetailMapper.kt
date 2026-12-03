@@ -13,9 +13,10 @@ import org.json.JSONObject
 internal fun readVideoDetail(data: JSONObject): VideoDetailDto {
     val owner = data.optJSONObject("owner")
     val req = data.optJSONObject("req_user")
+    val (description, mentions) = readVideoDescription(data)
     return VideoDetailDto(
         bvid = data.s("bvid"), aid = data.l("aid"), title = data.s("title"),
-        cover = data.s("pic"), description = data.s("desc"),
+        cover = data.s("pic"), description = VideoDescriptionDto(description, mentions),
         owner = VideoOwnerDto(owner?.s("name").orEmpty(), owner?.s("face").orEmpty(), owner?.l("mid") ?: 0),
         stats = readVideoStats(data.optJSONObject("stat")),
         timing = VideoTimingDto(data.l("pubdate"), data.optInt("duration", 0), data.l("cid")),
@@ -29,12 +30,32 @@ internal fun readVideoDetail(data: JSONObject): VideoDetailDto {
     )
 }
 
+private fun readVideoDescription(data: JSONObject): Pair<String, List<VideoDescriptionMention>> {
+    val mentions = mutableListOf<VideoDescriptionMention>()
+    val description = buildString {
+        data.optJSONArray("desc_v2").objects().forEach { segment ->
+            val rawText = segment.opt("raw_text") as? String ?: return@forEach
+            val mid = segment.l("biz_id")
+            if (segment.optInt("type") == 2 && rawText.isNotBlank()) {
+                val start = length
+                if (!rawText.startsWith('@')) append('@')
+                append(rawText)
+                if (mid > 0L) mentions.add(VideoDescriptionMention(start, length, mid))
+            } else {
+                append(rawText)
+            }
+        }
+    }
+    return (if (mentions.isEmpty()) data.s("desc") else description) to mentions
+}
+
 internal fun mapVideoDetail(dto: VideoDetailDto, cleanHtml: (String) -> String): VideoDetail = VideoDetail(
     bvid = dto.bvid,
     aid = dto.aid,
     title = cleanHtml(dto.title),
     cover = image(dto.cover, 1200),
-    desc = dto.description,
+    desc = dto.description.text,
+    descriptionMentions = dto.description.mentions,
     owner = VideoDetailOwner(
         ownerName = dto.owner.name,
         ownerFace = avatar(dto.owner.face, 160),

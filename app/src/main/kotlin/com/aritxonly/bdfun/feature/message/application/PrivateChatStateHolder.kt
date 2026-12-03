@@ -17,18 +17,20 @@ internal class PrivateChatStateHolder(
     private val repository: PrivateChatRepository, private val session: MessageSession,
     private val wait: suspend (Long) -> Unit = { delay(it) },
     private val isCurrentOwner: () -> Boolean = { true },
+    initialDraft: String = "",
+    private val onDraftSaved: (String) -> Unit = {},
 ) {
-    private val mutable = MutableStateFlow(PrivateChatUiState())
+    private val mutable = MutableStateFlow(PrivateChatUiState(composer = ChatComposerUiState(draft = initialDraft)))
     val state = mutable.asStateFlow()
     private var generation = 0
     private var loadRevision = 0
     private var closed = false
     private fun ownerIsCurrent() = !closed && isCurrentOwner()
 
-    fun setDraft(value: String) = composer { it.copy(draft = value) }
+    fun setDraft(value: String) { composer { it.copy(draft = value) }; if (ownerIsCurrent()) onDraftSaved(value) }
     fun setImage(reference: String?) = composer { it.copy(pendingImage = reference) }
     fun toggleEmoji() = composer { it.copy(showEmoji = !it.showEmoji) }
-    fun appendEmoji(value: String) = composer { it.copy(draft = it.draft + value) }
+    fun appendEmoji(value: String) = setDraft(mutable.value.composer.draft + value)
     private fun composer(update: (ChatComposerUiState) -> ChatComposerUiState) {
         if (ownerIsCurrent()) mutable.update { it.copy(composer = update(it.composer)) }
     }
@@ -177,7 +179,7 @@ internal class PrivateChatStateHolder(
         ensureCurrent(token)
         if (result is Outcome.Failure) return result.error.chatText("发送失败，请稍后重试")
         if (!(result as Outcome.Success).value) return "文字发送失败，请重试"
-        composer { if (it.draft.trim() == value) it.copy(draft = "") else it }
+        if (mutable.value.composer.draft.trim() == value) setDraft("")
         return null
     }
 

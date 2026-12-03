@@ -1,6 +1,7 @@
 package com.aritxonly.bdfun
 
 import androidx.activity.compose.BackHandler
+import com.aritxonly.bdfun.input.DismissOnBlank
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -46,6 +47,7 @@ internal fun SpaceSearchOverlay(runtime: SpaceScreenRuntime, chrome: SpaceChrome
         Unit
     }
     BackHandler(enabled = ui.search) { ui.search = false }
+    DismissOnBlank(ui.search) { ui.search = false }
     AnimatedVisibility(
         visible = ui.search,
         modifier = Modifier.fillMaxSize(),

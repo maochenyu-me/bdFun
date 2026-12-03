@@ -31,7 +31,8 @@ internal fun androidx.compose.foundation.layout.BoxScope.MainShellNavigation(set
         val index = destinations
             .indexOfFirst { it.key == item.key }
             .coerceAtLeast(0)
-        if (index == tabPagerState.currentPage) {
+        ui.dynamicTabRequested = item.key == "dynamics"
+        if (index == tabPagerState.settledPage && !tabPagerState.isScrollInProgress) {
             handleMainTabReselect(index, ui, shell, settings, appScope)
         } else {
             // 主 tab 不能左右滑；点底栏切换仍保留横向滑动，但用先快后慢的缓动。
@@ -47,12 +48,15 @@ internal fun androidx.compose.foundation.layout.BoxScope.MainShellNavigation(set
         settings, dark, wideNavigation, ui.showSearch, tabItems, destinations[selected].key,
         onBarItem = onBarItem,
         onSearch = {
-            if (TeakStyle.fromStoredValue(settings.interfaceStyle).layout.hasBottomSearch) shell.bottom.open() else {
-            appScope.launch { tabPagerState.scrollToPage(0) }
-            searchChrome.reset()
-            ui.showSearch = true
-            ui.searchQuery = ""
-            ui.searchSubmitted = null
+            if (TeakStyle.fromStoredValue(settings.interfaceStyle).layout.hasBottomSearch ||
+                tabPagerState.settledPage != 0
+            ) {
+                shell.bottom.open()
+            } else {
+                searchChrome.reset()
+                ui.showSearch = true
+                ui.searchQuery = ""
+                ui.searchSubmitted = null
             }
         },
         onBottomSearch = { shell.bottom.open() },

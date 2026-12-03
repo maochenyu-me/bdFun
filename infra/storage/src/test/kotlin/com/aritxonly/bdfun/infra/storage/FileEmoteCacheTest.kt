@@ -14,7 +14,7 @@ class FileEmoteCacheTest {
     @get:Rule val temporary = TemporaryFolder()
     @Test fun diskRoundTripPreservesPackageMetadataAndSeparatesAccounts() = runBlocking {
         val folder = File(temporary.root, "panels")
-        val snapshot = CachedEmotes(listOf(EmoteItem("[包_笑]", "https://image", 9, "icon", 1, 2),
+        val snapshot = CachedEmotes(listOf(EmoteItem("[包_笑]", "https://image", 9, "icon", 1, 2, "表情包"),
             EmoteItem("(笑)", "", 10, "", 4, 1)), 12345)
         assertTrue(FileEmoteCache(folder).write(42, snapshot) is Outcome.Success)
         val restarted = FileEmoteCache(folder)

@@ -51,7 +51,7 @@ fun LiveDanmakuOverlay(
     var viewSize by ui::viewSize
 
     val settings = LocalSettingsBindings.current
-    val opacity = settings.danmakuOpacity.coerceIn(0f, 1f)
+    val opacity = if (settings.danmakuArea <= 0f) 0f else settings.danmakuOpacity.coerceIn(0f, 1f)
     val config = liveDanmakuConfig(viewSize, fullscreen)
     val textSizePx = config.textSizePx
 

@@ -7,10 +7,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
@@ -38,16 +43,24 @@ internal fun CommentPictures(urls: List<String>, onOpen: (Int, Rect, Float, List
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         urls.forEachIndexed { index, url ->
+            var ratio by remember(url) { mutableFloatStateOf(0f) }
+            val pictureSize = if (urls.size == 1) Modifier.fillMaxWidth().aspectRatio(feedSingleImageAspect(ratio.toDouble()))
+                else Modifier.size(96.dp)
             AsyncImage(
-                // 缩略图按 96dp 缩小、但保持原始比例；查看器用同一张源图做中心裁切。
+                // 单图与动态页一样占满可用宽度，多图保留 96dp 方格。
                 model = rememberImageRequest(
-                    com.aritxonly.bdfun.core.common.biliImageThumbUrl(url, 240),
+                    com.aritxonly.bdfun.core.common.biliImageThumbUrl(url, if (urls.size == 1) 720 else 240),
                 ),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                onSuccess = { PhotoThumbCache.put(url, it.result.drawable.toPhotoBitmapOrNull()) },
+                onSuccess = {
+                    val drawable = it.result.drawable
+                    PhotoThumbCache.put(url, drawable.toPhotoBitmapOrNull())
+                    if (drawable.intrinsicWidth > 0 && drawable.intrinsicHeight > 0)
+                        ratio = drawable.intrinsicWidth.toFloat() / drawable.intrinsicHeight
+                },
                 modifier = Modifier
-                    .size(96.dp)
+                    .then(pictureSize)
                     .clip(RoundedCornerShape(CommentPictureRadius))
                     .background(colors.surfaceContainerHigh)
                     .onPlaced { coordinates[index] = it }

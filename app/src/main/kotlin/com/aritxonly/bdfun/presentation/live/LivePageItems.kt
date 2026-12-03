@@ -122,6 +122,7 @@ private fun LiveAreaChips(state: LivePageStateHolder, scope: kotlinx.coroutines.
         // 和原来 FullBleedRow 一样：抵消网格的 12dp 内容边距，能滚到屏幕边缘再被裁切。
         bleed = 12.dp,
         verticalPadding = 4.dp,
+        elasticTravel = true,
     )
 }
 

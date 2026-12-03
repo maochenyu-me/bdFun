@@ -17,7 +17,7 @@ fun androidx.compose.foundation.lazy.LazyListScope.videoDetailTail(
     maxSheetHeight: androidx.compose.ui.unit.Dp,
 ) {
     videoDetailPages(detail, metaReady, currentCid, onPage, slots, maxSheetHeight)
-    videoDetailCollection(detail, metaReady, currentCid, onPage, slots)
+    videoDetailCollection(detail, metaReady, currentCid, onPage, slots, maxSheetHeight)
     if (error != null) {
         item(key = "error") {
             Text(

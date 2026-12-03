@@ -24,6 +24,7 @@ fun BdFunApp(settings: SettingsStore, overlay: @Composable () -> Unit = {}) {
             refractionEnabled = settings.refractionEnabled,
             fontScale = settings.fontScale,
             hapticsEnabled = settings.vibrationEnabled,
+            predictiveBackEnabled = settings.predictiveBackEnabled,
         ) {
             CompositionLocalProvider(LocalTeakBackdrop provides shell.backdrops.main,
                 com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings provides settings,

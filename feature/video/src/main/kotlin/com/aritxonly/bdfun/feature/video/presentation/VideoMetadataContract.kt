@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
+import com.aritxonly.bdfun.core.model.video.VideoDescriptionMention
 
 data class VideoActionIcons(val like: Int, val dislike: Int, val coin: Int, val favorite: Int, val share: Int)
 data class VideoMetadataAppearance(val accentColor: Color, val icons: VideoActionIcons)
@@ -17,9 +18,8 @@ class VideoDescriptionLinks(val cacheKey: Any?, val annotate: (String) -> Annota
 class VideoMetadataSlots(
     val avatar: @Composable (String, Modifier) -> Unit,
     val metric: @Composable (Boolean, Color, Dp) -> Unit,
-    val links: @Composable (String, Color) -> VideoDescriptionLinks,
-    val copyDescription: (String) -> Unit,
+    val links: @Composable (String, Color, List<VideoDescriptionMention>) -> VideoDescriptionLinks,
     /** 长按 BV 号等短文本：直接整段复制，不进入文字选择模式。 */
-    val copyText: (String) -> Unit = copyDescription,
+    val copyText: (String) -> Unit,
     val activity: Activity?,
 )

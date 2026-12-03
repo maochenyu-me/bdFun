@@ -21,8 +21,9 @@ internal fun rememberFullscreenChromeAssembly(): FullscreenChromeAssembly {
     val deviceStatusFlow = rememberFullscreenDeviceStatusFlow()
     val icons = remember {
         FullscreenIconAssets(TeakIcon.PlayerPlay, TeakIcon.PlayerNext, TeakIcon.PlayerDanmakuOn,
-            TeakIcon.PlayerDanmakuOff, TeakIcon.PlayerDanmakuSettings,
-            TeakIcon::like, TeakIcon.PlayerComment, TeakIcon.PlayerStar, TeakIcon.PlayerShare)
+            TeakIcon.PlayerDanmakuOff, TeakIcon.PlayerDanmakuSettings, MiuixReactionIcons.like(false),
+            MiuixReactionIcons.like(true), TeakIcon.CommentBubble, TeakIcon.Star, TeakIcon.Share,
+            TeakIcon.like(false), TeakIcon.like(true))
     }
     val slots = remember {
         FullscreenChromeSlots(
@@ -81,13 +82,9 @@ internal fun rememberFullscreenChromeAssembly(): FullscreenChromeAssembly {
                     }
                 }
             },
-            // 输入栏和评论列表是分开挂的，两边各自包一层主题，否则输入框仍按浅色主题取白底。
-            // 楼中楼打开时它自己带输入框，主面板这条要让位，否则会露出两个输入框。
+            // 楼中楼和主列表共享输入栏，覆盖层不会另建输入框。
             commentComposer = { modifier ->
-                val threadVisible = LocalVideoPageState.current.commentThreadVisible
-                if (!threadVisible) {
-                    FullscreenCommentTheme { CommentReplyBar(modifier = modifier) }
-                }
+                FullscreenCommentTheme { CommentReplyBar(modifier = modifier) }
             },
             // 顶栏右侧的网络/电量：订阅方是这个 composable，离开全屏（宿主移出组合）即自动注销。
             deviceStatus = { FullscreenDeviceStatusSlot(deviceStatusFlow) },

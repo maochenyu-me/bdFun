@@ -68,9 +68,8 @@ fun rememberVideoInlineLayout(
     val collapseState = rememberInlinePlayerCollapseState(activeBvid)
     // 「上滑收起播放器」设置已删除，固定按原来的「关闭」模式运行。
     val collapseMode = com.aritxonly.bdfun.core.model.video.PlayerCollapseMode.OFF
-    // bdFun 的视频详情页原本固定 16:9 横屏画面；现在只在读出竖屏宽高比时换比例，
-    // 播放器收起策略仍按横屏详情页处理，避免顺手改动收起行为。
-    val isVerticalVideo = false
+    // 竖屏视频播放时可收起到普通横屏播放器高度。
+    val isVerticalVideo = videoAspectRatio != null && videoAspectRatio in 0.05f..0.999f
     val pausedForInlineLayout = !playing
     val commentThreadVisible = host.commentThreadVisible()
     val hidePausedPlayerForComments = shouldHidePausedInlinePlayerForComments(
@@ -78,13 +77,13 @@ fun rememberVideoInlineLayout(
         isPlaybackPaused = pausedForInlineLayout,
         isCommentThreadVisible = commentThreadVisible,
     )
-    val collapseEnabled = !paneLayout.isSplit && shouldEnableInlinePortraitScrollTransform(
+    val collapseEnabled = !paneLayout.isSplit && (isVerticalVideo && playing || shouldEnableInlinePortraitScrollTransform(
         collapseMode = collapseMode,
         selectedTabIndex = selectedTab,
         isVerticalVideo = isVerticalVideo,
         isPlaybackPaused = pausedForInlineLayout,
         isCommentThreadVisible = commentThreadVisible,
-    )
+    ))
     // 整块播放器区域（含状态栏）在展开时的下边界。
     val expandedTopInset = if (immersiveStatusBar) 0.dp else statusBarTop
     val expandedPlayerHeight = videoAspectHeight + expandedTopInset
@@ -94,11 +93,13 @@ fun rememberVideoInlineLayout(
         hidePausedPlayerForComments = hidePausedPlayerForComments,
         retainPlayToolbar = true,
     ).dp
-    val collapsedPlayerHeight = statusBarTop + collapsedViewportHeightDp
+    val collapsedPlayerHeight = if (isVerticalVideo && playing) {
+        (paneLayout.widthDp.dp * 9f / 16f + expandedTopInset).coerceAtMost(expandedPlayerHeight)
+    } else statusBarTop + collapsedViewportHeightDp
     val collapseRangePx = with(collapseDensity) {
         (expandedPlayerHeight - collapsedPlayerHeight).coerceAtLeast(0.dp).toPx()
     }
-    ReconcileVideoCollapse(activeBvid, playing, collapseEnabled, collapseRangePx, collapseState, host)
+    ReconcileVideoCollapse(activeBvid, playing, collapseEnabled, collapseRangePx, collapseState, host, isVerticalVideo)
     val collapseConnection = rememberVideoCollapseConnection(collapseEnabled, collapseRangePx, collapseState, host)
     // 高度只由共享位移推导：跟手拖动 snap，恢复展开/范围校正用 220ms 补间。
     val targetPlayerHeight = (
@@ -127,6 +128,7 @@ private class CollapsePauseStateHolder { var paused by mutableStateOf(false) }
 private fun ReconcileVideoCollapse(
     activeBvid: String, playing: Boolean, collapseEnabled: Boolean,
     collapseRangePx: Float, collapseState: InlinePlayerCollapseState, host: VideoCollapseHost,
+    isVerticalVideo: Boolean,
 ) {
     // 切页/暂停让可收起范围变化时，把超界位移平滑收回。
     LaunchedEffect(collapseEnabled, collapseRangePx) {
@@ -147,10 +149,10 @@ private fun ReconcileVideoCollapse(
         compactForCommentTab = false,
         restoreRequested = collapseState.restoreRequested,
     )
-    LaunchedEffect(collapsedForAutoPause, collapseEnabled) {
+    LaunchedEffect(collapsedForAutoPause, collapseEnabled, isVerticalVideo) {
         when {
             shouldAutoPauseOnPlayerCollapse(
-                autoPauseEnabled = true,
+                autoPauseEnabled = !isVerticalVideo,
                 isPlayerCollapsed = collapsedForAutoPause,
                 isPlaying = playing,
             ) -> {
@@ -158,7 +160,7 @@ private fun ReconcileVideoCollapse(
                 host.pauseAll()
             }
             shouldAutoResumeOnPlayerExpand(
-                autoPauseEnabled = true,
+                autoPauseEnabled = !isVerticalVideo,
                 isPlayerCollapsed = collapsedForAutoPause,
                 wasAutoPausedByCollapse = pauseState.paused,
             ) -> {

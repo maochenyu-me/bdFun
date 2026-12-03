@@ -175,6 +175,7 @@ class VideoDetailViewActions(
             cid = currentCid,
             audioUrl = audio,
             durationSec = seconds,
+            rawAudioUrl = playInfo?.rawAudioUrl,
         )
         host.showToast(if (queued) "已加入缓存" else "该清晰度已在缓存中")
     }
@@ -233,6 +234,7 @@ class VideoDetailViewActions(
                     cid = target.cid,
                     audioUrl = info.audioUrl,
                     durationSec = target.durationSec,
+                    rawAudioUrl = info.rawAudioUrl,
                 )
                 if (added) queued++ else skipped++
             }
@@ -304,7 +306,7 @@ class VideoDetailViewActions(
     private fun handOffIfNeeded() {
         // 从相关推荐进来、返回是回到上一个视频页时，不交棒给后台：
         // 上一页会自己续播，交棒只会造成两路声音。
-        if (settings.continueAfterVideoExit && !openedFromVideoPage) {
+        if (com.aritxonly.bdfun.core.domain.shouldContinueOnVideoExit(settings.continueAfterVideoExit, openedFromVideoPage)) {
             host.requestHandOff()
         }
     }

@@ -16,6 +16,24 @@ class CommentComposerStateHolderTest {
         assertTrue(holder.selectImage(reference)); holder.upload(reference)
     }
 
+    @Test fun mentionsFollowReplyDraftAndClearAfterSending() = runBlocking {
+        val holder = CommentComposerStateHolder(Images())
+        holder.bindTarget("a")
+        holder.selectMention("测试用户", 42L)
+        holder.toggleSyncToDynamic()
+        holder.bindTarget("b")
+        assertFalse(holder.state.value.syncToDynamic)
+        assertTrue(holder.state.value.mentions.isEmpty())
+        holder.bindTarget("a")
+        assertEquals("@测试用户 ", holder.state.value.draft)
+        assertEquals(mapOf("测试用户" to 42L), holder.state.value.mentions)
+        holder.toggleSyncToDynamic()
+        val request = holder.beginSend { { _, _ -> true } }!!
+        assertTrue(holder.send(request))
+        assertFalse(holder.state.value.syncToDynamic)
+        assertTrue(holder.state.value.mentions.isEmpty())
+    }
+
     @Test fun emptyOrUploadingDraftDoesNotReadSenderAndMissingSenderMarksFailure() = runBlocking {
         val images = Images(); val holder = CommentComposerStateHolder(images)
         assertNull(holder.beginSend { error("空输入不能读取发送器") })
@@ -119,7 +137,7 @@ class CommentComposerStateHolderTest {
         assertEquals("pictures:one", holder.state.value.pendingPictures)
     }
 
-    @Test fun blankDismissHidesEditorThenClearsTargetBeforeAttachmentsAndKeepsFailure() = runBlocking {
+    @Test fun blankDismissWithImageKeepsTargetAndAttachment() = runBlocking {
         val holder = CommentComposerStateHolder(Images()); attach(holder)
         holder.setDraft("draft"); assertNull(holder.beginSend { null })
         holder.setDraft("  "); holder.toggleEmoji()
@@ -131,8 +149,9 @@ class CommentComposerStateHolderTest {
             assertEquals("pictures:one", holder.state.value.pendingPictures)
             order += "target"
         })
-        assertEquals(listOf("platform", "target"), order)
-        assertNull(holder.state.value.pendingPictures); assertNull(holder.state.value.pendingPreview)
+        assertEquals(listOf("platform"), order)
+        assertEquals("pictures:one", holder.state.value.pendingPictures)
+        assertEquals("one", holder.state.value.pendingPreview)
         assertTrue(holder.state.value.failed)
     }
 
@@ -150,14 +169,14 @@ class CommentComposerStateHolderTest {
         assertEquals("pictures:one", holder.state.value.pendingPictures)
     }
 
-    @Test fun uploadFinishingAfterBlankDismissKeepsOriginalHiddenPictureBehavior() = runBlocking {
+    @Test fun uploadFinishingAfterBlankDismissKeepsVisiblePicture() = runBlocking {
         val gate = CompletableDeferred<Outcome<String?>>()
         val images = Images(); images.action = { gate.await() }
         val holder = CommentComposerStateHolder(images); holder.selectImage("one")
         val job = launch(start = CoroutineStart.UNDISPATCHED) { holder.upload("one") }
-        holder.dismiss({}, {}); assertNull(holder.state.value.pendingPreview)
+        holder.dismiss({}, { error("上传中不能清除回复目标") }); assertEquals("one", holder.state.value.pendingPreview)
         gate.complete(Outcome.Success("pictures:late")); job.join()
-        assertEquals("pictures:late", holder.state.value.pendingPictures); assertNull(holder.state.value.pendingPreview)
+        assertEquals("pictures:late", holder.state.value.pendingPictures); assertEquals("one", holder.state.value.pendingPreview)
     }
 
     @Test fun successfulSendDoesNotClearFailureIntroducedByConcurrentImageUpload() = runBlocking {

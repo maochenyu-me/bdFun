@@ -14,22 +14,17 @@ internal class SpaceScrollActions(content: SpaceScreenContent, scroll: SpaceScro
     private val header = scroll.layout.header
     private val headerMaxCollapsePx = scroll.layout.headerMaxCollapsePx
     private val blurDensity = scroll.density
-    fun applyPageDrag(dragY: Float) {
-        val maxCollapse = headerMaxCollapsePx
-        if (dragY < 0f) {
-            val collapse = (-dragY).coerceAtMost((maxCollapse - header.collapsePx).coerceAtLeast(0f))
-            if (collapse > 0f) header.collapsePx += collapse
-            val remain = -dragY - collapse
-            if (remain > 0f) listState.dispatchRawDelta(remain)
-        } else {
-            val atListTop = listState.firstVisibleItemIndex == 0 &&
-                listState.firstVisibleItemScrollOffset == 0
-            if (header.collapsePx > 0f && atListTop) {
-                header.collapsePx = (header.collapsePx - dragY).coerceAtLeast(0f)
-            } else {
-                listState.dispatchRawDelta(-dragY)
-            }
+    // 正值表示向上滚动；返回实际消费量供标准滚动和抛掷物理判断边界。
+    fun applyPageDrag(delta: Float): Float {
+        if (delta > 0f) {
+            val collapse = delta.coerceAtMost((headerMaxCollapsePx - header.collapsePx).coerceAtLeast(0f))
+            header.collapsePx += collapse
+            return collapse + listState.dispatchRawDelta(delta - collapse)
         }
+        val listConsumed = listState.dispatchRawDelta(delta)
+        val expand = (delta - listConsumed).coerceAtLeast(-header.collapsePx)
+        header.collapsePx += expand
+        return listConsumed + expand
     }
 
     suspend fun retainPinnedHeader(target: Int) {

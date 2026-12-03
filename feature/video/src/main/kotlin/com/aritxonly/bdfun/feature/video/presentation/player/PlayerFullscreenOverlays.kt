@@ -51,6 +51,10 @@ internal fun PlayerFullscreenOverlay(
     val fsAudioOnly by ui.fsAudioOnly
     // 听视频模式关掉了视频轨，全屏界面不再只是"控件"，它就是画面本身：
     // 控件自动隐藏 / 进出全屏时不能把它一起藏掉，否则整屏全黑。
+    androidx.compose.runtime.SideEffect {
+        if (!fullscreen || pictureInPicture || fsAudioOnly) ui.fsPanelTransitionVisible.value = false
+        else if (fsPanel != FullscreenPanel.None) ui.fsPanelTransitionVisible.value = true
+    }
     val chromeVisible = controlsVisible || fsAudioOnly
     val controlsAlpha = if (chromeVisible && !pictureInPicture) 1f else 0f
     if (fullscreen && !pictureInPicture) {
@@ -65,7 +69,11 @@ internal fun PlayerFullscreenOverlay(
                 .fillMaxSize()
                 .zIndex(10f)
                 .offset(x = if (chromeVisible && !fsInputOpen) 0.dp else 10_000.dp)
-                .graphicsLayer { alpha = if (fsInputOpen) 0f else controlsAlpha },
+                .graphicsLayer {
+                    // 旧控件和推荐遮罩共用进度，避免先撤掉旧遮罩再显示推荐。
+                    val remaining = recommendationChromeOpacity(ui.recommendationDrawer.fraction)
+                    alpha = if (fsInputOpen) 0f else controlsAlpha * remaining
+                },
             scrubOnly = fsScrubbing,
             scrub = FullscreenScrubActions(
             onScrubStart = { fsScrubbing = true },
@@ -80,6 +88,7 @@ internal fun PlayerFullscreenOverlay(
             slots = chrome.slots,
             portraitVideo = presentation.portraitVideo,
             onPanelHidden = {
+                ui.fsPanelTransitionVisible.value = false
                 controlsVisible = false
                 PlayerUiState.controlsVisible = false
             },
@@ -142,7 +151,7 @@ internal fun fullscreenPlaybackProjection(
 }
 
 @Composable
-internal fun BoxScope.PlayerLockOverlay(ui: VideoPlayerUiStateHolder, fullscreen: Boolean, page: PlayerPageHost) {
+fun BoxScope.PlayerLockOverlay(ui: VideoPlayerUiStateHolder, fullscreen: Boolean, page: PlayerPageHost) {
     val PlayerUiState = page
     var fsLocked by ui.fsLocked
     var fsLockHint by ui.fsLockHint
@@ -165,7 +174,7 @@ internal fun BoxScope.PlayerLockOverlay(ui: VideoPlayerUiStateHolder, fullscreen
         )
     }
     if (fullscreen && ((fsLocked && fsLockHint) ||
-            (!fsLocked && controlsVisible && fsPanel == FullscreenPanel.None && !fsInputOpen))
+            (!fsLocked && controlsVisible && fsPanel == FullscreenPanel.None && !ui.fsPanelTransitionVisible.value && !fsInputOpen))
     ) {
         Box(
             modifier = Modifier
@@ -173,6 +182,7 @@ internal fun BoxScope.PlayerLockOverlay(ui: VideoPlayerUiStateHolder, fullscreen
                 .padding(end = 10.dp)
                 .size(50.dp)
                 .zIndex(20f)
+                .graphicsLayer { alpha = recommendationChromeOpacity(ui.recommendationDrawer.fraction) }
                 .clip(CircleShape)
                 .background(Color.Black.copy(alpha = 0.50f))
                 .clickable(interactionSource = null, indication = null) {
@@ -196,7 +206,7 @@ internal fun BoxScope.PlayerLockOverlay(ui: VideoPlayerUiStateHolder, fullscreen
 }
 
 @Composable
-internal fun BoxScope.PlayerScrubOverlay(
+fun BoxScope.PlayerScrubOverlay(
     ui: VideoPlayerUiStateHolder, fullscreen: Boolean,
     positionMs: Long, durationMs: Long, bufferedMs: Long,
 ) {

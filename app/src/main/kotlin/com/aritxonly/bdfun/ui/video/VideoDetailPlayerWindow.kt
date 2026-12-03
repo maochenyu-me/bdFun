@@ -5,6 +5,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.platform.LocalContext
+import com.aritxonly.bdfun.navigateToSpace
 
 @Composable
 internal fun androidx.compose.foundation.layout.BoxScope.VideoDetailPlayerWindow(
@@ -15,6 +17,7 @@ internal fun androidx.compose.foundation.layout.BoxScope.VideoDetailPlayerWindow
     scope: kotlinx.coroutines.CoroutineScope,
 ) {
     val VideoPageBus = LocalVideoPageState.current
+    val context = LocalContext.current
     val video = content.video
     val detail = content.read.detail
     val playInfo = content.read.playInfo
@@ -43,8 +46,12 @@ internal fun androidx.compose.foundation.layout.BoxScope.VideoDetailPlayerWindow
         )
         VideoPlayer(
             media = playerAssembly.media,
-            presentation = playerAssembly.presentation,
-            actions = VideoDetailPlayerActionBindings(scope, content.read.detail, pageUi, actions, metadataController, events).create(),
+            presentation = playerAssembly.presentation.copy(related = content.read.related),
+            actions = VideoDetailPlayerActionBindings(scope, detail, pageUi, actions, metadataController, events).create(onAuthor = {
+                val mid = detail?.ownerMid?.takeIf { it > 0L } ?: video.ownerMid
+                if (mid > 0L) navigateToSpace(context, mid)
+            }, onRelated = events.onPlayRelated),
+            forceAutoPlay = events.forceAutoPlay,
             modifier = Modifier.fillMaxSize(),
         )
     }

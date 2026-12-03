@@ -29,6 +29,8 @@ abstract class OneTakeExitActivity : BdFunActivity() {
         }
     }
 
+    internal fun finishWithoutOneTake() { finishNow() }
+
     private fun finishNow() {
         super.finish()
     }

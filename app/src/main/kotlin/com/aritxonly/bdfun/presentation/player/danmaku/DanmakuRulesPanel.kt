@@ -21,12 +21,12 @@ import com.aritxonly.teak.common.modal.MiuixBottomSheet
 import com.aritxonly.bdfun.core.domain.DanmakuRuleKind
 
 @Composable
-internal fun DanmakuCloudRulesEntry(onInteract: () -> Unit) {
+internal fun DanmakuCloudRulesEntry(onInteract: () -> Unit, maxBodyHeight: androidx.compose.ui.unit.Dp? = null) {
     val page = LocalVideoPageState.current
     val controller = page.danmakuModeration ?: return
     var open by remember(controller) { mutableStateOf(false) }
     DmActionRow(title = "云端屏蔽规则", onClick = { onInteract(); open = true })
-    MiuixBottomSheet(show = open, title = "云端屏蔽规则", onDismissRequest = { open = false }) { padding ->
+    MiuixBottomSheet(show = open, title = "云端屏蔽规则", onDismissRequest = { open = false }, maxBodyHeight = maxBodyHeight) { padding ->
         val state by controller.state.collectAsState()
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
             DanmakuRulesPanel(

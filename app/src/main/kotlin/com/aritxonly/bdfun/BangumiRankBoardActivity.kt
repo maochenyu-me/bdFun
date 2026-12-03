@@ -3,7 +3,7 @@ package com.aritxonly.bdfun
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.compose.setContent
+import com.aritxonly.bdfun.input.setContent
 import androidx.activity.enableEdgeToEdge
 import com.aritxonly.bdfun.core.model.pgc.BangumiRankTab
 import com.aritxonly.bdfun.presentation.pgc.BangumiRankBoardScreen

@@ -2,6 +2,7 @@ package com.aritxonly.bdfun.ui
 
 import com.aritxonly.bdfun.core.common.formatCount
 import com.aritxonly.teak.common.icons.ResourceGlyph
+import com.aritxonly.teak.common.navigation.reactionPressVisual
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -16,11 +17,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.BlurEffect
-import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -52,6 +50,7 @@ internal fun Modifier.videoActionPressInput(
             }
         }
         state.isPressing = false
+        state.releaseTick += 1
         if (!canceled && !state.longPressFired) onClick()
     }
 }
@@ -60,6 +59,7 @@ internal fun Modifier.videoActionPressInput(
 internal fun VideoActionVisual(
     modifier: Modifier, label: String, value: Long, iconRes: Int,
     onClick: () -> Unit, hasLongPress: Boolean, state: VideoActionPressStateHolder, animatedTint: Color, activity: android.app.Activity?,
+    blurPress: Boolean,
 ) {
     Column(
         modifier = modifier
@@ -83,14 +83,7 @@ internal fun VideoActionVisual(
             Box(
                 modifier = Modifier
                     .size(30.dp)
-                    .graphicsLayer {
-                        val s = 1f - 0.09f * state.press
-                        scaleX = s
-                        scaleY = s
-                        clip = true
-                        val radius = 2.8.dp.toPx() * state.press
-                        renderEffect = if (radius > 0f) BlurEffect(radius, radius, TileMode.Clamp) else null
-                    },
+                    .reactionPressVisual(blur = blurPress) { state.press },
                 contentAlignment = Alignment.Center,
             ) {
                 ResourceGlyph(

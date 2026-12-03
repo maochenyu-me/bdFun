@@ -1,5 +1,7 @@
 package com.aritxonly.bdfun
 
+import com.aritxonly.bdfun.openInAppWebPage
+
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -42,7 +44,7 @@ private fun openChatCard(context: android.content.Context, url: String) {
         bvid != null -> navigateToVideoByBvid(context, bvid)
         aid != null -> navigateToVideoAtComment(context, aid = aid, bvid = "", title = "", rootRpid = 0, targetRpid = 0)
         uri.scheme in listOf("http", "https", "bilibili") -> {
-            try { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+            try { openInAppWebPage(context, uri.toString()) }
             catch (_: android.content.ActivityNotFoundException) { context.showToast("无法打开该链接") }
         }
     }

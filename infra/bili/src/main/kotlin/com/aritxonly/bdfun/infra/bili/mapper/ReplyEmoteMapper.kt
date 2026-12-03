@@ -16,7 +16,8 @@ internal fun mapReplyEmotes(data: JSONObject): List<EmoteItem> {
             if (text.isNotBlank() && (type == 4 || url.isNotBlank())) {
                 out += EmoteItem(text = text, url = url, packageId = index,
                     packageIcon = image(pkg.s("url")), type = type,
-                    size = emote.optJSONObject("meta")?.optInt("size", 1) ?: 1)
+                    size = emote.optJSONObject("meta")?.optInt("size", 1) ?: 1,
+                    packageName = pkg.s("text"))
             }
         }
     }

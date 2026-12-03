@@ -193,7 +193,7 @@ private fun BoxScope.PortraitChromeInteractionRail(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        PortraitStatAction(icons.like(info.liked), info.likeCount, appearance.accentColor, info.liked, actions.onLike)
+        PortraitStatAction(icons.likeDrawable(info.liked), info.likeCount, appearance.accentColor, info.liked, actions.onLike)
         PortraitStatAction(icons.comment, info.replyCount, appearance.accentColor, false, actions.onComment)
         PortraitStatAction(LucideIcons.CoinsFilled, info.coinCount, appearance.accentColor, info.coined, actions.onCoin)
         PortraitStatAction(icons.favorite, info.favoriteCount, appearance.accentColor, info.favorited) {

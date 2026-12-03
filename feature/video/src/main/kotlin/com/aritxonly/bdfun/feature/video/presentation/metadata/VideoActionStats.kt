@@ -39,7 +39,10 @@ internal fun ActionStat(
         label = "action-tint",
     )
     VideoActionLongPress(state, onLongPress)
-    VideoActionVisual(modifier, label, value, iconRes, onClick, onLongPress != null, state, animatedTint, activity)
+    VideoActionVisual(
+        modifier, label, value, iconRes, onClick, onLongPress != null, state, animatedTint, activity,
+        blurPress = kind != ActionKind.ThumbUp,
+    )
 }
 
 internal enum class ActionKind { ThumbUp, ThumbDown, Coin, Star, Share }

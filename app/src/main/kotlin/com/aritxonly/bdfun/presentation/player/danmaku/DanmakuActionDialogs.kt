@@ -1,5 +1,7 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teak.common.interaction.teakDismissKeyboardOnBlank
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
@@ -45,7 +47,7 @@ internal fun DanmakuReportDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         insideMargin = androidx.compose.ui.unit.DpSize(16.dp, if (layout.compactButtons) 12.dp else 16.dp),
     ) {
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.fillMaxWidth().teakDismissKeyboardOnBlank(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(
                 Modifier.fillMaxWidth()
                     .then(layout.maxContentHeightDp?.let { Modifier.heightIn(max = it.dp) } ?: Modifier)

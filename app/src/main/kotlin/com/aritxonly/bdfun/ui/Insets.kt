@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
@@ -52,15 +53,18 @@ fun rememberVideoSheetMaxHeight(
 ): Dp {
     val density = LocalDensity.current
     val windowHeight = androidx.compose.ui.platform.LocalWindowInfo.current.containerDpSize.height
-    val knownBottom = if (fullscreen || playerBottomPx <= 0f) null else with(density) { playerBottomPx.toDp() }
-    return resolveVideoSheetMaxHeight(windowHeight, knownBottom, fallback)
+    val size = androidx.compose.ui.platform.LocalWindowInfo.current.containerDpSize
+    val smallest = LocalConfiguration.current.smallestScreenWidthDp
+    val split = resolveVideoPaneLayout(size.width.value, size.height.value, smallest).isSplit
+    val knownBottom = if (fullscreen || split || playerBottomPx <= 0f) null else with(density) { playerBottomPx.toDp() }
+    return resolveVideoSheetMaxHeight(windowHeight, knownBottom, if (split) 720.dp else fallback)
 }
 
 /**
  * 视频页 sheet 的纯高度计算：最高点 = 播放器下沿（[windowHeight] - [playerBottom]）。
  *
  * [playerBottom] 为 null（全屏/分栏/还没测出播放器底边）时保留 [fallback]；
- * 短窗口仍给 200dp 下限，避免面板只剩一条缝。
+ * 扣除 sheet 顶部 8dp 拖动条，使整个浮层顶边与播放器底边重合。
  */
 internal fun resolveVideoSheetMaxHeight(
     windowHeight: Dp,
@@ -69,7 +73,7 @@ internal fun resolveVideoSheetMaxHeight(
 ): Dp = if (playerBottom == null || playerBottom <= 0.dp) {
     fallback
 } else {
-    (windowHeight - playerBottom).coerceAtLeast(200.dp)
+    (windowHeight - playerBottom - 8.dp).coerceAtLeast(0.dp)
 }
 
 /** 导航栏高度（dp）：Dialog 里 `navigationBarsPadding()` 偶尔读不到 insets，用系统资源兜底。 */

@@ -17,7 +17,12 @@ import com.kyant.shapes.Capsule
 @Composable
 internal fun androidx.compose.foundation.layout.RowScope.CommentComposerInput(
     content: CommentComposerContent, actions: CommentComposerActions, material: CommentComposerMaterial,
+    field: @Composable (Boolean) -> Unit, morphing: Boolean,
 ) {
+    if (morphing) {
+        Box(Modifier.weight(1f)) { field(false) }
+        return
+    }
     // 全屏评论面板里没有底片可采样，玻璃会退化成浅色实心胶囊（浅色主题下就是纯白）。
     // 这里直接铺和倍速/画质面板同款的半透明灰，既不会踩玻璃自采样，也不会和黑面板打架。
     if (LocalFullscreenCommentPanel.current) {
@@ -30,7 +35,7 @@ internal fun androidx.compose.foundation.layout.RowScope.CommentComposerInput(
             contentAlignment = Alignment.CenterStart,
         ) {
             Box(modifier = Modifier.fillMaxWidth()) {
-                CommentComposerTextField(content, actions)
+                field(false)
                 CommentComposerActionRow(content, actions)
             }
         }
@@ -59,7 +64,7 @@ internal fun androidx.compose.foundation.layout.RowScope.CommentComposerInput(
             contentAlignment = Alignment.CenterStart,
         ) {
             Box(modifier = Modifier.fillMaxWidth()) {
-                CommentComposerTextField(content, actions)
+                field(false)
                 CommentComposerActionRow(content, actions)
             }
         }

@@ -90,6 +90,7 @@ private fun BindPlayerControlsAutoHide(ui: VideoPlayerUiStateHolder, page: Playe
     val fsInputOpen by ui.fsInputOpen
     val fsAudioOnly by ui.fsAudioOnly
     val fsScrubbing by ui.fsScrubbing
+    val recommendationsOpen = ui.recommendationDrawer.active
     LaunchedEffect(
         controlsVisible,
         interactionTick,
@@ -98,10 +99,11 @@ private fun BindPlayerControlsAutoHide(ui: VideoPlayerUiStateHolder, page: Playe
         fsInputOpen,
         fsAudioOnly,
         fsScrubbing,
+        recommendationsOpen,
     ) {
         if (controlsVisible && !boosting &&
             fsPanel == FullscreenPanel.None && !fsInputOpen && !fsAudioOnly &&
-            !fsScrubbing
+            !fsScrubbing && !recommendationsOpen
         ) {
             delay(HIDE_DELAY_MS)
             controlsVisible = false

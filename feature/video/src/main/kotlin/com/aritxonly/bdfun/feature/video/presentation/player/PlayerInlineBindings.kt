@@ -144,12 +144,15 @@ private fun inlineChromeActions(
             playback.seekTo(target)
 
         },
+        scrub = FullscreenScrubActions(
         onScrubStart = { fsScrubbing = true },
         onScrubEnd = {
             fsScrubbing = false
             fsSeekLook = 0f
         },
         onScrubLook = { fsSeekLook = it },
+        onScrubPreview = { ui.fsBarPreviewMs.longValue = it },
+        ),
         onFullscreen = {
             touch()
             onToggleFullscreen()

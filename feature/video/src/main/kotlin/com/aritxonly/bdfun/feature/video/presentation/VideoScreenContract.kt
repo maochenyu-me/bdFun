@@ -43,4 +43,7 @@ class VideoScreenEvents(
     val onDismissComments: () -> Unit = {},
     /** 详情接口的 stat.reply 变化时上报，供覆盖层的 Tab 显示评论数。 */
     val onCommentCount: (Long) -> Unit = {},
+    val onPlayRelated: (VideoItem) -> Unit = {},
+    val forceAutoPlay: Boolean = false,
+    val onBrowseRelated: (VideoItem) -> Unit = onPlayRelated,
 )

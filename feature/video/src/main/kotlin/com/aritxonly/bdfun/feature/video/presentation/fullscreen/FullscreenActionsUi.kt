@@ -1,8 +1,11 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.teak.common.player.PixelIcon
+import com.aritxonly.teak.common.icons.AppGlyph
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.remember
+import com.aritxonly.teak.common.navigation.rememberTeakReactionPress
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -16,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -23,39 +27,47 @@ import com.kyant.shapes.Capsule
 
 @Composable
 internal fun BadgeStatAction(
-    icon: Int,
+    icon: ImageVector,
     count: Long,
     accentColor: Color,
     active: Boolean = false,
     yOffset: androidx.compose.ui.unit.Dp = (-7).dp,
     xOffset: androidx.compose.ui.unit.Dp = 0.dp,
-    countXOffset: androidx.compose.ui.unit.Dp = 3.dp,
+    countXOffset: androidx.compose.ui.unit.Dp = 22.dp,
     countYOffset: androidx.compose.ui.unit.Dp = 6.dp,
+    animatePress: Boolean = false,
     onClick: () -> Unit,
 ) {
+    val interaction = remember { MutableInteractionSource() }
+    val press = if (animatePress) rememberTeakReactionPress(interaction) else null
 
     Box(
         modifier = Modifier
             .size(width = 34.dp, height = 40.dp)
             .offset(x = xOffset, y = yOffset)
-            .clickable(interactionSource = null, indication = null, onClick = onClick),
+            .clickable(interactionSource = interaction, indication = null) {
+                press?.click()
+                onClick()
+            },
         contentAlignment = Alignment.BottomStart,
     ) {
-        PixelIcon(
-            res = icon,
+        AppGlyph(
+            icon = icon,
+            modifier = press?.visual ?: Modifier,
             tint = if (active) accentColor else Color.White,
-            modifier = Modifier.size(22.dp),
+            size = 22.dp,
         )
         if (count > 0L) {
+            val countText = compactCount(count)
             Text(
-                text = compactCount(count),
+                text = countText,
                 color = if (active) accentColor else Color.White,
-                fontSize = 9.5.sp,
+                fontSize = if (countText.length >= 6) 8.sp else 9.5.sp,
                 lineHeight = 10.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 modifier = Modifier
-                    .align(Alignment.TopEnd)
+                    .align(Alignment.TopStart)
                     .offset(x = countXOffset, y = countYOffset),
             )
         }
@@ -64,7 +76,7 @@ internal fun BadgeStatAction(
 
 @Composable
 internal fun IconOnlyAction(
-    icon: Int,
+    icon: ImageVector,
     xOffset: androidx.compose.ui.unit.Dp = 0.dp,
     onClick: () -> Unit,
 ) {
@@ -76,10 +88,7 @@ internal fun IconOnlyAction(
             .clickable(interactionSource = null, indication = null, onClick = onClick),
         contentAlignment = Alignment.BottomStart,
     ) {
-        PixelIcon(
-            res = icon,
-            modifier = Modifier.size(22.dp),
-        )
+        AppGlyph(icon, Color.White, size = 22.dp)
     }
 }
 

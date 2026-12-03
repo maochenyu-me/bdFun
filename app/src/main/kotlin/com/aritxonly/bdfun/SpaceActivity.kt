@@ -6,7 +6,7 @@ import com.aritxonly.bdfun.ui.ActivityPageOptions
 import com.aritxonly.bdfun.ui.ActivityPageSlots
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.compose.setContent
+import com.aritxonly.bdfun.input.setContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember

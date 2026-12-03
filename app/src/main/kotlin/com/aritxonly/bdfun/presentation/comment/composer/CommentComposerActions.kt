@@ -14,14 +14,26 @@ internal class CommentComposerActions(
     private val focusRequester: FocusRequester,
     private val focusManager: FocusManager,
     private val keyboard: SoftwareKeyboardController?,
+    private val expandedVideoStyle: Boolean = false,
     val pickImage: () -> Unit,
 ) {
     fun setDraft(value: String) = controller.setDraft(value)
+    fun toggleSyncToDynamic() = controller.toggleSyncToDynamic()
     fun pickEmoji(value: String) = controller.appendEmoji(value)
+    fun insertMention() { controller.showMentionPicker(true) }
+    fun closeMentionPicker() { controller.showMentionPicker(false) }
+    fun selectMention(name: String, mid: Long) {
+        controller.selectMention(name, mid)
+        scope.launch {
+            kotlinx.coroutines.delay(80)
+            focusReply()
+            keyboard?.show()
+        }
+    }
     fun focusChanged(focused: Boolean) {
         if (focused) {
             controller.setEditing(true); page.replyEditing = true
-        } else if (!controller.state.value.showEmoji) {
+        } else if (!expandedVideoStyle && !controller.state.value.showEmoji) {
             controller.setEditing(false); page.replyEditing = false
         }
     }
@@ -29,10 +41,21 @@ internal class CommentComposerActions(
         runCatching { focusRequester.requestFocus() }
         controller.setEditing(true); page.replyEditing = true
     }
+    fun openEditor() {
+        focusReply()
+        keyboard?.show()
+    }
     fun toggleEmoji() {
         controller.toggleEmoji()
         page.replyEditing = true
         runCatching { focusRequester.requestFocus() }
+    }
+    fun toggleEmojiFromBar() {
+        if (expandedVideoStyle) toggleVideoEmoji() else toggleEmoji()
+    }
+    fun toggleVideoEmoji() {
+        toggleEmoji()
+        if (controller.state.value.showEmoji) keyboard?.hide() else keyboard?.show()
     }
     fun dismiss() {
         controller.dismiss({
@@ -42,11 +65,11 @@ internal class CommentComposerActions(
         }, { page.replyTarget.clear() })
     }
 
-    /**
-     * 返回键和点空白处共用：输入栏整体退出。草稿按回复对象存起来（下次回复同一个人会带回来），
-     * 图片/表情面板/编辑态清掉，不留下「收起来但还能继续输入」的半开状态。
-     */
     fun exit() {
+        if (expandedVideoStyle && controller.state.value.editing) {
+            dismiss()
+            return
+        }
         controller.saveAndDetach()
         focusManager.clearFocus()
         keyboard?.hide()
@@ -54,7 +77,12 @@ internal class CommentComposerActions(
         page.replyTarget.clear()
     }
     fun send() {
-        val request = controller.beginSend { page.commentSender } ?: return
+        val snapshot = controller.state.value
+        val sync = snapshot.syncToDynamic
+        val mentions = snapshot.mentions
+        val request = controller.beginSend {
+            page.commentSender?.let { sender -> { text, pictures -> sender(text, pictures, sync, mentions) } }
+        } ?: return
         scope.launch { if (controller.send(request)) dismiss() }
     }
 }

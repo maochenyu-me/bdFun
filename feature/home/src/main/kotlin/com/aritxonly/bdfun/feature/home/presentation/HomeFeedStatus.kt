@@ -1,6 +1,7 @@
 package com.aritxonly.bdfun.feature.home.presentation
 
 import com.aritxonly.teak.common.chrome.TeakGlass
+import com.aritxonly.teak.common.chrome.TeakLoadingIndicator
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,7 +27,11 @@ internal fun androidx.compose.foundation.layout.BoxScope.HomeFeedStatus(
     state: HomeFeedState, scope: kotlinx.coroutines.CoroutineScope, host: HomePresentationHost,
 ) {
     val colors = MiuixTheme.colorScheme
-        // 首屏加载已经由网格里的骨架屏承担，这里不再叠一个转圈。
+    // 首屏指示器在网格之外，Compose 不会用加载占位项来计算第一张卡的位置。
+    if (state.loading && state.videos.isEmpty()) {
+        Box(Modifier.align(Alignment.Center)) { TeakLoadingIndicator(label = "正在加载…") }
+        return
+    }
 
         state.error?.let { message ->
             if (state.videos.isEmpty()) {

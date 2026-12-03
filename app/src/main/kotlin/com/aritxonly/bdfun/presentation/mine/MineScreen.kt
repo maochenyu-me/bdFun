@@ -54,11 +54,13 @@ private fun MinePage(
         val wide = maxWidth >= 600.dp
         val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
         // 避让放进可滚动内容，视口本身铺满窗口，才能滚入状态栏下的渐进模糊层。
-        LazyColumn(Modifier.fillMaxSize(), state = listState,
+        LazyColumn(Modifier.fillMaxSize(), state = listState, overscrollEffect = null,
             contentPadding = if (wide) PaddingValues(start = 22.dp, top = statusBarTop + 25.dp, end = 22.dp, bottom = 110.dp)
                 else PaddingValues(bottom = 110.dp),
             verticalArrangement = Arrangement.spacedBy(TeakUiStyle.design.itemSpacing(16.dp, 8.dp))) {
-            if (request.profile == null) {
+            if (request.profile == null && request.loggedIn && request.sessionLoading) {
+                item { Text("正在加载账号资料…", Modifier.padding(24.dp), color = MiuixTheme.colorScheme.onBackgroundVariant) }
+            } else if (request.profile == null) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         MineHero(null, navigation, wide)

@@ -37,6 +37,7 @@ internal fun LibraryFolderBar(
     // 稳定 chips 列表，避免每次重组都让 TeakSlidingChipRow 重新量文字。
     val chips = remember(folders) { folders.map { TeakChip(it.id, "${it.title} ${it.count}") } }
     TeakSlidingChipRow(
+        elasticTravel = true,
         chips = chips,
         selectedKey = selectedId,
         onSelect = { chip ->
@@ -57,6 +58,7 @@ internal fun LibraryHistoryCategoryBar(
     val categories = HistoryCategory.entries
     val chips = remember { categories.map { TeakChip(it.name, it.label) } }
     TeakSlidingChipRow(
+        elasticTravel = true,
         chips = chips,
         selectedKey = selected.name,
         onSelect = { chip -> categories.firstOrNull { it.name == chip.key }?.let(onSelect) },

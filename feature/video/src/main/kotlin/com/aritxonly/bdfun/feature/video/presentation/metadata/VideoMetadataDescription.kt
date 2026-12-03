@@ -7,27 +7,31 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.aritxonly.bdfun.core.model.video.VideoDetail
-import com.aritxonly.bdfun.core.model.video.VideoItem
+import com.aritxonly.bdfun.core.model.video.VideoDescriptionMention
 import com.kyant.shapes.Capsule
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.ChevronForward
@@ -36,7 +40,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 internal fun VideoMetadataIdentifier(
     content: VideoMetadataContent, description: VideoDescriptionStateHolder,
-    descText: String?, descProgress: Float, slots: VideoMetadataSlots,
+    descProgress: Float, slots: VideoMetadataSlots,
 ) {
     val colors = MiuixTheme.colorScheme
     val detail = content.detail
@@ -46,22 +50,22 @@ internal fun VideoMetadataIdentifier(
         modifier = Modifier.fillMaxWidth().padding(start = 1.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // 长按直接整段复制 BV 号；不用 detectTapGestures：Text 的链接/选择手势会先吃掉长按。
-        // combinedClickable 自带 500ms 长按判定，并把热区补到可点的 32dp 高。
-        Text(
-            text = bvid,
-            color = colors.onBackgroundVariant,
-            fontSize = 12.sp,
+        // 单独的热区在简介动画之外，折叠时也能直接长按复制。
+        Box(
             modifier = Modifier
-                .clip(Capsule())
                 .combinedClickable(
                     interactionSource = null,
                     indication = null,
                     onClick = {},
+                    onLongClickLabel = "复制 BV 号",
                     onLongClick = { slots.copyText(bvid) },
                 )
-                .padding(horizontal = 0.dp, vertical = 2.dp),
-        )
+                .heightIn(min = 28.dp)
+                .padding(end = 8.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Text(text = bvid, color = colors.onBackgroundVariant, fontSize = 12.sp)
+        }
         Spacer(Modifier.weight(1f))
         if (description.expandable) {
             Box(
@@ -96,8 +100,10 @@ fun VideoDescriptionChevron(tint: Color, progress: () -> Float) {
 internal fun VideoMetadataDescription(
     descText: String?, description: VideoDescriptionStateHolder, slots: VideoMetadataSlots,
     tags: List<com.aritxonly.bdfun.core.model.video.VideoTag> = emptyList(),
+    mentions: List<VideoDescriptionMention> = emptyList(),
 ) {
     val colors = MiuixTheme.colorScheme
+    var selecting by remember(descText) { mutableStateOf(false) }
     val tagLabels = tags.map { tag ->
         when (tag.type) {
             "bgm" -> "♫ ${tag.name.removePrefix("发现")}"
@@ -109,49 +115,45 @@ internal fun VideoMetadataDescription(
         // 有标签时必须有展开入口，即使简介本身只有一行、甚至没有简介。
         androidx.compose.runtime.LaunchedEffect(tagLabels.size) { description.expandable = true }
     }
+    if (selecting && descText != null) {
+        Spacer(Modifier.height(2.dp))
+        androidx.activity.compose.BackHandler { selecting = false }
+        DescriptionSelectionText(descText, colors.onBackgroundVariant, Modifier.fillMaxWidth().padding(start = 1.dp)) {
+            selecting = false
+        }
+        if (tagLabels.isNotEmpty()) VideoTagFlow(tagLabels)
+        return
+    }
     if (descText != null || tagLabels.isNotEmpty()) {
         Spacer(Modifier.height(2.dp))
-        // 简介正文带 LinkAnnotation，普通点击会被 Text 内部链接处理先吃掉。
-        // 用 Initial 阶段的指针监听自己判定“点按/长按”，并在抬手时消费事件，
-        // 从根上保证左半部分文字也能展开；滑动超过阈值就完全放行给列表滚动。
+        // 抬手时从 Final 阶段读取消费状态，让正文里的链接先处理点击。
         // Column 而不是 Box：标签必须排在简介正文下面，不能和正文叠在同一层。
         androidx.compose.foundation.layout.Column(
             Modifier
                 .fillMaxWidth()
                 .pointerInput(descText, description.expandable) {
                     awaitEachGesture {
-                        val down = awaitFirstDown(
-                            requireUnconsumed = false,
-                            pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial,
-                        )
-                        val start = down.position
-                        val downAt = System.currentTimeMillis()
-                        var moved = false
-                        var copied = false
-                        while (true) {
-                            val event = awaitPointerEvent(
-                                androidx.compose.ui.input.pointer.PointerEventPass.Initial,
-                            )
-                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                            if (!change.pressed) {
-                                if (!moved && !copied) {
-                                    change.consume()
-                                    description.toggle()
+                        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        val released = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                            while (true) {
+                                val change = awaitPointerEvent(PointerEventPass.Final).changes
+                                    .firstOrNull { it.id == down.id } ?: break
+                                if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) break
+                                if (!change.pressed) {
+                                    if (!change.isConsumed && !down.isConsumed) description.toggle()
+                                    break
                                 }
-                                break
                             }
-                            if ((change.position - start).getDistance() > viewConfiguration.touchSlop) {
-                                moved = true
-                            }
-                            // 按住到 500ms 就复制，不再等抬手：折叠态只有两行高，
-                            // 等抬手期间很容易被文本自身的选择/链接手势打断。
-                            if (!moved && !copied && descText != null &&
-                                System.currentTimeMillis() - downAt >= 500L
-                            ) {
-                                copied = true
+                            true
+                        }
+                        if (released == null && descText != null) {
+                            do {
+                                val change = awaitPointerEvent(PointerEventPass.Initial).changes
+                                    .firstOrNull { it.id == down.id } ?: break
                                 change.consume()
-                                slots.copyDescription(descText)
-                            }
+                            } while (change.pressed)
+                            description.expanded = true
+                            selecting = true
                         }
                     }
                 },
@@ -165,6 +167,7 @@ internal fun VideoMetadataDescription(
                 onExpandableChange = { description.expandable = true },
                 modifier = Modifier.fillMaxWidth().padding(start = 1.dp),
                 slots = slots,
+                mentions = mentions,
                 trailing = if (tagLabels.isNotEmpty()) {
                     { VideoTagFlow(tagLabels) }
                 } else null,

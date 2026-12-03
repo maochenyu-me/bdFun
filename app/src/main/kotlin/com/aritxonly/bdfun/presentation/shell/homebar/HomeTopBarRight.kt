@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teak.common.chrome.TeakChromeDefaults
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -7,7 +8,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.aritxonly.teak.common.material.TeakGlassIconButton
 import com.aritxonly.bdfun.BrandPink
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -27,22 +27,22 @@ internal fun HomeTopBarRight(content: HomeTopBarContent, search: HomeTopBarSearc
         UnreadBadgeHost(count = unreadCount) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(TeakChromeDefaults.TopBarButtonSize)
                     .clickable(interactionSource = null, indication = null, onClick = onOpenMessages),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(MiuixIcons.Messages, contentDescription = "消息", tint = BrandPink,
-                    modifier = Modifier.size(19.dp))
+                    modifier = Modifier.size(TeakChromeDefaults.TopBarIconSize))
             }
         }
     } else {
         UnreadBadgeHost(count = unreadCount) {
             TeakGlassIconButton(
                 flatBackgroundAlpha = com.aritxonly.teak.common.material.TeakGlassDefaults.flatBackgroundAlpha(),
-                onClick = onOpenMessages, size = 40.dp, recipe = recipe, backdrop = backdrop,
+                onClick = onOpenMessages, size = TeakChromeDefaults.TopBarButtonSize, recipe = recipe, backdrop = backdrop,
             ) {
                 Icon(MiuixIcons.Messages, contentDescription = "消息", tint = BrandPink,
-                    modifier = Modifier.size(19.dp))
+                    modifier = Modifier.size(TeakChromeDefaults.TopBarIconSize))
             }
         }
     }

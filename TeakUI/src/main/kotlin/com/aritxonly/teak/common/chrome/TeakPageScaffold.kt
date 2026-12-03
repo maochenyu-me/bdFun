@@ -68,15 +68,6 @@ internal fun isCompactPortraitTopBar(): Boolean {
         configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT
 }
 
-/** 顶栏动作圆钮尺寸：紧凑竖屏与返回键同为 44dp，宽屏保持 40dp。 */
-@Composable
-fun teakTopBarActionSize(): Dp = if (isCompactPortraitTopBar()) {
-    TeakChromeDefaults.CompactBackButtonSize
-} else {
-    40.dp
-}
-
-
 /**
  * 页面 chrome 的统一尺寸 / 动画常量。
  *
@@ -107,9 +98,11 @@ object TeakChromeDefaults {
     val SubtitleFontSize = 11.5.sp
 
     /** 顶部 overlay：返回键 / 操作按钮所在这一行的高度与内边距。 */
-    val TopOverlayHeight: Dp = 56.dp
+    val TopBarButtonSize: Dp = 42.dp
+    val TopBarIconSize: Dp = 22.dp
     val TopOverlayHorizontalPadding: Dp = 12.dp
     val TopOverlayVerticalPadding: Dp = 8.dp
+    val TopOverlayHeight: Dp = TopBarButtonSize + TopOverlayVerticalPadding * 2
     val TopOverlayItemSpacing: Dp = 8.dp
 
     /** 大标题开始折叠到完全消失时对应的滚动比例。 */
@@ -131,7 +124,6 @@ object TeakChromeDefaults {
     val CompactLargeTitleFontSize = 32.sp
     val CompactSmallTitleFontSize = 18.sp
     val CompactSubtitleFontSize = 13.sp
-    val CompactBackButtonSize: Dp = 44.dp
 
     /** 小标题出现时从下方上移的距离。 */
     val SmallTitleRise: Dp = 7.dp
@@ -145,8 +137,6 @@ object TeakChromeDefaults {
     const val BarBlurStartFraction = 0.60f
     const val BarBlurEndFraction = 1f
     const val BarBlurCurve = 1f
-
-    val BackButtonSize: Dp = 40.dp
 
     /** 未开启系统导航条时，底栏/视频页回复框额外抬高的距离。 */
     val RaisedBottomBarExtra: Dp = 16.dp

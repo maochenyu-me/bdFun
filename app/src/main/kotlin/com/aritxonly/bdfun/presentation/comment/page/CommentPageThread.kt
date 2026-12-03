@@ -6,11 +6,11 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun CommentPageThread(runtime: CommentPageRuntime, layout: CommentScreenLayout) {
+internal fun CommentPageThread(runtime: CommentPageRuntime, layout: CommentScreenLayout, fullscreenProgress: State<Float>? = null) {
     val host = LocalCommentThreadOverlayHost.current
     // 全屏评论面板自己就在最上层，楼中楼直接铺在评论页上；页面没提供覆盖槽时同理。
-    if (host == null || LocalFullscreenCommentPanel.current) {
-        CommentThreadSheetFor(runtime, layout)
+    if (host == null || fullscreenProgress != null) {
+        CommentThreadSheetFor(runtime, layout, fullscreenProgress)
         return
     }
     // 普通页面：只把楼中楼登记给页面顶层渲染，否则 Tab 条 / 回复条会压在面板上。
@@ -24,7 +24,7 @@ internal fun CommentPageThread(runtime: CommentPageRuntime, layout: CommentScree
 
 /** 楼中楼宿主内容；评论页与页面顶层共用同一份，参数派生和原来的实现逐行对应。 */
 @Composable
-internal fun CommentThreadSheetFor(runtime: CommentPageRuntime, layout: CommentScreenLayout) {
+internal fun CommentThreadSheetFor(runtime: CommentPageRuntime, layout: CommentScreenLayout, fullscreenProgress: State<Float>? = null) {
     val state by key(runtime.replies) { runtime.replies.state.collectAsState() }
     val request = runtime.request
     val ui = runtime.ui
@@ -64,6 +64,7 @@ internal fun CommentThreadSheetFor(runtime: CommentPageRuntime, layout: CommentS
             runtime = runtime,
             flatList = layout.flatList,
             animationsEnabled = com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings.current.animationsEnabled,
+            fullscreenProgress = fullscreenProgress,
         )
     }
 }

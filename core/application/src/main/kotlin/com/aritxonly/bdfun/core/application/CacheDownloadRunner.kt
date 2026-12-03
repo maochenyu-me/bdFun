@@ -23,11 +23,11 @@ internal class CacheDownloadRunner(private val storage: VideoCacheStorage, priva
             val total = (videoLength.coerceAtLeast(0L) + audioLength.coerceAtLeast(0L)).takeIf { it > 0L } ?: 0L
             val activeProgress = CacheDownloadProgress(entry, total, now)
             progress = activeProgress
-            downloadTrack(request.videoUrl, destination.videoPart, false, activeProgress, current, publish, persist)
+            downloadTrack(request.videoUrl, request.rawVideoUrl, destination.videoPart, false, activeProgress, current, publish, persist)
+            checkCurrent(current)
+            downloadTrack(request.audioUrl, request.rawAudioUrl, destination.audioPart, true, activeProgress, current, publish, persist)
             checkCurrent(current)
             storage.commit(destination.videoPart, destination.videoFile)
-            downloadTrack(request.audioUrl, destination.audioPart, true, activeProgress, current, publish, persist)
-            checkCurrent(current)
             storage.commit(destination.audioPart, destination.audioFile)
             entry = activeProgress.current
             val coverPath = transfer.cover(entry.cover, destination.coverFile)
@@ -48,16 +48,22 @@ internal class CacheDownloadRunner(private val storage: VideoCacheStorage, priva
             publish(entry); persist()
         }
     }
-    private suspend fun downloadTrack(url: String, target: String, audio: Boolean, progress: CacheDownloadProgress,
+    private suspend fun downloadTrack(url: String, fallbackUrl: String, target: String, audio: Boolean, progress: CacheDownloadProgress,
         current: () -> Boolean, publish: suspend (CachedVideo) -> Unit, persist: suspend () -> Unit) {
         checkCurrent(current)
-        when (val result = transfer.download(url, target) { done ->
+        val urls = listOf(url, fallbackUrl).filter { it.isNotBlank() }.distinct()
+        var failure: AppError? = null
+        for (candidate in urls) {
             checkCurrent(current)
-            progress.update(done, audio)?.let { publish(it); if (progress.persist) persist() }
-        }) {
-            is Outcome.Success -> Unit
-            is Outcome.Failure -> throw CacheTransferException(result.error)
+            when (val result = transfer.download(candidate, target) { done ->
+                checkCurrent(current)
+                progress.update(done, audio)?.let { publish(it); if (progress.persist) persist() }
+            }) {
+                is Outcome.Success -> return
+                is Outcome.Failure -> failure = result.error
+            }
         }
+        throw CacheTransferException(failure ?: AppError.Network("下载地址为空"))
     }
     private suspend fun checkCurrent(current: () -> Boolean) {
         currentCoroutineContext().ensureActive()
@@ -65,7 +71,7 @@ internal class CacheDownloadRunner(private val storage: VideoCacheStorage, priva
     }
 }
 internal data class CacheDownloadRequest(val initial: CachedVideo, val videoUrl: String,
-    val audioUrl: String, val destination: CacheDestination)
+    val audioUrl: String, val destination: CacheDestination, val rawVideoUrl: String = "", val rawAudioUrl: String = "")
 private class CacheTransferException(error: AppError) : Exception(when (error) {
     is AppError.Network -> error.message
     is AppError.Unknown -> error.message

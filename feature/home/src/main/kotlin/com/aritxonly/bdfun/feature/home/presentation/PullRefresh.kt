@@ -4,7 +4,9 @@ import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -12,6 +14,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Velocity
+import com.aritxonly.teak.common.theme.LocalHapticsEnabled
 import kotlinx.coroutines.delay
 
 /**
@@ -34,24 +37,19 @@ class PullRefreshSession(
     private val onRefresh: suspend () -> Unit,
     /** 松手没达到阈值：各页把进度归零。 */
     private val onCanceled: () -> Unit = {},
-    /** 下拉第一次越过可触发刷新的阈值：用系统触感提示一次（回退后再拉可以再触发）。 */
+    /** 每次下拉手势首次越过可触发刷新的阈值时提示一次。 */
     private val onThreshold: () -> Unit = {},
 ) {
     /** 触感只在「从未过线」到「过线」的那一下响，避免在阈值附近抖动时连续震。 */
     private var thresholdArmed = false
 
-    private fun applyPullRaw(px: Float) {
+    private fun applyPullRaw(px: Float, fromDrag: Boolean = false) {
         val next = px.coerceIn(0f, maxPullPx)
         val fraction = (next / thresholdPx).coerceIn(0f, 1f)
         onPull(next, with(density) { next.toDp().value }, fraction)
-        if (fraction >= 1f) {
-            if (!thresholdArmed) {
-                thresholdArmed = true
-                onThreshold()
-            }
-        } else if (fraction < 0.9f) {
-            // 留 10% 回差：手指在阈值附近轻抖不会反复触发。
-            thresholdArmed = false
+        if (fromDrag && fraction >= 1f && !thresholdArmed && !isRefreshing()) {
+            thresholdArmed = true
+            onThreshold()
         }
     }
 
@@ -92,13 +90,14 @@ class PullRefreshSession(
                 if (available.y > 0f && !canScrollBackward()) {
                     val next = (currentOffset() + available.y * 0.6f).coerceAtMost(maxPullPx)
                     val consumed = next - currentOffset()
-                    applyPullRaw(next)
+                    applyPullRaw(next, fromDrag = true)
                     return Offset(0f, consumed)
                 }
                 return Offset.Zero
             }
 
             override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                thresholdArmed = false
                 val shouldRefresh = currentOffset() >= thresholdPx && !isRefreshing()
                 if (shouldRefresh) {
                     animatePullTo(thresholdPx, 140f)
@@ -124,8 +123,9 @@ class PullRefreshSession(
 @Composable
 fun rememberPullRefreshHaptic(): () -> Unit {
     val haptic = LocalHapticFeedback.current
+    val enabled by rememberUpdatedState(LocalHapticsEnabled.current)
     return remember(haptic) {
-        { haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
+        { if (enabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
     }
 }
 
@@ -140,8 +140,10 @@ fun PullRefreshSettleEffect(
     onSettledStart: () -> Unit,
     animatePull: suspend (targetPx: Float, durationMs: Float) -> Unit,
 ) {
+    val haptic = rememberPullRefreshHaptic()
     LaunchedEffect(refreshing) {
         if (!refreshing && currentOffset() > 0f) {
+            haptic()
             onSettledStart()
             delay(160)
             animatePull(0f, 260f)

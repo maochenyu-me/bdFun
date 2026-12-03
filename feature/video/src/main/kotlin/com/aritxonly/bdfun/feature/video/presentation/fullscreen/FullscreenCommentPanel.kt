@@ -1,6 +1,5 @@
 package com.aritxonly.bdfun.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -10,18 +9,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
-import com.aritxonly.teak.common.chrome.rememberManualProgress
 
 /**
  * 全屏评论面板（横屏）。
@@ -33,32 +24,16 @@ import com.aritxonly.teak.common.chrome.rememberManualProgress
 internal fun FullscreenCommentPanel(
     info: FullscreenPlayerInfo,
     onClose: () -> Unit,
-    visible: Boolean,
+    reveal: () -> Float,
     comments: @Composable (FullscreenPlayerInfo, androidx.compose.ui.unit.Dp, Modifier) -> Unit,
     composer: @Composable (Modifier) -> Unit,
 ) {
-    // 初值必须是 false：宿主只在 panelVisible 时才组合这里，若初值取 visible（=true），
-    // rememberManualProgress 的起始值就等于目标值，滑出动画一帧都不会播（只有关闭方向有动画）。
-    var revealed by remember { mutableStateOf(false) }
-    LaunchedEffect(visible) { revealed = visible }
-    val reveal = rememberManualProgress(if (revealed) 1f else 0f, 264f)
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         // 横屏宽度普遍在 780dp 以上，0.44 约 340dp 起步，最窄也留 400dp 给正文。
         val panelWidth = (maxWidth.value * 0.44f).dp.coerceAtLeast(400.dp)
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.horizontalGradient(
-                        0f to Color.Transparent,
-                        0.28f to Color.Transparent,
-                        0.48f to Color.Black.copy(alpha = 0.25f),
-                        0.62f to Color.Black.copy(alpha = 0.74f),
-                        0.72f to Color.Black.copy(alpha = 0.95f),
-                        1f to Color.Black,
-                    ),
-                )
-                .graphicsLayer { alpha = reveal }
                 .clickable(interactionSource = null, indication = null, onClick = onClose),
         )
         Column(
@@ -67,8 +42,9 @@ internal fun FullscreenCommentPanel(
                 .width(panelWidth)
                 .fillMaxHeight()
                 .graphicsLayer {
-                    alpha = reveal
-                    translationX = (1f - reveal) * 90f
+                    val progress = reveal()
+                    alpha = progress
+                    translationX = (1f - progress) * 30.dp.toPx()
                 }
                 // 空白处的点击不能穿透到底下的画面，否则点列表边缘会顺手收起面板。
                 .clickable(interactionSource = null, indication = null) {}

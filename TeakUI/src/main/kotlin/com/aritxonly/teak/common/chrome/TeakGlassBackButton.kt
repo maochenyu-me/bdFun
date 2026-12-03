@@ -19,7 +19,6 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.aritxonly.teak.common.material.LocalTeakBackdrop
 import com.aritxonly.teak.common.material.LocalTeakMaterialSpec
 import com.aritxonly.teak.common.material.TeakGlassIconButton
@@ -43,7 +42,7 @@ import top.yukonga.miuix.kmp.icon.extended.ChevronBackward
 fun TeakGlassBackButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    size: Dp = if (isCompactPortraitTopBar()) TeakChromeDefaults.CompactBackButtonSize else TeakChromeDefaults.BackButtonSize,
+    size: Dp = TeakChromeDefaults.TopBarButtonSize,
     revealed: Boolean = true,
     light: Boolean = false,
     /** 自定义箭头颜色（个人主页压在头图上时做黑白渐变用）。 */
@@ -95,7 +94,7 @@ fun TeakGlassBackButton(
             contentDescription = "返回",
             tint = glyph,
             modifier = Modifier
-                .size(size * 0.552f)
+                .size(TeakChromeDefaults.TopBarIconSize)
                 .align(Alignment.Center),
         )
         // 透明热区：没有背景时也能点。

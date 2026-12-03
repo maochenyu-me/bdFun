@@ -1,9 +1,17 @@
 package com.aritxonly.teak.common.modal
 
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -30,6 +38,7 @@ import com.aritxonly.teak.common.theme.TeakUiStyle
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.glass.GlassDropdownPopup
 import top.yukonga.miuix.kmp.glass.GlassPopupSizing
+import top.yukonga.miuix.kmp.glass.LocalGlassPopupPredictiveBack
 
 /**
  * 锚定在页面上的 Miuix 玻璃下拉菜单外壳。
@@ -61,6 +70,7 @@ fun TeakAnchoredGlassMenu(
 
     val backdrop = LocalTeakBackdrop.current
     val orientation = LocalConfiguration.current.orientation
+    val predictive = com.aritxonly.teak.common.theme.LocalTeakPredictiveBackEnabled.current
     key(orientation) {
         Dialog(
             onDismissRequest = onDismiss,
@@ -68,8 +78,10 @@ fun TeakAnchoredGlassMenu(
                 usePlatformDefaultWidth = false,
                 decorFitsSystemWindows = false,
                 dismissOnClickOutside = false,
+                dismissOnBackPress = !predictive,
             ),
         ) {
+            val backProgress = rememberAnchoredBackProgress(visible, predictive, onDismiss)
             val view = LocalView.current
             val hostActivity = LocalContext.current.hostActivity()
             val dialogWindow = (view.parent as? DialogWindowProvider)?.window
@@ -107,17 +119,46 @@ fun TeakAnchoredGlassMenu(
                         right = anchorInWindow.right - origin.x,
                         bottom = anchorInWindow.bottom - origin.y,
                     )
-                    GlassDropdownPopup(
-                        show = visible,
-                        onDismissRequest = onDismiss,
-                        anchorBounds = anchor,
-                        backdrop = if (TeakUiStyle.isClassic) null else backdrop,
-                        modifier = modifier,
-                        sizing = GlassPopupSizing(minWidth = minWidth, maxWidth = maxWidth, maxHeight = maxHeight),
-                        content = content,
-                    )
+                    CompositionLocalProvider(LocalGlassPopupPredictiveBack provides null) {
+                        GlassDropdownPopup(
+                            show = visible,
+                            onDismissRequest = onDismiss,
+                            anchorBounds = anchor,
+                            backdrop = if (TeakUiStyle.isClassic) null else backdrop,
+                            modifier = modifier.graphicsLayer {
+                                val scale = 1f - 0.08f * backProgress.value
+                                scaleX = scale
+                                scaleY = scale
+                                alpha = 1f - 0.25f * backProgress.value
+                            },
+                            sizing = GlassPopupSizing(minWidth = minWidth, maxWidth = maxWidth, maxHeight = maxHeight),
+                            content = content,
+                        )
+                    }
                 }
             }
         }
     }
+}
+
+
+@Composable
+private fun rememberAnchoredBackProgress(
+    visible: Boolean,
+    enabled: Boolean,
+    onDismiss: () -> Unit,
+): androidx.compose.runtime.State<Float> {
+    val progress = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(visible) { if (visible) progress.snapTo(0f) }
+    PredictiveBackHandler(enabled = visible && enabled) { events ->
+        try {
+            events.collect { progress.snapTo(it.progress) }
+            onDismiss()
+        } catch (cancelled: CancellationException) {
+            scope.launch { progress.animateTo(0f) }
+            throw cancelled
+        }
+    }
+    return progress.asState()
 }

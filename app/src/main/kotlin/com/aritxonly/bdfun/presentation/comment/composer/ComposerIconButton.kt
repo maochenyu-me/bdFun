@@ -16,12 +16,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.BrandPink
 import com.aritxonly.teak.common.icons.LucideIcons
 import com.kyant.shapes.Capsule
 
-enum class ComposerIcon { Send, Image, Emoji }
+enum class ComposerIcon { Send, Image, Emoji, Mention }
 
 /** 输入框内的两个小按钮：尺寸完全一致，按压时统一变粉。 */
 @Composable
@@ -37,6 +39,7 @@ fun ComposerIconButton(
     Box(
         modifier = Modifier
             .size(30.dp)
+            .then(if (kind == ComposerIcon.Mention) Modifier.semantics { contentDescription = "选择要提及的用户" } else Modifier)
             .clip(Capsule())
             .clickable(
                 interactionSource = interaction,
@@ -50,6 +53,7 @@ fun ComposerIconButton(
             ComposerIcon.Image -> AppGlyph(MiuixIcons.Image, color, size = 19.dp)
             // 楼中楼输入栏的表情入口：和主评论区用同一个笑脸图标。
             ComposerIcon.Emoji -> AppGlyph(LucideIcons.FaceGrinning, color, size = 19.dp)
+            ComposerIcon.Mention -> AppGlyph(com.aritxonly.bdfun.R.drawable.ic_composer_at, color, size = 19.dp)
         }
     }
 }

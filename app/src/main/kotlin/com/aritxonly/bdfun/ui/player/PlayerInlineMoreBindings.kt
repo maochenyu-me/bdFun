@@ -83,6 +83,7 @@ internal fun PlayerInlineMore(
         PlayerMoreSecondarySheets(
             media = media,
             actions = actions,
+            maxBodyHeight = sheetMaxHeight,
             cacheQualities = cacheQualities,
             sheets = PlayerMoreSubSheets(
                 danmakuOpen = danmakuSheetOpen, onDanmakuDismiss = { danmakuSheetOpen = false },
@@ -113,6 +114,7 @@ private class PlayerMoreSubSheets(
 private fun PlayerMoreSecondarySheets(
     media: VideoMediaInput,
     actions: VideoPlayerActions,
+    maxBodyHeight: androidx.compose.ui.unit.Dp,
     cacheQualities: List<Quality>,
     sheets: PlayerMoreSubSheets,
     onCachePick: (Quality, Boolean) -> Unit,
@@ -122,13 +124,14 @@ private fun PlayerMoreSecondarySheets(
         visible = sheets.danmakuOpen,
         onDismiss = sheets.onDanmakuDismiss,
         title = "弹幕设置",
+        maxBodyHeight = maxBodyHeight,
     ) {
         CompositionLocalProvider(LocalDanmakuPanelPalette provides themedDanmakuPanelPalette()) {
             DanmakuSettingsContent(
                 fullscreen = false,
                 onInteract = {},
                 danmakuItems = media.danmaku,
-            ) { DanmakuCloudRulesEntry({}) }
+            ) { DanmakuCloudRulesEntry({}, maxBodyHeight) }
         }
     }
     // CDN 设置：打开才创建选择器并测速，关掉「更多」时不会有任何网络请求。
@@ -136,9 +139,11 @@ private fun PlayerMoreSecondarySheets(
         visible = sheets.cdnOpen,
         onDismiss = sheets.onCdnDismiss,
         cdn = sheets.cdn,
+        maxBodyHeight = maxBodyHeight,
     )
     // 缓存画质：复用全 App 同一套底部 ActionSheet，不另起一个对话框样式。
     CacheQualitySheet(
+        maxBodyHeight = maxBodyHeight,
         visible = sheets.cacheOpen,
         cacheQualities = cacheQualities,
         episodeCount = media.cacheEpisodeCount,
@@ -152,6 +157,7 @@ private fun PlayerMoreSecondarySheets(
 /** 缓存画质 / 选集面板：与全 App 共用同一套底部 ActionSheet 外壳。 */
 @Composable
 private fun CacheQualitySheet(
+    maxBodyHeight: androidx.compose.ui.unit.Dp,
     visible: Boolean,
     cacheQualities: List<Quality>,
     episodeCount: Int,
@@ -163,6 +169,7 @@ private fun CacheQualitySheet(
     TeakActionSheet(
         visible = visible,
         onDismiss = onDismiss,
+        maxBodyHeight = maxBodyHeight,
         title = if (cacheAll) "缓存全部 $episodeCount 集" else "选择缓存画质",
     ) {
         if (episodeCount > 1) {

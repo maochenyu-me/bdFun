@@ -13,15 +13,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.aritxonly.teak.common.theme.LocalTeakContentColors
-import com.aritxonly.teak.common.material.LocalTeakBackdrop
 import com.aritxonly.bdfun.core.model.feed.FeedItem
 import com.aritxonly.bdfun.ui.CommentReplyBar
+import com.aritxonly.bdfun.ui.CommentThreadBackdropLayers
+import com.aritxonly.bdfun.ui.CommentThreadOverlaySlot
 import com.aritxonly.bdfun.ui.LocalVideoPageState
 import com.aritxonly.bdfun.ui.TeakActivityScaffold
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 
 @Composable
 internal fun FeedDetailContent(
@@ -47,22 +47,9 @@ internal fun FeedDetailContent(
                 discEndPadding = 0.dp,
             ),
             slots = ActivityPageSlots(
-                // 楼中楼先画、回复条后画：展开楼中楼时主评论输入框仍浮在最上层，不会消失。
-                // 展开时给输入框单独录一份楼中楼底片，玻璃才会模糊展开的内容而不是被盖住的主评论区。
                 overlay = {
-                    val threadVisible = pageState.commentThreadVisible
-                    val threadBackdrop = rememberLayerBackdrop { drawContent() }
-                    if (threadVisible) {
-                        Box(Modifier.fillMaxSize().layerBackdrop(threadBackdrop)) {
-                            com.aritxonly.bdfun.ui.CommentThreadOverlaySlot()
-                        }
-                    } else {
-                        com.aritxonly.bdfun.ui.CommentThreadOverlaySlot()
-                    }
-                    CompositionLocalProvider(
-                        LocalTeakBackdrop provides if (threadVisible) threadBackdrop else LocalTeakBackdrop.current,
-                    ) {
-                        CommentReplyBar(modifier = Modifier.align(Alignment.BottomCenter))
+                    CommentThreadBackdropLayers(pageState.commentThreadVisible, thread = { CommentThreadOverlaySlot() }) {
+                        CommentReplyBar(modifier = Modifier.align(Alignment.BottomCenter), expandedVideoStyle = true, showSyncToDynamic = false)
                     }
                 },
             ),
@@ -74,6 +61,13 @@ internal fun FeedDetailContent(
                     dynamic = dynamic, onBack = onBack,
                     commentRoot = commentRoot, commentTarget = commentTarget,
                 )
+                // 底色进入页面采样层，顶栏仍在其上绘制并渐进模糊；标题和列表位置保持不变。
+                val progress = commentThreadOverlayHost.backdropProgress
+                if (progress > 0f) {
+                    Box(Modifier.fillMaxSize().graphicsLayer {
+                        translationY = (1f - progress.coerceIn(0f, 1f)) * size.height
+                    }.background(LocalTeakContentColors.current.background))
+                }
             }
         }
     }

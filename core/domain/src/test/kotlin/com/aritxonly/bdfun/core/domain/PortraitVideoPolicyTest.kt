@@ -39,6 +39,12 @@ class PortraitVideoPolicyTest {
         assertFalse(usesPortraitChrome(portraitVideo = false, windowPortrait = true))
     }
 
+    @Test fun fullscreenRecommendationPeekAvoidsPortraitInteractionRail() {
+        assertFalse(showFullscreenRecommendationPeek(portraitVideo = true, windowPortrait = true))
+        assertTrue(showFullscreenRecommendationPeek(portraitVideo = true, windowPortrait = false))
+        assertTrue(showFullscreenRecommendationPeek(portraitVideo = false, windowPortrait = true))
+    }
+
     @Test fun pictureInPictureRatioFollowsVideoShape() {
         assertEquals(PlayerAspectRatio(9, 16), pictureInPictureAspectRatio(portraitVideo = true))
         assertEquals(PlayerAspectRatio(16, 9), pictureInPictureAspectRatio(portraitVideo = false))

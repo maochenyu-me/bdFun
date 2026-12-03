@@ -59,7 +59,7 @@ class DownloadQueueStateHolder(private val storage: VideoCacheStorage, transfer:
     fun video(entry: CachedVideo) = playback.video(entry)
     fun detail(entry: CachedVideo) = playback.detail(entry)
     fun playInfo(entry: CachedVideo) = playback.playInfo(entry)
-    fun enqueue(detail: VideoDetail, quality: Quality, cid: Long, audioUrl: String?, durationSec: Int): Boolean {
+    fun enqueue(detail: VideoDetail, quality: Quality, cid: Long, audioUrl: String?, durationSec: Int, rawAudioUrl: String? = null): Boolean {
         if (!started || closed || audioUrl.isNullOrBlank()) return false
         val id = "${detail.bvid}_${cid}_${quality.id}"
         val existing = items.firstOrNull { it.id == id }
@@ -73,7 +73,7 @@ class DownloadQueueStateHolder(private val storage: VideoCacheStorage, transfer:
         persistNow()
         startService()
         val job = scope.launch(start = CoroutineStart.LAZY) {
-            downloadSlots.withPermit { run(CacheDownloadRequest(entry, quality.videoUrl, audioUrl, destination), token) }
+            downloadSlots.withPermit { run(CacheDownloadRequest(entry, quality.videoUrl, audioUrl, destination, quality.rawVideoUrl, rawAudioUrl.orEmpty()), token) }
         }
         jobs[id] = job
         job.start()

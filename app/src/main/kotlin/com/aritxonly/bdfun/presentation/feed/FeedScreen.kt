@@ -54,6 +54,7 @@ fun FeedScreen(
     onTabPositionChange: (Float) -> Unit = {},
     /** UP 页一镜到底进度：主壳顶部「全部/视频/番剧」分段要跟同一条时间线淡出。 */
     onUpProgress: (Float) -> Unit = {},
+    sessionLoading: Boolean = false,
 ) {
     val settings = LocalSettingsBindings.current
     // [本地修改] 与顶栏/数据层共用同一份 tabs（含专栏开关）；上游合并时保留。
@@ -82,6 +83,7 @@ fun FeedScreen(
                 tabKey = tab.key,
                 state = AppGraph.dynamicFeedStateFor(tab.key),
                 loggedIn = loggedIn,
+                sessionLoading = sessionLoading,
                 onNeedLogin = onNeedLogin,
                 onOpenVideo = onOpenVideo,
                 onOpenFeed = onOpenFeed,
@@ -160,6 +162,7 @@ private fun FeedTabPage(
     onOpenVideo: (VideoItem) -> Unit, onOpenFeed: (FeedItem) -> Unit, refreshTick: Int,
     onUpProgress: (Float) -> Unit,
     active: Boolean,
+    sessionLoading: Boolean,
 ) {
     val scope = rememberFeedTaskScope(state)
     val context = LocalContext.current
@@ -180,14 +183,14 @@ private fun FeedTabPage(
     val up = rememberFeedUpTransition(state, tabKey, loggedIn, scope, onUpProgress)
     Box(Modifier.fillMaxSize()) {
         FeedCardMenuAnchorHost(menuUi)
-        if (!loggedIn) {
+        if (!loggedIn && !sessionLoading) {
             EmptyHint(
                 title = "动态",
                 subtitle = "登录后可查看关注 UP 主的动态",
                 action = "扫码登录",
                 onAction = onNeedLogin,
             )
-        } else {
+        } else if (loggedIn) {
             // 底层列表 + UP 页两层的转场（退让 / 上移 / 淡入）都在 FeedUpTransition.kt。
             FeedUpLayers(state, statusTop, pullUi, actions, media, ring, up, loggedIn)
             FeedIndicators(state, statusTop)

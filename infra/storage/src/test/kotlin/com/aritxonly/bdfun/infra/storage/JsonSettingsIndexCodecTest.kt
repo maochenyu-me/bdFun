@@ -96,7 +96,7 @@ class JsonSettingsIndexCodecTest {
         // 2026-12-02 [本地新增] 专栏适配五个入口开关（article_in_*，+5）为 121。
         // 2026-12-02 [本地新增] 文集上下篇导航 article_collection_nav（+1）为 122。
         // 2026-12-02 [本地新增] 文集目录 + 正文大纲（article_collection_catalog/article_outline，+2）为 124。
-        assertEquals(124, index.settings.size)
+        assertEquals(125, index.settings.size)
         assertEquals("switch", index.settings.getValue("adaptive_buffering").type)
         // 「信息流帧率」已随上游移除：主界面固定 120Hz，不再有 60/自适应入口。
         // 这里反向断言一次，防止合并时把旧项又带回来导致设置页出现死开关。

@@ -47,6 +47,13 @@ class ImProtoCodecTest {
             codec.encode("bilibili.im.interfaces.v1.$it", JSONObject())
         }
     }
+    @Test fun dynamicRedWireMatchesPiliPlusProtocol() {
+        val prefix = "bilibili.app.dynamic.v1."
+        val request = JSONObject("""{"tab_offset":[{"tab":1}]}""")
+        assertArrayEquals(byteArrayOf(10, 2, 8, 1), codec.encode(prefix + "DynRedReq", request))
+        val reply = codec.decode(prefix + "DynRedReply", byteArrayOf(18, 2, 8, 42))
+        assertEquals(42, reply.getJSONObject("dyn_red_item").getInt("count"))
+    }
     @Test fun framingSupportsIdentityAndGzip() {
         val value = byteArrayOf(8, 1)
         val compressed = ByteArrayOutputStream().also { output -> GZIPOutputStream(output).use { it.write(value) } }.toByteArray()

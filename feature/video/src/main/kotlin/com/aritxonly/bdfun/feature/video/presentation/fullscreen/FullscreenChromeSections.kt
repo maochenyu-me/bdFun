@@ -28,7 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -40,6 +39,9 @@ import com.aritxonly.teak.common.icons.AppGlyph
 import com.kyant.shapes.Capsule
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Add
+import top.yukonga.miuix.kmp.icon.extended.Reply
+import top.yukonga.miuix.kmp.icon.extended.Forward
+import top.yukonga.miuix.kmp.icon.glass.StarOutline
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.getValue
@@ -47,39 +49,12 @@ import androidx.compose.runtime.setValue
 
 
 @Composable
-internal fun BoxScope.FullscreenChromeMasks(
+internal fun BoxScope.FullscreenChromeStatus(
     appearance: FullscreenAppearance,
     portrait: Boolean = false,
     deviceStatus: @Composable () -> FullscreenDeviceStatus = { FullscreenDeviceStatus() },
 ) {
     val edge = if (portrait) 14.dp else 42.dp
-    // 顶部 / 底部压暗，保证白字在亮画面上仍可读（参考图一有同款渐层）
-    Box(
-        modifier = Modifier
-            .align(Alignment.TopCenter)
-            .fillMaxWidth()
-            .height(if (portrait) 260.dp else 190.dp)
-            .background(
-                Brush.verticalGradient(
-                    0f to Color.Black.copy(alpha = 0.62f),
-                    0.5f to Color.Black.copy(alpha = 0.25f),
-                    1f to Color.Transparent,
-                ),
-            ),
-    )
-    Box(
-        modifier = Modifier
-            .align(Alignment.BottomCenter)
-            .fillMaxWidth()
-            .height(235.dp)
-            .background(
-                Brush.verticalGradient(
-                    0f to Color.Transparent,
-                    0.45f to Color.Black.copy(alpha = 0.35f),
-                    1f to Color.Black.copy(alpha = 0.82f),
-                ),
-            ),
-    )
     // 横屏时间居中；竖屏没有系统状态栏，把时间放到左上角并给挖孔/前摄留出高度。
     val timeTopInset = if (portrait) {
         val status = androidx.compose.foundation.layout.WindowInsets.statusBars
@@ -190,33 +165,31 @@ internal fun FullscreenHeaderActions(info: FullscreenPlayerInfo, actions: Fullsc
         Spacer(Modifier.width(12.dp))
         BadgeStatAction(
             accentColor = appearance.accentColor,
-            icon = appearance.icons.like(info.liked),
+            icon = if (info.liked) appearance.icons.likeFilled else appearance.icons.likeOutline,
             count = info.likeCount,
             active = info.liked,
+            animatePress = true,
             yOffset = (-10).dp,
             xOffset = (-7).dp,
-            countXOffset = 8.dp,
             countYOffset = 11.dp,
             onClick = actions.onLike,
         )
         Spacer(Modifier.width(16.dp))
         BadgeStatAction(
             accentColor = appearance.accentColor,
-            icon = appearance.icons.comment,
+            icon = MiuixIcons.Reply,
             count = info.replyCount,
             xOffset = (-4).dp,
-            countXOffset = 6.dp,
             countYOffset = 8.dp,
             onClick = actions.onComment,
         )
         Spacer(Modifier.width(16.dp))
         BadgeStatAction(
             accentColor = appearance.accentColor,
-            icon = appearance.icons.favorite,
+            icon = MiuixIcons.Glass.StarOutline,
             count = info.favoriteCount,
             active = info.favorited,
             xOffset = 0.dp,
-            countXOffset = 5.dp,
             countYOffset = 8.dp,
             onClick = {
                 onPanelChanged(FullscreenPanel.Favorite)
@@ -225,7 +198,7 @@ internal fun FullscreenHeaderActions(info: FullscreenPlayerInfo, actions: Fullsc
         )
         Spacer(Modifier.width(16.dp))
         IconOnlyAction(
-            icon = appearance.icons.share,
+            icon = MiuixIcons.Forward,
             xOffset = 1.dp,
             onClick = actions.onShare,
         )
@@ -275,6 +248,7 @@ internal fun BoxScope.FullscreenAuthor(
             authorFace = info.authorFace,
             followed = info.followed,
             avatar = slots.avatar,
+            consistentColors = true,
         ) { actions.onOpenSpace() }
     }
 
@@ -289,6 +263,7 @@ fun UpFollowChip(
     authorFace: String,
     followed: Boolean,
     avatar: @Composable (String, Modifier) -> Unit,
+    consistentColors: Boolean = false,
     onClick: () -> Unit = {},
 ) {
     val colors = MiuixTheme.colorScheme
@@ -298,7 +273,7 @@ fun UpFollowChip(
             .height(26.dp)
             .clip(Capsule())
             // 已关注也要保持半透明，不能是一块实色底盖在视频上。
-            .background(if (followed) colors.surfaceContainerHigh.copy(alpha = 0.45f) else Color.Black.copy(alpha = 0.3f))
+            .background(if (followed && !consistentColors) colors.surfaceContainerHigh.copy(alpha = 0.45f) else Color.Black.copy(alpha = 0.3f))
             .clickable(interactionSource = null, indication = null, onClick = onClick),
     ) {
         avatar(
@@ -316,7 +291,7 @@ fun UpFollowChip(
         }
         Text(
             text = if (followed) "已关注" else "关注",
-            color = if (followed) colors.onBackgroundVariant else Color.White,
+            color = if (followed && !consistentColors) colors.onBackgroundVariant else Color.White,
             fontSize = 11.5.sp,
             fontWeight = FontWeight.Normal,
             maxLines = 1,

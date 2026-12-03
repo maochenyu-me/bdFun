@@ -178,6 +178,7 @@ fun TeakBareTheme(
         refractionEnabled = settings.refractionEnabled,
         fontScale = settings.fontScale,
         hapticsEnabled = settings.vibrationEnabled,
+            predictiveBackEnabled = settings.predictiveBackEnabled,
     ) {
         androidx.compose.runtime.CompositionLocalProvider(
             com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings provides settings,

@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teak.common.chrome.TeakChromeDefaults
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -161,7 +162,7 @@ internal fun LibrarySearchGlyph() {
         imageVector = top.yukonga.miuix.kmp.icon.MiuixIcons.Search,
         contentDescription = "搜索",
         tint = teakGlassGlyphColor(),
-        modifier = Modifier.size(22.dp),
+        modifier = Modifier.size(TeakChromeDefaults.TopBarIconSize),
     )
 }
 
@@ -171,7 +172,7 @@ internal fun LibraryThreeDotsGlyph() {
         imageVector = top.yukonga.miuix.kmp.icon.MiuixIcons.More,
         contentDescription = "更多",
         tint = teakGlassGlyphColor(),
-        modifier = Modifier.size(22.dp),
+        modifier = Modifier.size(TeakChromeDefaults.TopBarIconSize),
     )
 }
 

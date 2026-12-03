@@ -20,12 +20,15 @@ internal fun DanmakuPanelSliders(runtime: DanmakuPanelRuntime) {
     } else {
         if (fullscreen) settings.danmakuScaleFullscreen else settings.danmakuScaleInline
     }
+    val speedLabels = listOf("极慢", "较慢", "适中", "较快", "极快")
+    val speedPosition = danmakuSpeedPosition(settings.danmakuSpeedPref)
     DmGroup(title = "弹幕设置") {
         DmSliderRow(
             label = "显示区域",
+            showTicks = true,
             valueText = "${(settings.danmakuArea * 100).roundToInt()}%",
             value = settings.danmakuArea,
-            range = 0.15f..1f,
+            range = 0f..1f,
             onChangeStart = onInteract,
         ) { settings.danmakuArea = it }
 
@@ -56,11 +59,12 @@ internal fun DanmakuPanelSliders(runtime: DanmakuPanelRuntime) {
 
         DmSliderRow(
             label = "弹幕速度",
-            valueText = speedWord(settings.danmakuSpeedPref),
-            value = settings.danmakuSpeedPref,
-            range = 0.5f..2f,
+            labels = speedLabels,
+            valueText = speedLabels[(speedPosition * speedLabels.lastIndex).roundToInt()],
+            value = speedPosition,
+            range = 0f..1f,
             onChangeStart = onInteract,
-        ) { settings.danmakuSpeedPref = it }
+        ) { settings.danmakuSpeedPref = danmakuSpeedAt(it) }
 
         DmSliderRow(
             label = "描边大小",

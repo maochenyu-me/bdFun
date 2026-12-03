@@ -27,6 +27,7 @@ internal fun PlayerCdnSheet(
     visible: Boolean,
     onDismiss: () -> Unit,
     cdn: com.aritxonly.bdfun.feature.settings.application.CdnSettingsStateHolder,
+    maxBodyHeight: androidx.compose.ui.unit.Dp = 480.dp,
 ) {
     val state by cdn.state.collectAsState()
     val settings = LocalVideoPageState.current.settings
@@ -37,7 +38,7 @@ internal fun PlayerCdnSheet(
         visible = visible,
         onDismiss = onDismiss,
         title = "CDN 设置",
-        maxBodyHeight = 480.dp,
+        maxBodyHeight = maxBodyHeight,
     ) {
         Column(Modifier.fillMaxWidth()) {
             Text(

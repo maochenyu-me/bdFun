@@ -12,6 +12,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.aritxonly.bdfun.core.application.PlaybackController
 import com.aritxonly.bdfun.core.application.MediaQueueEntry
 import com.aritxonly.bdfun.core.domain.playbackIntentIsPlaying
@@ -85,6 +88,7 @@ private fun BindPlayerBackgroundBridge(
     ui: VideoPlayerUiStateHolder, background: ForegroundPlaybackAttachment, boostDefaultSpeed: () -> Float,
 ) {
     val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     val fullscreenInfo = presentation.fullscreenInfo
     // 后台播放交接按「意图」：点展开就当已进全屏，不必等转屏落地。
     val fullscreen = presentation.fullscreenIntent
@@ -93,60 +97,78 @@ private fun BindPlayerBackgroundBridge(
     var boostSpeed by ui.boostSpeed
     var boosting by ui.boosting
     // 底栏唱片：把当前播放器接到进程级桥上。唱片在首页时直接调这里的动作。
-    val bgToken = remember { Any() }
-    LaunchedEffect(fullscreen) { background.updateFullscreen(bgToken, fullscreen) }
-    DisposableEffect(bgToken) { onDispose { background.updateFullscreen(bgToken, false) } }
+    val host = remember(context) { foregroundHost(context) }
+    val bgToken = remember(host) { com.aritxonly.bdfun.core.application.ForegroundPlaybackOwner(host) }
+    val bgFullscreen by rememberUpdatedState(fullscreen)
+    LaunchedEffect(bgToken, fullscreen) { background.updateFullscreen(bgToken, fullscreen) }
     val bgPages by rememberUpdatedState(fullscreenInfo.pages)
     val bgCurrentCid by rememberUpdatedState(fullscreenInfo.currentCid)
     val bgPageSelected by rememberUpdatedState(onPageSelected)
     val bgSpeed by rememberUpdatedState(speed)
-    DisposableEffect(bgToken) {
-        background.attach(
-            bgToken, playback,
-            object : ForegroundPlaybackAttachment.Actions {
-                override fun next() {
-                    val pages = bgPages
-                    val index = pages.indexOfFirst { it.cid == bgCurrentCid }
-                    pages.getOrNull(index + 1)?.let(bgPageSelected)
-                }
+    DisposableEffect(bgToken, playback, lifecycle) {
+        val controls = object : ForegroundPlaybackAttachment.Actions {
+            override fun next() {
+                val pages = bgPages
+                val index = pages.indexOfFirst { it.cid == bgCurrentCid }
+                pages.getOrNull(index + 1)?.let(bgPageSelected)
+            }
 
-                override fun previous() {
-                    val pages = bgPages
-                    val index = pages.indexOfFirst { it.cid == bgCurrentCid }
-                    if (index > 0) pages.getOrNull(index - 1)?.let(bgPageSelected)
-                }
+            override fun previous() {
+                val pages = bgPages
+                val index = pages.indexOfFirst { it.cid == bgCurrentCid }
+                if (index > 0) pages.getOrNull(index - 1)?.let(bgPageSelected)
+            }
 
-                override fun togglePlayPause() {
-                    // 播完后 playWhenReady 仍是 true，按它判会变成“再暂停一次”，这里要能重播。
-                    val tick = playback.refresh()
-                    if (playbackIntentIsPlaying(tick.ended, tick.playWhenReady)) playback.pause() else playback.play()
-                }
+            override fun togglePlayPause() {
+                // 播完后 playWhenReady 仍是 true，按它判会变成“再暂停一次”，这里要能重播。
+                val tick = playback.refresh()
+                if (playbackIntentIsPlaying(tick.ended, tick.playWhenReady)) playback.pause() else playback.play()
+            }
 
-                override fun boostStart() {
-                    if (!playback.refresh().playing) return
-                    boostSpeed = boostDefaultSpeed()
-                    playback.setSpeed(boostSpeed)
-                    boosting = true
-                }
+            override fun boostStart() {
+                if (!playback.refresh().playing) return
+                boostSpeed = boostDefaultSpeed()
+                playback.setSpeed(boostSpeed)
+                boosting = true
+            }
 
-                override fun boostEnd() {
-                    if (!boosting) return
-                    playback.setSpeed(bgSpeed)
-                    boosting = false
-                }
+            override fun boostEnd() {
+                if (!boosting) return
+                playback.setSpeed(bgSpeed)
+                boosting = false
+            }
 
-                override fun seekTo(ms: Long) {
-                    playback.seekTo(ms)
+            override fun seekTo(ms: Long) {
+                playback.seekTo(ms)
 
-                }
+            }
 
-                override fun exit() {
-                    playback.pause()
-                    (context as? Activity)?.finish()
-                }
-            },
-        )
-        onDispose { background.detach(bgToken) }
+            override fun exit() {
+                playback.pause()
+                (host as? Activity)?.finish()
+            }
+        }
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                background.attach(bgToken, playback, controls)
+                background.updateFullscreen(bgToken, bgFullscreen)
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose {
+            lifecycle.removeObserver(observer)
+            background.updateFullscreen(bgToken, false)
+            background.detach(bgToken)
+        }
     }
+}
 
+private fun foregroundHost(context: android.content.Context): android.content.Context {
+    var host = context
+    while (host is android.content.ContextWrapper && host !is Activity) {
+        val base = host.baseContext
+        if (base === host) break
+        host = base
+    }
+    return host
 }

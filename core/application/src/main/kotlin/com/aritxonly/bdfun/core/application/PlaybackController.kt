@@ -75,6 +75,8 @@ interface PlaybackController {
 
     /** 当前视频直链；投屏需要把同一地址交给电视端。没有可投源时为 null。 */
     val currentMediaUrl: String? get() = null
+    /** 当前播放器网络请求累计接收字节数。 */
+    val transferredBytes: Long get() = 0L
 
     interface Listener {
         fun onRenderedFirstFrame() {}

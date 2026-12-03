@@ -1,5 +1,7 @@
 package com.aritxonly.bdfun
 
+import com.aritxonly.bdfun.openInAppWebPage
+
 import com.aritxonly.bdfun.navigation.createRouteIntent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -71,8 +73,7 @@ internal fun WideSpaceProfile(
             Text("充电 · ${formatCountNoDecimal(profile?.chargingCount ?: 0)}人已为其充电", color = colors.onBackgroundVariant,
                 fontSize = 13.sp, modifier = Modifier.fillMaxWidth().clip(ContinuousCornerShape(18.dp))
                     .background(colors.surfaceContainer).clickable {
-                        runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
-                            android.net.Uri.parse("https://space.bilibili.com/$mid/upower/rank"))) }
+                        runCatching { openInAppWebPage(context, "https://space.bilibili.com/$mid/upower/rank") }
                             .onFailure { context.showToast("无法打开充电页") }
                     }.padding(16.dp))
         }

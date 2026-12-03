@@ -3,7 +3,6 @@ package com.aritxonly.bdfun.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -33,7 +32,7 @@ internal fun DanmakuInputField(runtime: DanmakuInputRuntime) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(start = 16.dp, end = 46.dp),
+                .padding(end = 46.dp),
             contentAlignment = Alignment.CenterStart,
         ) {
             BasicTextField(
@@ -45,10 +44,10 @@ internal fun DanmakuInputField(runtime: DanmakuInputRuntime) {
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                 keyboardActions = KeyboardActions(onSend = { send() }),
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .fillMaxSize()
                     .focusRequester(focusRequester),
                 decorationBox = { inner ->
-                    Box(contentAlignment = Alignment.CenterStart) {
+                    Box(Modifier.fillMaxSize().padding(start = 16.dp), contentAlignment = Alignment.CenterStart) {
                         if (text.isEmpty()) {
                             Text(
                                 text = "发一条友善的弹幕",

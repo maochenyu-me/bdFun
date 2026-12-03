@@ -1,6 +1,8 @@
 package com.aritxonly.bdfun.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,6 +18,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.aritxonly.teak.common.navigation.rememberTeakReactionPress
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -25,17 +28,23 @@ internal fun FeedAction(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     tint: Color? = null,
+    animatePress: Boolean = false,
 ) {
+    val interaction = remember { MutableInteractionSource() }
+    val press = if (animatePress) rememberTeakReactionPress(interaction) else null
     val colors = MiuixTheme.colorScheme
     Box(
         modifier = modifier
             .clip(CircleShape)
-            .clickable(interactionSource = null, indication = null, onClick = onClick)
+            .clickable(interactionSource = interaction, indication = null) {
+                press?.click()
+                onClick()
+            }
             .padding(vertical = 4.dp),
         contentAlignment = Alignment.Center,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            icon()
+            Box(press?.visual ?: Modifier) { icon() }
             if (count > 0) {
                 Spacer(Modifier.width(4.dp))
                 Text(

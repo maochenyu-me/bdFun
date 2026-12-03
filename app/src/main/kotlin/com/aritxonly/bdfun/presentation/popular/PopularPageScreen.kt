@@ -259,6 +259,9 @@ private fun rememberPopularVideoMorphItems(
                         android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_SHORT).show()
                     }
                 },
+                com.aritxonly.teak.common.navigation.TeakMorphMenuItem(text = "举报", enabled = video.aid > 0, danger = true) {
+                    com.aritxonly.bdfun.ui.openVideoReport(context, video.aid)
+                },
             )
         }
     }

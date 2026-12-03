@@ -26,6 +26,10 @@ bdFun 包含或参考了以下第三方项目的代码、材质和参数。分�
 - 使用方式：第三方依赖，以及经 Deadliner 调整的 Sheet 源码移植。依赖提供 `miuix-ui`、`miuix-blur`、`miuix-icons`、`MiuixTheme`、`LayerBackdrop`、`textureBlur`、`progressiveTextureBlur` 等。
 - 分发时按 Apache-2.0 保留 NOTICE / 许可证信息（如上游提供）。
 
+## SharedViewKit
+
+bdFun 在支持联盟协议的 vivo 设备上使用 `gsai.sdk:sharedview-kit:1.0.0.6` 发起卡片到详情页的窗口转场。构建从联盟官方示例的固定提交获取 AAR，其 SHA-256 为 `3aa639d89ea1d4a5f299f02ca5ea7e1491c36e358677e3988a81563a94a47b24`。SDK 独立发行，授权信息以其发布说明为准。[上游发行说明](https://gitee.com/itgsa_sharedviewkit/SharedViewDemo/blob/8a353abbd49ca922ae70253236efab81c68f1c3c/NOTICE)
+
 ## AndroidLiquidGlass
 
 - 作者：Kyant0（https://github.com/Kyant0）

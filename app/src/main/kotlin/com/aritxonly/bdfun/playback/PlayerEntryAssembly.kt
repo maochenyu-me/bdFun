@@ -5,7 +5,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.aritxonly.bdfun.core.domain.sponsorPreferences
 
 @Composable
-internal fun rememberPlayerEntryPorts(): PlayerEntryPorts {
+internal fun rememberPlayerEntryPorts(forceAutoPlay: Boolean): PlayerEntryPorts {
     val context = LocalContext.current
     val page = LocalVideoPageState.current
     val settings = page.settings
@@ -13,7 +13,7 @@ internal fun rememberPlayerEntryPorts(): PlayerEntryPorts {
     val engine = PlayerEnginePorts(page, dependencies.background, dependencies.progress,
         rememberPlayerExitHooks(), rememberPlayerDiagnostics(),
         PlayerEngineSettings({ settings.backgroundPlay }, { settings.continueAfterVideoExit },
-            { settings.boostDefaultSpeed }, { settings.autoPlay }, { settings.resumePlayback },
+            { settings.boostDefaultSpeed }, { forceAutoPlay || settings.autoPlay }, { settings.resumePlayback },
             { settings.autoPlayNext = it }, { settings.loopMode = it }))
     return PlayerEntryPorts(
         createPlayback = { dependencies.createPlayback(context, runCatching { settings.decoderMode }.getOrDefault(0)) },

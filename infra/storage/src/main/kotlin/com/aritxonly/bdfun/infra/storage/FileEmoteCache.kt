@@ -28,8 +28,8 @@ class FileEmoteCache(private val directory: File) : EmoteCache {
         CachedEmotes(List(rows.length()) { index ->
             val row = rows.getJSONObject(index)
             EmoteItem(row.getString("text"), row.getString("url"), row.getInt("packageId"),
-                row.getString("packageIcon"), row.getInt("type"), row.getInt("size"))
-        }, root.getLong("savedAt"))
+                row.getString("packageIcon"), row.getInt("type"), row.getInt("size"), row.optString("packageName", ""))
+        }, if (rows.length() > 0 && !rows.getJSONObject(0).has("packageName")) 0L else root.getLong("savedAt"))
     }
 
     override suspend fun write(accountId: Long, snapshot: CachedEmotes): Outcome<Unit> = access {
@@ -38,7 +38,7 @@ class FileEmoteCache(private val directory: File) : EmoteCache {
         snapshot.items.forEach { item ->
             rows.put(JSONObject().put("text", item.text).put("url", item.url)
                 .put("packageId", item.packageId).put("packageIcon", item.packageIcon)
-                .put("type", item.type).put("size", item.size))
+                .put("type", item.type).put("size", item.size).put("packageName", item.packageName))
         }
         val root = JSONObject().put("version", 1).put("savedAt", snapshot.savedAt).put("items", rows)
         val target = file(accountId)

@@ -171,8 +171,9 @@ private val LightPalettes = listOf(
     listOf(Color(0.98f, 0.86f, 0.90f), Color(0.60f, 0.73f, 0.98f), Color(0.92f, 0.93f, 1f), Color(0.56f, 0.69f, 1f)).map(::strengthen),
 )
 
+// 深色光斑以灰紫和蓝灰为底，多层叠加时仍保留柔和的色差。
 private val DarkPalettes = listOf(
-    listOf(Color(0.20f, 0.06f, 0.88f, 0.40f), Color(0.30f, 0.14f, 0.55f, 0.50f), Color(0f, 0.64f, 0.96f, 0.50f), Color(0.11f, 0.16f, 0.83f, 0.40f)),
-    listOf(Color(0.07f, 0.15f, 0.79f, 0.50f), Color(0.62f, 0.21f, 0.67f, 0.50f), Color(0.06f, 0.25f, 0.84f, 0.50f), Color(0f, 0.20f, 0.78f, 0.50f)),
-    listOf(Color(0.58f, 0.30f, 0.74f, 0.40f), Color(0.27f, 0.18f, 0.60f, 0.50f), Color(0.66f, 0.26f, 0.62f, 0.50f), Color(0.12f, 0.16f, 0.70f, 0.60f)),
+    listOf(Color(0xFF443C49), Color(0xFF423C47), Color(0xFF34464B), Color(0xFF393E4C)),
+    listOf(Color(0xFF373E4A), Color(0xFF4C4048), Color(0xFF37434D), Color(0xFF383E47)),
+    listOf(Color(0xFF49424E), Color(0xFF3E3C48), Color(0xFF4D4148), Color(0xFF383E49)),
 )

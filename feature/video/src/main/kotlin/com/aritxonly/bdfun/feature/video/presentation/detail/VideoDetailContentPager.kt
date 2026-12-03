@@ -27,7 +27,7 @@ fun androidx.compose.foundation.layout.BoxScope.VideoDetailContentPager(
     val playerBlockHeight = inlineLayout.playerBlockHeight
     val tailSlots = slots.tail
     val collapseConnection = inlineLayout.collapseConnection
-    val screenHeight = androidx.compose.ui.platform.LocalWindowInfo.current.containerDpSize.height
+    val maxSheetHeight = tailSlots.sheetHeight()
     VideoDetailPager(
         VideoDetailPaneState(fullscreen, pictureInPicture, splitPanes, paneLayout, playerBlockHeight, statusBarTop),
         pager, collapseConnection,
@@ -35,7 +35,6 @@ fun androidx.compose.foundation.layout.BoxScope.VideoDetailContentPager(
         tail = {
             // 分P/收藏/更多/投屏统一以播放器下沿为最高点：顶边刚好贴着视频底部那条线，
             // 不再额外扣 32dp（拖拽条 + 间隙），否则永远差一截。
-            val maxSheetHeight = (screenHeight - playerBlockHeight).coerceAtLeast(200.dp)
             videoScreenTail(content, metaReady, colors.onBackgroundVariant, actions, tailSlots, maxSheetHeight)
         },
         comments = { paneWidth ->

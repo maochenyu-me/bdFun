@@ -1,0 +1,60 @@
+package com.aritxonly.bdfun.feature.video.application
+
+import com.aritxonly.bdfun.core.model.video.VideoItem
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class VideoBrowsingStateHolderTest {
+    @Test
+    fun selectingEarlierVisitMovesItsExistingEntryToTheTop() {
+        var time = 0L
+        val browsing = VideoBrowsingStateHolder { ++time }
+        browsing.start(video("A"))
+        browsing.open(video("B"))
+        browsing.open(video("C"))
+
+        browsing.open(browsing.state.value.visits[1].video)
+
+        assertEquals(listOf("A", "C", "B"), browsing.state.value.visits.map { it.key })
+        assertEquals(4L, browsing.state.value.current?.visitedAtMs)
+        assertTrue(browsing.goBack())
+        assertEquals("C", browsing.state.value.current?.key)
+        assertTrue(browsing.goBack())
+        assertEquals("A", browsing.state.value.current?.key)
+        assertFalse(browsing.goBack())
+        assertEquals(3, browsing.state.value.visits.size)
+    }
+
+    @Test
+    fun poppedVideoCanBeOpenedAgainAndSelectingCurrentVideoDoesNotDuplicateIt() {
+        val browsing = VideoBrowsingStateHolder { 0L }
+        browsing.start(video("A"))
+        browsing.open(video("B"))
+        browsing.goBack()
+        browsing.open(video("B"))
+        browsing.open(video("B"))
+        assertEquals(listOf("A", "B"), browsing.state.value.backStack.map { it.key })
+        assertEquals(listOf("A", "B"), browsing.state.value.visits.map { it.key })
+        browsing.clear()
+        browsing.start(video("B"))
+        assertEquals(listOf("B"), browsing.state.value.visits.map { it.key })
+        assertFalse(browsing.goBack())
+    }
+
+    @Test
+    fun removingAnOlderVisitAlsoRemovesItFromBackNavigation() {
+        val browsing = VideoBrowsingStateHolder { 0L }
+        browsing.start(video("A"))
+        browsing.open(video("B"))
+        browsing.open(video("C"))
+        assertFalse(browsing.remove("C"))
+        assertTrue(browsing.remove("B"))
+        assertEquals(listOf("A", "C"), browsing.state.value.visits.map { it.key })
+        assertTrue(browsing.goBack())
+        assertEquals("A", browsing.state.value.current?.key)
+    }
+
+    private fun video(bvid: String) = VideoItem(bvid, 0, bvid, "", "", "", 0, 0, 0, 0, 0)
+}

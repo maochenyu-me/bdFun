@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.update
 
 data class SessionState(
     val user: UserProfile? = null, val refreshing: Boolean = false,
-    val error: AppError? = null, val revision: Long = 0,
+    val error: AppError? = null, val revision: Long = 0, val resolved: Boolean = false,
 )
 
 /** 登录/退出使在途资料请求过期；瞬时网络失败不能抹掉已有登录资料。 */
@@ -17,7 +17,7 @@ class SessionStateHolder(private val repository: AccountRepository) : SessionSto
     private val mutable = MutableStateFlow(SessionState())
     override val state = mutable.asStateFlow()
     override fun update(user: UserProfile?) {
-        mutable.update { SessionState(user = user, revision = it.revision + 1) }
+        mutable.update { SessionState(user = user, revision = it.revision + 1, resolved = true) }
     }
     fun logout() { repository.logout(); update(null) }
 
@@ -38,8 +38,9 @@ class SessionStateHolder(private val repository: AccountRepository) : SessionSto
             is Outcome.Failure -> if (result.error == AppError.LoginExpired) null else user
         }
         val changed = user?.mid != nextUser?.mid
+        val confirmed = result is Outcome.Success || (result as? Outcome.Failure)?.error == AppError.LoginExpired
         return copy(user = nextUser, error = (result as? Outcome.Failure)?.error,
             revision = revision + if (changed) 1 else 0,
-            refreshing = if (changed) false else refreshing)
+            refreshing = if (changed) false else refreshing, resolved = resolved || confirmed)
     }
 }

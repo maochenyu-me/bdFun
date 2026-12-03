@@ -14,6 +14,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,6 +25,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -53,6 +56,9 @@ internal fun SettingsAboutAppHeader(appName: String, onCheckUpdate: () -> Unit) 
     val animationsEnabled = LocalSettingsBindings.current.animationsEnabled
     val time = rememberAboutAnimationTime(animationsEnabled)
     val dark = MiuixTheme.colorScheme.background.luminance() < 0.5f
+    val logoFilter = remember(dark) {
+        if (dark) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0.72f) }) else null
+    }
     // 描边每帧都要画一次离屏层，Paint 只建一次。
     val outlinePaint = androidx.compose.runtime.remember { Paint() }
     val float = rememberInfiniteTransition(label = "about-logo-float")
@@ -71,13 +77,17 @@ internal fun SettingsAboutAppHeader(appName: String, onCheckUpdate: () -> Unit) 
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Image(
             painter = logo,
+            colorFilter = logoFilter,
             contentDescription = appName,
             contentScale = ContentScale.Fit,
             modifier = Modifier
                 .width(252.dp)
                 .aspectRatio(1578f / 997f)
                 // 浮动在前，描边在层内跟着一起动。
-                .graphicsLayer { translationY = offsetY.dp.toPx() }
+                .graphicsLayer {
+                    translationY = offsetY.dp.toPx()
+                    alpha = if (dark) 0.88f else 1f
+                }
                 // 一圈 1dp 的流光描边：颜色取关于页背景当前时刻的调色板，并绕 logo 慢慢转。
                 .drawWithContent {
                     drawFlowingOutline(logo, time.floatValue, dark, outlinePaint)

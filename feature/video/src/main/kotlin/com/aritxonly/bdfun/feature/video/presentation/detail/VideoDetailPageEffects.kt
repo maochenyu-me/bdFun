@@ -1,5 +1,9 @@
 package com.aritxonly.bdfun.ui
 
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -71,7 +75,9 @@ fun RegisterVideoDanmakuSender(
 @Composable
 fun BindBackgroundVideoMetadata(video: VideoItem, detail: VideoDetail?, currentCid: Long, activeQuality: Quality?, ports: VideoDetailEffectPorts) {
     // 底栏唱片用：当前播放的视频、标题、封面、集数。切 P / 切合集时一起更新。
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(
+        lifecycle,
         video.bvid,
         detail?.bvid,
         detail?.title,
@@ -96,6 +102,8 @@ fun BindBackgroundVideoMetadata(video: VideoItem, detail: VideoDetail?, currentC
                 cid = currentCid,
             ),
         )
-        ports.updateBackground(item, d, currentCid, activeQuality?.id ?: 0)
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            ports.updateBackground(item, d, currentCid, activeQuality?.id ?: 0)
+        }
     }
 }

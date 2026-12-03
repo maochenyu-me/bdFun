@@ -15,6 +15,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
  * 评论页只负责把运行时登记到这里，真正的渲染由页面顶层完成。
  */
 internal class CommentThreadOverlayHost {
+    var backdropProgress by mutableStateOf(0f)
     var binding by mutableStateOf<CommentThreadOverlayBinding?>(null)
         private set
 

@@ -39,5 +39,5 @@ internal data class SpaceScreenLayout(
 internal class SpaceScreenActions(
     val context: android.content.Context, val onSelectTab: (Int) -> Unit,
     val onLoadCollection: (SpaceSeason) -> Unit, val onLoadArticles: (Int) -> Unit,
-    val onFollow: () -> Unit, val onPageDrag: (Float) -> Unit,
+    val onFollow: () -> Unit, val onPageDrag: (Float) -> Float,
 )

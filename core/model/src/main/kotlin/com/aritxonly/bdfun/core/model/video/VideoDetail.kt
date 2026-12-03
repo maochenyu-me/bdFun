@@ -10,6 +10,7 @@ data class VideoDetail(
     val counts: VideoDetailCounts,
     val info: VideoDetailInfo,
     val interaction: VideoDetailInteraction = VideoDetailInteraction(),
+    val descriptionMentions: List<VideoDescriptionMention> = emptyList(),
 ) {
     val ownerName get() = owner.ownerName
     val ownerFace get() = owner.ownerFace
@@ -40,6 +41,8 @@ data class VideoDetail(
     val coined get() = interaction.coined
     val favorited get() = interaction.favorited
 }
+
+data class VideoDescriptionMention(val start: Int, val end: Int, val mid: Long)
 
 data class VideoDetailOwner(
     val ownerName: String,

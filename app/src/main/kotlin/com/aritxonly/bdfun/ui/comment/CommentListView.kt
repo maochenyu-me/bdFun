@@ -64,6 +64,8 @@ internal class CommentListViewActions(
     val onReply: (CommentItem) -> Unit,
     val onMenu: (CommentItem, com.aritxonly.teak.common.navigation.TeakMorphMenuState, androidx.compose.ui.geometry.Offset?) -> Unit,
     val onOpenReplies: (CommentItem, Long) -> Unit,
+    /** 点评论里的时间点：秒数；null 表示无播放器（例如动态详情）。 */
+    val onSeek: ((Int) -> Unit)? = null,
     /** 折叠回复总开关：默认展开；行级状态由页面状态容器按 rpid 覆盖。 */
     val repliesCollapsed: () -> Boolean = { false },
     val onToggleAllReplies: () -> Unit = {},
@@ -88,7 +90,6 @@ internal fun CommentListView(
     val showLoading = layout.showLoading
     val header = layout.header
     val immersive = layout.immersiveStatusBar
-// [合并] 两边都改了这一行：保留本地的 skipStatusInset 判定，同时接入上游新增的 horizontalPadding。
     val horizontalPadding = commentListHorizontalPadding(layout.flatList)
     val statusInset = if (immersive && !layout.skipStatusInset) {
         androidx.compose.foundation.layout.WindowInsets.statusBars

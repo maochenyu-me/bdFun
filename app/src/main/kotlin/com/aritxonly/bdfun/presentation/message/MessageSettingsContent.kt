@@ -1,5 +1,7 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.bdfun.openInAppWebPage
+
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.clickable
@@ -29,7 +31,7 @@ internal fun MessageSettingRow(setting: ImSetting, busy: Boolean, onSet: (Boolea
             pageType != null -> navigate(Route.MessageTools("settings", type = pageType))
             setting.title == "黑名单" -> navigate(Route.MessageTools("blacklist"))
             setting.title == "消息屏蔽词" -> navigate(Route.MessageTools("keywords"))
-            setting.url.startsWith("http") -> context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(setting.url)))
+            setting.url.startsWith("http") -> openInAppWebPage(context, setting.url)
             setting.url.isNotBlank() -> context.showToast(setting.url)
         }
     }

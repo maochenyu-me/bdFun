@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teak.common.chrome.TeakChromeDefaults
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -9,7 +10,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.ui.*
 import com.aritxonly.teak.common.chrome.*
 import kotlinx.coroutines.launch
@@ -52,7 +52,7 @@ private fun RelationPageContent(controller: RelationFeedStateHolder, order: Rela
             topBarActions = {
             TeakTopGlassButton(onClick = { scope.launch { controller.fetch(reset = true) } }) {
                 Icon(MiuixIcons.Refresh, contentDescription = "刷新$title", tint = MiuixTheme.colorScheme.onBackground,
-                    modifier = Modifier.size(20.dp))
+                    modifier = Modifier.size(TeakChromeDefaults.TopBarIconSize))
             }
         },
         ),

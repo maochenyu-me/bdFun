@@ -244,7 +244,7 @@ private fun PhotoViewerRotateButton(onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .padding(bottom = 10.dp)
-            .size(44.dp)
+            .size(TeakChromeDefaults.TopBarButtonSize)
             .clip(CircleShape)
             .background(Color.Black.copy(alpha = 0.28f))
             .clickable(interactionSource = null, indication = null, onClick = onClick),
@@ -254,7 +254,7 @@ private fun PhotoViewerRotateButton(onClick: () -> Unit) {
             imageVector = MiuixIcons.RotateLeft,
             contentDescription = "旋转图片",
             tint = Color.White,
-            modifier = Modifier.size(23.dp),
+            modifier = Modifier.size(TeakChromeDefaults.TopBarIconSize),
         )
     }
 }
@@ -265,7 +265,7 @@ private fun PhotoViewerRotateButton(onClick: () -> Unit) {
  */
 @Composable
 private fun PhotoViewerTopBar(onDismiss: () -> Unit) {
-    val buttonSize = TeakChromeDefaults.BackButtonSize
+    val buttonSize = TeakChromeDefaults.TopBarButtonSize
     Box(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp)) {
         Box(
             modifier = Modifier
@@ -278,7 +278,7 @@ private fun PhotoViewerTopBar(onDismiss: () -> Unit) {
                 imageVector = MiuixIcons.Close,
                 contentDescription = "关闭",
                 tint = Color.White,
-                modifier = Modifier.size(buttonSize * 0.552f),
+                modifier = Modifier.size(TeakChromeDefaults.TopBarIconSize),
             )
         }
     }

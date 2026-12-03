@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.teak.common.chrome.rememberManualProgress
+import com.aritxonly.bdfun.core.model.video.VideoDescriptionMention
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.roundToInt
 
@@ -47,11 +48,12 @@ internal fun CollapsibleDescription(
     onExpandableChange: () -> Unit,
     modifier: Modifier = Modifier,
     slots: VideoMetadataSlots,
+    mentions: List<VideoDescriptionMention> = emptyList(),
     /** 和简介共用同一条高度动画的尾部内容（视频标签）；为 null 时保持原简介行为。 */
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val linkColor = MiuixTheme.colorScheme.primary
-    val links = slots.links(text.orEmpty(), linkColor)
+    val links = slots.links(text.orEmpty(), linkColor, mentions)
     val annotatedText = remember(text, linkColor, links.cacheKey) { links.annotate(text.orEmpty()) }
     val style = TextStyle(
         color = color,

@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 internal fun VideoPlayer(
     media: VideoMediaInput, presentation: VideoPlayerPresentation,
     actions: VideoPlayerActions, modifier: Modifier = Modifier,
+    forceAutoPlay: Boolean = false,
 ) {
-    VideoPlayerEntry(media, presentation, actions, modifier, rememberPlayerEntryPorts())
+    VideoPlayerEntry(media, presentation, actions, modifier, rememberPlayerEntryPorts(forceAutoPlay))
 }

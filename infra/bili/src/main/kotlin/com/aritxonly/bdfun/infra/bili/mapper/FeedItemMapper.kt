@@ -17,7 +17,8 @@ internal fun parseFeedItem(item: JSONObject, allowOrig: Boolean = true): FeedIte
     val modules = item.optJSONObject("modules") ?: return null
     val author = modules.optJSONObject("module_author") ?: return null
     val dynamic = modules.optJSONObject("module_dynamic")
-    val desc = dynamic?.optJSONObject("desc")?.s("text").orEmpty()
+    val description = dynamic?.optJSONObject("desc")
+    val desc = description?.s("text").orEmpty()
     val major = FeedMajor(dynamic?.optJSONObject("major"))
     val pgc = major.pgc
     val ugcSeason = major.ugcSeason
@@ -62,31 +63,44 @@ internal fun parseFeedItem(item: JSONObject, allowOrig: Boolean = true): FeedIte
         commentType = (basic?.optInt("comment_type", 17) ?: 17)
             .takeIf { it > 0 } ?: 17,
         attachments = FeedAttachments(
+            articleId = major.article?.l("id")?.takeIf { it > 0 } ?: 0L,
+            mentions = feedMentions(if (desc.isNotBlank()) description else major.opus?.optJSONObject("summary")),
             title = title,
             orig = orig,
             isCollection = !ugcSeason?.s("bvid").isNullOrBlank(),
             isCharge = major.archiveBadge.contains("充电"),
             // [本地新增] 动态 archive 角标原文透传（合作视频等）；上游合并时保留。
             archiveBadgeText = major.archiveBadge,
-            pgcCover = pgc?.s("cover").orEmpty().takeIf { it.isNotBlank() }
-            ?.let { image(it, 720) }.orEmpty(),
-            pgcTitle = pgc?.s("title").orEmpty(),
-            pgcLabel = when (pgc?.optInt("sub_type", 0)) {
-            3 -> "纪录片"
-            1 -> "番剧"
-            2 -> "电影"
-            4 -> "国创"
-            5 -> "电视剧"
-            else -> "剧集"
-        },
-            pgcSeasonId = pgcId(pgc, "season_id", "seasonId", "season"),
-            pgcEpId = pgcId(pgc, "epid", "ep_id", "epId", "ep"),
+            pgc = FeedPgcInfo(
+                cover = pgc?.s("cover").orEmpty().takeIf { it.isNotBlank() }?.let { image(it, 720) }.orEmpty(),
+                title = pgc?.s("title").orEmpty(),
+                label = pgcLabel(pgc),
+                seasonId = pgcId(pgc, "season_id", "seasonId", "season"),
+                episodeId = pgcId(pgc, "epid", "ep_id", "epId", "ep"),
+            ),
             moduleTag = modules.optJSONObject("module_tag")?.s("text").orEmpty(),
             liveRecommendation = liveRecommendation,
         ),
-        // [本地修改] 专栏动态带 articleId，点击进阅读页；上游合并时保留。
-        articleId = major.article?.l("id")?.takeIf { it > 0 } ?: 0L,
     )
+}
+
+private fun pgcLabel(pgc: JSONObject?): String = when (pgc?.optInt("sub_type", 0)) {
+    3 -> "纪录片"
+    1 -> "番剧"
+    2 -> "电影"
+    4 -> "国创"
+    5 -> "电视剧"
+    else -> "剧集"
+}
+
+private fun feedMentions(text: JSONObject?): Map<String, Long> = buildMap {
+    text?.optJSONArray("rich_text_nodes")?.objects()?.forEach { node ->
+        if (node.s("type") == "RICH_TEXT_NODE_TYPE_AT") {
+            val name = node.s("orig_text").trim().removePrefix("@")
+            val mid = node.l("rid")
+            if (name.isNotBlank() && mid > 0L) put(name, mid)
+        }
+    }
 }
 
 /**

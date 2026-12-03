@@ -1,5 +1,7 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.bdfun.openInAppWebPage
+
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -52,9 +54,19 @@ internal fun rememberRelatedVideoMorphItems(): (VideoItem) -> List<TeakMorphMenu
                         toast(context, if (result is Outcome.Failure) "拉黑失败，请稍后重试" else "已拉黑 ${video.ownerName}")
                     }
                 },
+                TeakMorphMenuItem(text = "举报", enabled = video.aid > 0, danger = true) {
+                    openVideoReport(context, video.aid)
+                },
             )
         }
     }
+}
+
+internal fun openVideoReport(context: android.content.Context, aid: Long) {
+    if (aid <= 0) return
+    runCatching {
+        openInAppWebPage(context, "https://www.bilibili.com/appeal/?avid=$aid")
+    }.onFailure { toast(context, "无法打开举报页面") }
 }
 
 private fun toast(context: android.content.Context, message: String) {

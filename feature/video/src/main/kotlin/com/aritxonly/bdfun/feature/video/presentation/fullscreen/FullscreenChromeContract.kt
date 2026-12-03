@@ -7,8 +7,16 @@ import androidx.compose.ui.graphics.Color
 /** 资源归组装壳所有；视频展示只使用传入ID，不反向引用app的R或全局主题。 */
 data class FullscreenIconAssets(
     val play: Int, val next: Int, val danmakuOn: Int, val danmakuOff: Int, val danmakuSettings: Int,
-    val like: (Boolean) -> Int, val comment: Int, val favorite: Int, val share: Int,
-)
+    val likeOutline: androidx.compose.ui.graphics.vector.ImageVector,
+    val likeFilled: androidx.compose.ui.graphics.vector.ImageVector,
+    val comment: Int = 0,
+    val favorite: Int = 0,
+    val share: Int = 0,
+    val likeOutlineDrawable: Int = 0,
+    val likeFilledDrawable: Int = 0,
+) {
+    fun likeDrawable(active: Boolean) = if (active) likeFilledDrawable else likeOutlineDrawable
+}
 data class FullscreenAppearance(
     val accentColor: Color, val icons: FullscreenIconAssets,
     val showActions: Boolean, val showViewerCount: Boolean, val showTime: Boolean,

@@ -11,6 +11,7 @@ internal class MainShellUiStateHolder {
     var showSearch by mutableStateOf(false)
     var searchQuery by mutableStateOf("")
     var searchSubmitted by mutableStateOf<String?>(null)
+    var dynamicTabRequested by mutableStateOf(false)
     var dynamicRefreshTick by mutableIntStateOf(0)
     // 首页顶部分段：0 推荐 / 1 直播 / 2 番剧 / 3 热门 / 4 影视。
     // 放在 shell 而不是 feature:home，是因为顶栏（shell chrome）和页面内容（pager）分属两层，

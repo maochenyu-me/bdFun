@@ -137,6 +137,20 @@ private fun HomeVideoMenuContent(
         contentColor = Color(0xFFE5484D),
         onClick = { perform(HomeVideoAction.BlockCreator) },
     )
+    GlassPopupItem(
+        text = "举报",
+        enabled = (video?.aid ?: 0L) > 0,
+        contentColor = Color(0xFFE5484D),
+        onClick = {
+            closeThen {
+                val aid = video?.aid ?: 0L
+                runCatching {
+                    context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
+                        android.net.Uri.parse("https://www.bilibili.com/appeal/?avid=$aid")))
+                }.onFailure { onMessage("无法打开举报页面") }
+            }
+        },
+    )
 }
 
 /** 动态/首页的发布日期只展示到天，避免把时间戳原样丢给用户。 */

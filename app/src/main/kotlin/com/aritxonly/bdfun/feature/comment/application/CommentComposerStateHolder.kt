@@ -20,6 +20,9 @@ internal data class CommentComposerUiState(
     val pendingPictures: String? = null,
     val pendingPreview: String? = null,
     val failed: Boolean = false,
+    val syncToDynamic: Boolean = false,
+    val showMentionPicker: Boolean = false,
+    val mentions: Map<String, Long> = emptyMap(),
 )
 
 /** 页面实例拥有草稿；附件与发送使用旧入口的读取/清空顺序，不改成乐观草稿合并。 */
@@ -35,32 +38,38 @@ internal class CommentComposerStateHolder(private val images: CommentImageReposi
     fun setDraft(value: String) { if (!closed) mutable.update { it.copy(draft = value) } }
     fun appendEmoji(value: String) { if (!closed) mutable.update { it.copy(draft = it.draft + value) } }
     fun setEditing(value: Boolean) { if (!closed) mutable.update { it.copy(editing = value) } }
+    fun showMentionPicker(show: Boolean) { if (!closed) mutable.update { it.copy(showMentionPicker = show) } }
+    fun selectMention(name: String, mid: Long) {
+        if (closed || name.isBlank() || mid <= 0) return
+        mutable.update { it.copy(draft = it.draft + "@$name ", mentions = it.mentions + (name to mid), showMentionPicker = false, showEmoji = false) }
+    }
+    fun toggleSyncToDynamic() { if (!closed) mutable.update { it.copy(syncToDynamic = !it.syncToDynamic) } }
     fun toggleEmoji() { if (!closed) mutable.update { it.copy(showEmoji = !it.showEmoji, editing = true) } }
 
     /**
      * 按「回复对象」记住草稿（issue #144）：同一个视频里给 A 打了一半的话，
      * 走开去回复 B、再回来找 A，输入框要把上次对 A 写的内容捞回来。
      */
-    private val drafts = mutableMapOf<String, String>()
-    private var activeKey: String? = null
+    private val drafts = mutableMapOf<String, Pair<String, Map<String, Long>>>()
+    private var activeKey: String? = "root"
 
     fun bindTarget(key: String) {
         if (closed || activeKey == key) return
-        activeKey?.let { drafts[it] = mutable.value.draft }
+        activeKey?.let { drafts[it] = mutable.value.draft to mutable.value.mentions }
         activeKey = key
-        mutable.update { it.copy(draft = drafts[key].orEmpty()) }
+        val saved = drafts[key]
+        mutable.update { it.copy(draft = saved?.first.orEmpty(), mentions = saved?.second.orEmpty(), syncToDynamic = false, showMentionPicker = false) }
     }
 
     /** 退出输入栏：先把当前草稿记在它对应的回复对象下面，再把界面状态清干净。 */
     fun saveAndDetach() {
         if (closed) return
-        activeKey?.let { drafts[it] = mutable.value.draft }
-        activeKey = null
+        activeKey?.let { drafts[it] = mutable.value.draft to mutable.value.mentions }
         mutable.update {
             it.copy(
-                draft = "", showEmoji = false, editing = false,
+                showEmoji = false, editing = false,
                 pendingPictures = null, pendingPreview = null,
-                uploading = false, failed = false,
+                uploading = false, failed = false, syncToDynamic = false, showMentionPicker = false,
             )
         }
     }
@@ -78,17 +87,17 @@ internal class CommentComposerStateHolder(private val images: CommentImageReposi
         if (closed) return
         saveAndDetach()
         drafts.clear()
+        activeKey = "root"
+        mutable.update { it.copy(draft = "", mentions = emptyMap()) }
     }
 
     fun dismiss(onDismissEditor: () -> Unit, onClearTarget: () -> Unit) {
         if (closed) return
-        mutable.update { it.copy(showEmoji = false, editing = false) }
+        mutable.update { it.copy(showEmoji = false, editing = false, syncToDynamic = false, showMentionPicker = false) }
         onDismissEditor()
         // 焦点/IME 的同步回调可能刚提交文本，沿用原入口在收键盘后判断草稿的时机。
-        if (mutable.value.draft.isBlank()) {
-            onClearTarget()
-            mutable.update { it.copy(pendingPictures = null, pendingPreview = null) }
-        }
+        val current = mutable.value
+        if (current.draft.isBlank() && current.pendingPictures == null && current.pendingPreview == null) onClearTarget()
     }
 
     fun selectImage(reference: String): Boolean {
@@ -140,7 +149,7 @@ internal class CommentComposerStateHolder(private val images: CommentImageReposi
             mutable.update { it.copy(sending = false) }
             if (ok) {
                 forgetActiveDraft()
-                mutable.update { it.copy(draft = "", pendingPictures = null, pendingPreview = null) }
+                mutable.update { it.copy(draft = "", pendingPictures = null, pendingPreview = null, mentions = emptyMap(), syncToDynamic = false, showMentionPicker = false) }
             } else mutable.update { it.copy(failed = true) }
             return ok
         } finally {

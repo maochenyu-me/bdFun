@@ -18,6 +18,19 @@ class SessionStateHolderTest {
         override suspend fun pollQr(key: String): Outcome<QrPoll> = error("unused")
         override fun logout() { logoutCount++ }
     }
+    @Test fun initialResolutionSurvivesCancellationAndCompletesOnResponse() = runBlocking {
+        val repository = Fake(); repository.gate = CompletableDeferred()
+        val holder = SessionStateHolder(repository)
+        assertFalse(holder.state.value.resolved)
+        val request = launch(start = CoroutineStart.UNDISPATCHED) { holder.refresh() }
+        assertFalse(holder.state.value.resolved)
+        request.cancelAndJoin()
+        assertFalse(holder.state.value.resolved)
+        repository.gate!!.complete(Unit)
+        holder.refresh()
+        assertTrue(holder.state.value.resolved)
+        assertNull(holder.currentUser)
+    }
     @Test fun loginDuringOldRefreshCannotBeOverwritten() = runBlocking {
         val repository = Fake(); repository.gate = CompletableDeferred()
         val holder = SessionStateHolder(repository)
@@ -31,6 +44,15 @@ class SessionStateHolderTest {
         val holder = SessionStateHolder(repository); holder.update(user(1)); holder.refresh()
         assertEquals(1L, holder.currentUser?.mid)
         assertEquals(AppError.Network("offline"), holder.state.value.error)
+    }
+    @Test fun aTransientFailureDoesNotConfirmLoggedOutOnRestore() = runBlocking {
+        val repository = Fake().apply { profile = Outcome.Failure(AppError.Network("offline")) }
+        val holder = SessionStateHolder(repository)
+        holder.refresh()
+        assertFalse(holder.state.value.resolved)
+        repository.profile = Outcome.Failure(AppError.LoginExpired)
+        holder.refresh()
+        assertTrue(holder.state.value.resolved)
     }
     @Test fun expiredLoginClearsUser() = runBlocking {
         val repository = Fake(); repository.profile = Outcome.Failure(AppError.LoginExpired)

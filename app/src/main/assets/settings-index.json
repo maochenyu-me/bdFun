@@ -209,6 +209,13 @@
             "default": true
           },
           {
+            "pref_name": "show_fullscreen_recommendations",
+            "type": "switch",
+            "title": "显示推荐视频",
+            "subtitle": "播放器右侧显示相关推荐视频，向左拉出显示全部",
+            "default": true
+          },
+          {
             "pref_name": "show_fullscreen_time",
             "type": "switch",
             "title": "全屏显示时间",

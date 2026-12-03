@@ -2,7 +2,6 @@ package com.aritxonly.bdfun.di
 
 import com.aritxonly.bdfun.navigateToVideoByBvid
 import android.content.Context
-import com.aritxonly.bdfun.feature.feed.application.FeedStateHolder
 import com.aritxonly.bdfun.feature.feed.presentation.FeedState
 import com.aritxonly.bdfun.infra.bili.BiliFeedPageRepository
 import com.aritxonly.bdfun.infra.bili.BiliRecommendationActionsRepository
@@ -26,21 +25,21 @@ import com.aritxonly.teak.common.settings.TeakDebugLog
 internal class AppContainer(
     val api: BiliApi,
     val settings: SettingsStore,
-    context: Context?,
+    private val context: Context?,
 ) {
     val themePalette = AppThemePalette { settings.colorStyle }
     private val hideChargeOnlyAtStart: Boolean = settings.hideChargeOnlyVideo // [本地修改] 充电过滤只在启动时读取，改动需重启生效
     private var closed = false
     private val presentationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    val videoCache = context?.let { app ->
-        com.aritxonly.bdfun.core.application.DownloadQueueStateHolder(
-            com.aritxonly.bdfun.infra.storage.AndroidVideoCacheStorage(app),
-            com.aritxonly.bdfun.infra.bili.BiliVideoCacheTransfer(),
-            CoroutineScope(SupervisorJob() + Dispatchers.IO), Dispatchers.Main.immediate,
-            { CacheService.start(app) }).also { it.initialize() }
-    }
+    val videoCache = context?.let(::createVideoCache)
+
+    private fun createVideoCache(app: Context) = com.aritxonly.bdfun.core.application.DownloadQueueStateHolder(
+        com.aritxonly.bdfun.infra.storage.AndroidVideoCacheStorage(app),
+        com.aritxonly.bdfun.infra.bili.BiliVideoCacheTransfer(),
+        CoroutineScope(SupervisorJob() + Dispatchers.IO), Dispatchers.Main.immediate,
+        { CacheService.start(app) },
+    ).also { it.initialize() }
     val loginStatus: LoginStatus = LoginStatus { api.isLoggedIn }
-    /** 视频页「回到首页」需要跨 Activity 通知主壳切回推荐页。 */
     val mainTabRequests = com.aritxonly.bdfun.MainTabRequestStateHolder()
     val videoLinkResolver: VideoLinkResolver = com.aritxonly.bdfun.infra.bili.BiliVideoLinkResolver()
     val liveReads by lazy {
@@ -56,7 +55,6 @@ internal class AppContainer(
             com.aritxonly.bdfun.infra.playback.Media3LivePlayback(
                 context.applicationContext,
                 com.aritxonly.bdfun.R.layout.teak_player_view,
-                // 直播 CDN 要 Cookie/Referer，否则有地址也黑屏。
                 api.cookieHeader(),
             ))
     fun liveRoomState(id: Long, scope: CoroutineScope, connection: LiveDanmakuConnection, playback: LivePlayback) =
@@ -78,7 +76,6 @@ internal class AppContainer(
             com.aritxonly.bdfun.feature.video.application.VideoReadCacheOwner(it.user?.mid, it.revision)
         }
     }
-    // 同一实例供自动选档与「默认清晰度按网络类型二选一」复用，避免两处各造一份网络读取逻辑。
     val networkBandwidthSource = com.aritxonly.bdfun.infra.playback.AndroidNetworkBandwidthSource(context)
     val automaticVideoQuality = AutomaticVideoQualitySelector(networkBandwidthSource, networkBandwidthSource)
     val playbackProgress: PlaybackProgressRepository = com.aritxonly.bdfun.infra.storage.AndroidPlaybackProgressRepository(context)
@@ -87,7 +84,6 @@ internal class AppContainer(
     val videoRepository: VideoRepository = BiliVideoRepository(api::view, api::related, api::pgcVideoDetail)
     val videoMetadataRepository: VideoMetadataRepository = com.aritxonly.bdfun.infra.bili.BiliVideoMetadataRepository(api)
     val videoActionsRepository: VideoActionsRepository = com.aritxonly.bdfun.infra.bili.BiliVideoActionsRepository(api)
-    // [本地修改] 专栏仓储装配在 AppContainerArticle.kt（容器本体已贴 400 行门槛）；上游合并时保留。
     val videoPlaybackRepository: VideoPlaybackRepository = com.aritxonly.bdfun.infra.bili.BiliVideoPlaybackRepository(
         { request -> api.playInfo(request.detail, request.quality, request.cid, request.durationSec,
             request.codecPreference, request.cdnService) },
@@ -166,7 +162,6 @@ internal class AppContainer(
             optimizer = recommendationOptimizer,
             cache = context?.let { createHomeRecommendationCache(it, sessionController.state.value.user?.mid ?: 0L,
                 settings.recommendWeb, recommendationOptimizer) },
-            // 开关在刷新时才读，设置页改动下一轮刷新即生效。
             keepOldContent = { settings.keepRecommendOldContent },
             undoEnabled = { settings.homeRefreshUndo },
             blockUser = { mid -> commentContentRepository.block(mid) },
@@ -174,7 +169,6 @@ internal class AppContainer(
         HomeSlot(job, view)
     }, { it.view.close(); it.job.cancel() })
     val homeFeedState: HomeFeedState get() = homeSlot.get().view
-    // 首页「直播」「番剧」两段：与推荐页同一套壳，状态在各自 feature 下，接口走 infra 仓储。
     val livePageState by lazy {
         com.aritxonly.bdfun.presentation.live.LivePageStateHolder(
             com.aritxonly.bdfun.infra.bili.BiliLiveDiscoverRepository(api))
@@ -183,16 +177,17 @@ internal class AppContainer(
         com.aritxonly.bdfun.presentation.pgc.BangumiPageStateHolder(
             com.aritxonly.bdfun.infra.bili.BiliPgcDiscoverRepository(api))
     }
-    // 首页「热门」段：单列表分页，接口与 PiliPlus 热门页一致。
     val popularPageState by lazy {
-        com.aritxonly.bdfun.presentation.popular.PopularPageStateHolder(
-            com.aritxonly.bdfun.infra.bili.BiliPopularRepository(api), { hideChargeOnlyAtStart }) // [本地修改] 隐藏充电专属视频，上游合并时保留
+        createPopularPageState()
     }
+
+    private fun createPopularPageState() = com.aritxonly.bdfun.presentation.popular.PopularPageStateHolder(
+        com.aritxonly.bdfun.infra.bili.BiliPopularRepository(api), { hideChargeOnlyAtStart },
+    )
     val bangumiRankState by lazy {
         com.aritxonly.bdfun.feature.pgc.application.BangumiRankStateHolder(
             com.aritxonly.bdfun.infra.bili.BiliPgcRankRepository(api))
     }
-    // 首页「影视」段：界面与番剧页完全同构，只是数据换成电影/电视剧/纪录片/综艺。
     val cinemaPageState by lazy {
         com.aritxonly.bdfun.presentation.pgc.BangumiPageStateHolder(
             com.aritxonly.bdfun.infra.bili.BiliCinemaDiscoverRepository(api))
@@ -255,11 +250,15 @@ internal class AppContainer(
     }
     fun dynamicDetailStateHolder(initial: com.aritxonly.bdfun.data.FeedItem) =
         com.aritxonly.bdfun.feature.feed.application.FeedDetailStateHolder(dynamicDetailRepository, initial)
+    private val privateChatDrafts = mutableMapOf<Triple<Long?, Long, Int>, String>()
     private val privateChatRepository = com.aritxonly.bdfun.infra.bili.BiliPrivateChatRepository(api)
     fun privateChatStateHolder(session: MessageSession): com.aritxonly.bdfun.feature.message.application.PrivateChatStateHolder {
         val identity = sessionController.identity
+        val key = Triple(identity.mid, session.talkerId, session.sessionType)
         return com.aritxonly.bdfun.feature.message.application.PrivateChatStateHolder(privateChatRepository, session,
-            isCurrentOwner = { !closed && sessionController.identity == identity })
+            isCurrentOwner = { !closed && sessionController.identity == identity },
+            initialDraft = privateChatDrafts[key].orEmpty(),
+            onDraftSaved = { draft -> if (draft.isEmpty()) privateChatDrafts.remove(key) else privateChatDrafts[key] = draft })
     }
     private val searchRepository = com.aritxonly.bdfun.infra.bili.BiliSearchRepository(api)
     fun searchStateHolder() = com.aritxonly.bdfun.feature.search.application.SearchStateHolder(searchRepository, hideChargeOnly = { hideChargeOnlyAtStart }) // [本地修改] 隐藏充电专属视频，上游合并时保留
@@ -342,16 +341,21 @@ internal class AppContainer(
     val danmakuSegmentFeed by lazy {
         com.aritxonly.bdfun.core.application.DanmakuSegmentFeed { cid, index -> api.danmakuSegment(cid, index) }
     }
-    val videoPageDependencies by lazy {
+    val videoPageDependencies by lazy { createVideoPageDependencies() }
+
+    private fun createVideoPageDependencies() =
         com.aritxonly.bdfun.ui.VideoPageDependencies(videoStateFactory, playbackProgress,
             { checkNotNull(videoCache) { "视频下载存储尚未初始化" } },
             { checkNotNull(sentHistory) { "发送记录存储尚未初始化" } },
             backgroundPlayback, playbackQueue, localVideoCollection, ::createPlaybackController, LogCollector::record,
-            com.aritxonly.bdfun.ui.CommentDependencies(com.aritxonly.bdfun.feature.comment.application.CommentStateFactory(
-                    commentContentRepository, commentImageRepository, commentLikesStore, ::commentAiBlockConfig),
-                session, commentLikes, commentLikesStore.generationState),
-            danmakuSegmentFeed, SponsorSubmitRuntime(requireNotNull(context), api.sponsorSubmissionRepository()))
-    }
+            createCommentDependencies(), danmakuSegmentFeed,
+            SponsorSubmitRuntime(requireNotNull(context), api.sponsorSubmissionRepository()))
+
+    private fun createCommentDependencies() = com.aritxonly.bdfun.ui.CommentDependencies(
+        com.aritxonly.bdfun.feature.comment.application.CommentStateFactory(
+            commentContentRepository, commentImageRepository, commentLikesStore, ::commentAiBlockConfig),
+        session, commentLikes, commentLikesStore.generationState, { keyword -> searchRepository.users(keyword) },
+    )
     fun close() { closed = true; homeSlot.close(); dynamicFeedSlots.close(); videoReadCache.close(); settings.close(); presentationScope.cancel() }
     /** 评论屏蔽设置每次拉取时现读，用户改完下一次刷新/翻页就生效。 */
     private fun commentAiBlockConfig() = com.aritxonly.bdfun.core.domain.CommentAiBlockConfig(
@@ -360,7 +364,6 @@ internal class AppContainer(
         replyMode = settings.repository.message.commentAiBlockReplyMode,
     )
     val sentHistory: SentHistoryStore? = context?.let { SentHistoryStore(it.applicationContext) }
-
     init {
         com.aritxonly.bdfun.core.application.observeRecommendationPlayback(
             recommendationOptimizer, playbackSession, presentationScope, android.os.SystemClock::elapsedRealtime)
@@ -389,11 +392,9 @@ internal class AppContainer(
             if (BuildConfig.DEBUG) FreezeWatchdog.start(app)
         }
     }
-
     companion object {
-        fun create(context: Context): AppContainer {
-            val app = context.applicationContext
-            return AppContainer(BiliApi(app), SettingsStore(app), app)
+        fun create(context: Context) = context.applicationContext.let { app ->
+            AppContainer(BiliApi(app), SettingsStore(app), app)
         }
     }
 }

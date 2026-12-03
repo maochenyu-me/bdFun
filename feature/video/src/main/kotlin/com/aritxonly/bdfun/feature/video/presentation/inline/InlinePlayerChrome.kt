@@ -16,6 +16,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -91,6 +92,7 @@ private fun BoxScope.InlineChromeMasks() {
 
 @Composable
 private fun BoxScope.InlineChromeTopActions(state: InlineChromeState, actions: InlineChromeActions) {
+    val openStack = LocalOpenVideoStack.current
     Row(
         modifier = Modifier
             .align(Alignment.TopStart)
@@ -100,11 +102,11 @@ private fun BoxScope.InlineChromeTopActions(state: InlineChromeState, actions: I
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        InlineTopIcon(size = 34.dp, onClick = actions.onBack) {
+        InlineTopIcon(size = 34.dp, onClick = actions.onBack, onLongClick = openStack) {
             InlineBackGlyph()
         }
         // 和其他 34dp 图标同盒、同间距；玻璃图标按 28dp 画布设计，24dp 的视觉才和 24dp 画布的图标齐平。
-        InlineTopIcon(size = 34.dp, onClick = actions.onHome) {
+        InlineTopIcon(size = 34.dp, onClick = actions.onHome, onLongClick = openStack) {
             InlineHomeGlyph(tint = Color.White)
         }
     }
@@ -150,9 +152,10 @@ private fun BoxScope.InlineChromeTransport(state: InlineChromeState, actions: In
             modifier = Modifier.weight(1f),
             externalPressed = state.scrubbing,
             externalLook = state.seekLook,
-            onScrubStart = actions.onScrubStart,
-            onScrubEnd = actions.onScrubEnd,
-            onLookChanged = actions.onScrubLook,
+            onScrubStart = actions.scrub.onScrubStart,
+            onScrubEnd = actions.scrub.onScrubEnd,
+            onLookChanged = actions.scrub.onScrubLook,
+            onScrubPreview = actions.scrub.onScrubPreview,
         )
         Spacer(Modifier.width(9.dp))
         Text(
@@ -172,6 +175,7 @@ private fun BoxScope.InlineChromeTransport(state: InlineChromeState, actions: In
 internal fun InlineTopIcon(
     onClick: () -> Unit,
     size: androidx.compose.ui.unit.Dp = 34.dp,
+    onLongClick: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
 
@@ -179,7 +183,7 @@ internal fun InlineTopIcon(
         modifier = Modifier
             .size(size)
             .clip(RoundedCornerShape(50))
-            .clickable(interactionSource = null, indication = null, onClick = onClick),
+            .combinedClickable(interactionSource = null, indication = null, onClick = onClick, onLongClick = onLongClick),
         contentAlignment = Alignment.Center,
     ) {
         content()

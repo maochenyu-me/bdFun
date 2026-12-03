@@ -21,7 +21,9 @@ import top.yukonga.miuix.kmp.icon.basic.ArrowRight
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-internal fun CommentPreviewLinks(replyCount: Int, actions: CommentPreviewActions, expandedProgress: () -> Float) {
+internal fun CommentPreviewLinks(replyCount: Int, allVisible: Boolean, actions: CommentPreviewActions, expandedProgress: () -> Float) {
+    val haptics = rememberTeakHaptics()
+    val open = { haptics.tap(); actions.onOpen() }
     val tint = MiuixTheme.colorScheme.onBackgroundVariant
     Row(
         modifier = Modifier
@@ -31,25 +33,15 @@ internal fun CommentPreviewLinks(replyCount: Int, actions: CommentPreviewActions
             // 现在整行接和左边「共 x 条回复」相同的动作（打开楼中楼）；两个内层链接仍是子节点，
             // 会先消费自己的点击，不会被这里重复触发。
             .clip(RoundedCornerShape(8.dp))
-            .clickable(interactionSource = null, indication = null, onClick = actions.onOpen),
+            .clickable(interactionSource = null, indication = null, onClick = open),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(Modifier.commentPreviewLink(actions.onOpen), verticalAlignment = Alignment.CenterVertically) {
+        if (!allVisible) Row(Modifier.commentPreviewLink(open), verticalAlignment = Alignment.CenterVertically) {
             Text("共 $replyCount 条回复", color = tint, fontSize = 12.sp)
             Spacer(Modifier.width(2.dp))
             AppGlyph(MiuixIcons.Basic.ArrowRight, size = 11.dp, tint = tint)
         }
-        Spacer(Modifier.weight(1f))
-        Row(Modifier.commentPreviewLink(actions.onToggleReplies), verticalAlignment = Alignment.CenterVertically) {
-            Text(if (actions.repliesCollapsed) "展开" else "收起", color = tint, fontSize = 11.sp)
-            Spacer(Modifier.width(2.dp))
-            AppGlyph(
-                MiuixIcons.Basic.ArrowRight,
-                size = 10.dp,
-                tint = tint,
-                modifier = Modifier.graphicsLayer { rotationZ = 90f + 180f * expandedProgress() },
-            )
-        }
+
     }
 }
 

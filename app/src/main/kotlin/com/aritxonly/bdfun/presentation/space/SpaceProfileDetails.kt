@@ -1,5 +1,7 @@
 package com.aritxonly.bdfun
 
+import com.aritxonly.bdfun.openInAppWebPage
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -142,14 +144,7 @@ internal fun SpaceProfileCharge(
             .clip(RoundedCornerShape(6.dp))
             .clickable(interactionSource = null, indication = null) {
                 runCatching {
-                    context.startActivity(
-                        android.content.Intent(
-                            android.content.Intent.ACTION_VIEW,
-                            android.net.Uri.parse(
-                                "https://space.bilibili.com/$mid/upower/rank",
-                            ),
-                        ),
-                    )
+                    openInAppWebPage(context, "https://space.bilibili.com/$mid/upower/rank")
                 }.onFailure { context.showToast("无法打开充电页") }
             }
             .padding(vertical = 2.dp),

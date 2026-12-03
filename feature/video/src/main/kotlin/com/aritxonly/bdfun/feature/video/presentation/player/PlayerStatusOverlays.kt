@@ -1,15 +1,15 @@
 package com.aritxonly.bdfun.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
@@ -19,21 +19,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.aritxonly.teak.common.icons.AppGlyph
+import androidx.compose.ui.zIndex
 import com.kyant.shapes.Capsule
 
 @Composable
 fun BoxScope.PlayerStatusOverlays(
     ui: VideoPlayerUiStateHolder,
     fullscreen: Boolean,
-    ended: Boolean,
-    durationMs: Long,
     playIcon: Int,
     buffering: @Composable (Modifier) -> Unit,
-    onReplay: () -> Unit,
 ) {
     val showBuffering by ui.showBuffering
     // 超过 1.5s 仍缓冲才显示小电视；首帧前的封面由页面组装层显示。
@@ -43,53 +42,8 @@ fun BoxScope.PlayerStatusOverlays(
         buffering(Modifier.align(Alignment.Center))
     }
 
-    // 播放结束：整屏压暗，居中「播放完成」+ 胶囊重播键。点击胶囊从 0 重新播放，
-    // 已缓冲区间仍由 ExoPlayer 保留，回退/重播不会重新走网络。
-    if (ended) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.42f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(
-                    modifier = Modifier
-                        .clip(Capsule())
-                        .background(Color(0x8C000000))
-                        .padding(horizontal = 18.dp, vertical = 9.dp),
-                ) {
-                    Text(
-                        text = "播放完成",
-                        color = Color.White,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Normal,
-                    )
-                }
-                Spacer(Modifier.height(14.dp))
-                Row(
-                    modifier = Modifier
-                        .clip(Capsule())
-                        .background(Color.White.copy(alpha = 0.92f))
-                        .clickable(interactionSource = null, indication = null, onClick = onReplay)
-                        .padding(horizontal = 18.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    AppGlyph(playIcon, Color(0xFF111111), size = 17.dp)
-                    Spacer(Modifier.width(7.dp))
-                    Text(
-                        text = "重新播放",
-                        color = Color(0xFF111111),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium,
-                    )
-                }
-            }
-        }
-    }
-
     PlayerBoostOverlay(ui, fullscreen, playIcon)
-    PlayerGestureTips(ui, durationMs)
+    PlayerGestureTips(ui)
 }
 
 @Composable
@@ -125,10 +79,9 @@ private fun BoxScope.PlayerBoostOverlay(ui: VideoPlayerUiStateHolder, fullscreen
 }
 
 @Composable
-private fun BoxScope.PlayerGestureTips(ui: VideoPlayerUiStateHolder, durationMs: Long) {
+private fun BoxScope.PlayerGestureTips(ui: VideoPlayerUiStateHolder) {
     val brightnessTip by ui.brightnessTip
     val volumeTip by ui.volumeTip
-    val seekPreviewMs by ui.seekPreviewMs
     brightnessTip?.let { value ->
         GestureIconTip(
             brightness = true,
@@ -143,13 +96,40 @@ private fun BoxScope.PlayerGestureTips(ui: VideoPlayerUiStateHolder, durationMs:
             modifier = Modifier.align(Alignment.Center),
         )
     }
-    if (seekPreviewMs >= 0L) {
-        GestureTip(
-            label = "${formatPlayTime(seekPreviewMs)} / ${formatPlayTime(durationMs)}",
-            modifier = Modifier
-                .align(Alignment.Center)
-                .padding(horizontal = 24.dp),
-        )
-    }
+}
 
+@Composable
+internal fun PlayerSeekFeedback(
+    ui: VideoPlayerUiStateHolder,
+    fullscreen: Boolean,
+    durationMs: Long,
+    thumbnail: @Composable (Long, Modifier) -> Boolean,
+) {
+    val gesturePosition by ui.seekPreviewMs
+    val barPosition by ui.fsBarPreviewMs
+    val scrubbing by ui.fsScrubbing
+    val previewMs = if (gesturePosition >= 0L) gesturePosition else if (scrubbing) barPosition else -1L
+    if (previewMs < 0L || durationMs <= 0L) return
+
+    BoxWithConstraints(Modifier.fillMaxSize().zIndex(12f), contentAlignment = Alignment.Center) {
+        val widthFraction = if (fullscreen) 0.23f else 0.35f
+        val width = minOf(maxWidth * widthFraction, maxHeight * 0.68f, 236.dp)
+        val height = width * (9f / 16f)
+        val loaded = thumbnail(previewMs, Modifier.offset(y = (-8).dp).size(width, height))
+        val label = "${formatPlayTime(previewMs)} / ${formatPlayTime(durationMs)}"
+        if (loaded) {
+            Text(
+                text = label,
+                modifier = Modifier.offset(y = height / 2 + 10.dp),
+                color = Color.White,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                style = androidx.compose.ui.text.TextStyle(
+                    shadow = Shadow(Color.Black.copy(alpha = 0.8f), Offset(0f, 2f), 4f),
+                ),
+            )
+        } else {
+            GestureTip(label = label, modifier = Modifier.padding(horizontal = 24.dp))
+        }
+    }
 }

@@ -21,6 +21,11 @@ class VideoOrientationPolicyTest {
         assertEquals(false, fullscreenAfterVideoRotation(false, 840, false))
     }
 
+    @Test fun portraitVideoOrientationChangesDoNotClearFullscreenIntent() {
+        assertNull(fullscreenAfterVideoRotation(false, 393, true, portraitVideo = true))
+        assertNull(fullscreenAfterVideoRotation(true, 393, true, portraitVideo = true))
+    }
+
     @Test fun halfScreenCompactPhoneRotatingToLandscapeRequestsLandscape() {
         assertEquals(
             VideoRotationTarget.Landscape,

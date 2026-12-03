@@ -1,5 +1,7 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.bdfun.openInAppWebPage
+
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -17,7 +19,6 @@ internal fun EmoteText(content: EmoteTextContent, style: EmoteTextStyle, modifie
     val dependencies = LocalRichTextDependencies.current
     // 动态和独立评论页也会直接渲染正文，不应依赖先打开播放器或表情面板。
     androidx.compose.runtime.LaunchedEffect(dependencies.emotes) { dependencies.emotes.ensure() }
-    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
     val context = androidx.compose.ui.platform.LocalContext.current
     val linkColor = MiuixTheme.colorScheme.primary
     val text = content.text
@@ -36,7 +37,7 @@ val analysis = remember(text, map, content.mentions, onMentionClick != null, onT
     }
     val inline = remember(map, text, style.fontSize) { mutableMapOf<String, InlineTextContent>() }
     val runtime = RichTextRenderContext(content, style, decorations,
-        RichTextActions({ dependencies.openVideo(context, it) }, { uriHandler.openUri(it) }, onMentionClick,
+        RichTextActions({ dependencies.openVideo(context, it) }, { openInAppWebPage(context, it) }, onMentionClick,
             onTimestampClick),
         linkColor, biliTitles, analysis)
     val annotated = remember(map, text, content.prefix, style.prefixColor, style.prefixWeight,

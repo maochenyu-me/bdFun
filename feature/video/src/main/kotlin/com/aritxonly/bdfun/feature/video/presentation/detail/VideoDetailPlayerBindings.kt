@@ -15,7 +15,10 @@ class VideoDetailPlayerActionBindings(
     private var playing by ui.playing
     // 全屏按钮写「意图」：朝向请求要立刻发出去，呈现由窗口朝向决定。
     private var fullscreen by ui.fullscreenIntent
-    fun create(): VideoPlayerActions = VideoPlayerActions(
+    fun create(
+        onAuthor: () -> Unit = {},
+        onRelated: (com.aritxonly.bdfun.core.model.video.VideoItem) -> Unit = {},
+    ): VideoPlayerActions = VideoPlayerActions(
     transport = VideoTransportActions(
         onPlayStateChanged = { playing = it },
         onPageSelected = { actions.switchPage(it) },
@@ -53,8 +56,9 @@ class VideoDetailPlayerActionBindings(
             }
         },
         onHomeClick = { actions.openHome() },
-        // [本地修改] 听视频的 Music 分流；host 未接线时返回 false，走上游原路径。
         onOpenMusicListen = { actions.openMusicListen() },
+        onRelatedClick = onRelated,
+        onAuthorClick = onAuthor,
     ),
 )
 }

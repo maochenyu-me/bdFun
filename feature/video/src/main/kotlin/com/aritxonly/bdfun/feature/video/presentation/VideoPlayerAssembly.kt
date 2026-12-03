@@ -60,6 +60,7 @@ private fun fullscreenPlayerInfo(content: VideoPlayerContent): FullscreenPlayerI
             onlineText = metadata.onlineText,
             onlineCount = metadata.onlineCount,
             cover = detail?.cover ?: video.cover,
+            authorSummary = videoAuthorSummary(metadata.followers, metadata.videos, detail),
         ),
         interaction = FullscreenInteractionInfo(
             followed = state.followed,

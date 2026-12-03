@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -31,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+
+val FullscreenOptionPanelFill = Color.White.copy(alpha = 0.055f)
 
 @Composable
 internal fun PanelHeader(title: String, onClose: () -> Unit) {
@@ -61,10 +64,13 @@ internal fun PanelHeader(title: String, onClose: () -> Unit) {
 @Composable
 internal fun PanelCard(
     title: String,
+    maxContentHeight: androidx.compose.ui.unit.Dp? = null,
+    centerVertically: Boolean = false,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
 
     Column(modifier = Modifier.fillMaxSize()) {
+        if (centerVertically) Spacer(Modifier.weight(1f))
         Text(
             text = title,
             color = Color.White.copy(alpha = 0.92f),
@@ -75,10 +81,11 @@ internal fun PanelCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f)
-                .background(Color.White.copy(alpha = 0.055f), RoundedCornerShape(16.dp))
+                .then(if (maxContentHeight == null) Modifier.weight(1f) else Modifier.heightIn(max = maxContentHeight))
+                .background(FullscreenOptionPanelFill, RoundedCornerShape(16.dp))
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             content = content,
         )
+        if (centerVertically) Spacer(Modifier.weight(1f))
     }
 }

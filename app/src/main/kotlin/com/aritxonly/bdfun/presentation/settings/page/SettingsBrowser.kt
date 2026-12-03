@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import com.aritxonly.bdfun.BuildConfig
+import com.aritxonly.bdfun.input.DismissOnBlank
 import com.aritxonly.bdfun.feature.settings.application.*
 
 @Composable
@@ -36,6 +37,7 @@ internal fun SettingsBrowser(controller: IndexedSettingsStateHolder, runtime: Se
     else SettingsPaneNavigation(session, settings.values, runtime, controller, SettingsPane.Single, Modifier.fillMaxSize())
     // 搜索是页面上的覆盖层；必须先消费返回，不能让NavDisplay启动二级页面的预测返回。
     BackHandler(enabled = navigation.searching || navigation.confirmLogout) { browser.back() }
+    DismissOnBlank(navigation.searching && !navigation.confirmLogout) { browser.back() }
 }
 
 @Composable

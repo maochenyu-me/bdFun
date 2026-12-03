@@ -60,6 +60,10 @@ open class AndroidBackgroundPlayback(
     private var qualityId: Int = 0
 
     private var token: Any? = null
+    fun ownsForeground(host: Any): Boolean =
+        (token as? com.aritxonly.bdfun.core.application.ForegroundPlaybackOwner)?.host === host &&
+            !session.state.value.detached
+
     private var actions: ForegroundPlaybackAttachment.Actions? = null
     private var appContext: Context? = null
 

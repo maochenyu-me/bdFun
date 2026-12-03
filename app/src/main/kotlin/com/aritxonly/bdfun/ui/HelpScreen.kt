@@ -1,13 +1,13 @@
 package com.aritxonly.bdfun.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,6 +17,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.aritxonly.bdfun.BdFunQqGroup
+import com.aritxonly.bdfun.openSettingsQqGroup
 import com.aritxonly.teak.common.settings.TeakSettingsCard
 import com.aritxonly.teak.common.settings.TeakSettingsPage
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -33,13 +35,17 @@ fun HelpScreen() {
                 )
                 HelpQaRow(
                     question = "唱片如何使用？",
-                    answer = "左/右划动唱片进入下/上一集；上划唱片关闭；下划唱片暂停；长按唱片暂停/继续；单击唱片可回到原页面。",
+                    answer = "左/右划动唱片进入下/上一集；上划唱片关闭；下划唱片在 HyperOS 4 布局下切换为搜索；长按唱片暂停/继续；单击唱片可回到原页面。",
+                )
+                HelpQaRow(
+                    question = "是否会更新账号密码登录？",
+                    answer = "本项目仅供学习研究，无意获取任何数据，也不可替代Bilibili官方客户端，因此绝不会提供账号密码登录的形式",
+                )
+                HelpQaRow(
+                    question = "为什么功能这么少？",
+                    answer = "bdFun无意对标其他任何第三方哔哩哔哩客户端，仅为个人学习研究项目，一切功能与视觉上的设计，均从个人角度出发，以简洁美观为核心，提供所见即所得的直观体验。",
                 )
                 HelpFeedbackRow()
-                HelpQaRow(
-                    question = "为什么我非常卡顿？",
-                    answer = "请注意是否安装了 Release 包，Debug 专用于测试与日志抓取，不是日常用包。",
-                )
             }
         }
     }
@@ -96,36 +102,28 @@ private fun HelpFeedbackRow() {
         )
         Spacer(Modifier.height(4.dp))
         Text(
-            text = "请加入 Telegram 群组，或在 GitHub 上提交 Issue。",
+            text = "请加入 Telegram 群组或 QQ 群（$BdFunQqGroup），也可以在 GitHub 上提交 Issue。",
             color = colors.onBackgroundVariant,
             fontSize = 13.sp,
             lineHeight = 19.sp,
         )
         Spacer(Modifier.height(8.dp))
-        Row {
-            Text(
-                text = "Telegram 群组",
-                color = colors.primary,
-                fontSize = 13.sp,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .clickable(interactionSource = null, indication = null) {
-                        open("https://t.me/+tQrDYf-hb702ZjM1")
-                    }
-                    .padding(horizontal = 6.dp, vertical = 3.dp),
-            )
-            Spacer(Modifier.width(10.dp))
-            Text(
-                text = "GitHub Issue",
-                color = colors.primary,
-                fontSize = 13.sp,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .clickable(interactionSource = null, indication = null) {
-                        open("https://github.com/QxTeak/bdFun")
-                    }
-                    .padding(horizontal = 6.dp, vertical = 3.dp),
-            )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            HelpFeedbackLink("Telegram 群组") { open("https://t.me/+tQrDYf-hb702ZjM1") }
+            HelpFeedbackLink("QQ 群组") { openSettingsQqGroup(context) }
+            HelpFeedbackLink("GitHub Issue") { open("https://github.com/QxTeak/bdFun/issues") }
         }
     }
+}
+
+@Composable
+private fun HelpFeedbackLink(label: String, onClick: () -> Unit) {
+    Text(
+        text = label,
+        color = MiuixTheme.colorScheme.primary,
+        fontSize = 13.sp,
+        modifier = Modifier.clip(RoundedCornerShape(6.dp))
+            .clickable(interactionSource = null, indication = null, onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 3.dp),
+    )
 }

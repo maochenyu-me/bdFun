@@ -15,7 +15,8 @@ fun BindPlayerLifecycle(
     backgroundPlay: () -> Boolean,
     continueAfterVideoExit: () -> Boolean,
 ) {
-    val activity = LocalContext.current as? Activity
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    val activity = (lifecycleOwner as? Activity) ?: (LocalContext.current as? Activity)
     DisposableEffect(playback) {
         val pauseHook: (Boolean) -> Unit = { allowResume ->
             // 相关推荐/个人主页跳转前会同步 pauseAll；记住原本正在播，
@@ -24,7 +25,8 @@ fun BindPlayerLifecycle(
             val tick = playback.refresh()
             val wasPlaying = playbackIntentIsPlaying(tick.ended, tick.playWhenReady) &&
                 tick.phase != PlaybackPhase.Idle
-            page.setPendingResume(if (allowResume && wasPlaying) ({ playback.play() }) else null)
+            if (!allowResume) page.setPendingResume(null)
+            else if (wasPlaying) page.setPendingResume { playback.play() }
             playback.pause()
         }
         page.registerPause(activity, pauseHook)
@@ -34,7 +36,6 @@ fun BindPlayerLifecycle(
         }
     }
     // 关闭「后台播放」后，App 退到后台立即暂停；回到前台只恢复自动暂停的那次。
-    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             when (event) {
@@ -47,6 +48,12 @@ fun BindPlayerLifecycle(
                     }
                 }
                 androidx.lifecycle.Lifecycle.Event.ON_STOP -> {
+                    val leavingPage = activity?.isFinishing == true
+                    if (leavingPage && activity?.intent?.getBooleanExtra("fromVideoPage", false) == true) {
+                        page.setPendingResume(null)
+                        playback.pause()
+                        return@LifecycleEventObserver
+                    }
                     // 即使开着后台播放，系统/新媒体页也可能因音频焦点把原播放器暂停；
                     // 先登记续播动作，回到本页再按实际 playWhenReady 决定是否 play。
                     // 播完不算在播，否则切后台再回来会自动从头重播。
@@ -56,7 +63,6 @@ fun BindPlayerLifecycle(
                     }
                     // 画中画 / 正在关闭视频页且开了「退出视频页后继续播放」时不能暂停；
                     // 只有「App 退到后台且后台播放关闭」才真正暂停。
-                    val leavingPage = activity?.isFinishing == true
                     val inPip = activity?.isInPictureInPictureMode == true
                     if (!backgroundPlay() && !inPip &&
                         !(leavingPage && continueAfterVideoExit())

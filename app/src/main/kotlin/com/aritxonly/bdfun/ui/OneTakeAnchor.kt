@@ -68,7 +68,7 @@ class OneTakeAnchor internal constructor() {
     }
 
     /** 只在真正起飞时换算一次：布局坐标 → 屏幕矩形。 */
-    private fun screenRect(): Rect? {
+    internal fun screenRect(): Rect? {
         val coords = coordinates?.takeIf { it.isAttached } ?: return null
         val view = hostView ?: return null
         val bounds = coords.boundsInRoot()

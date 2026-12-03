@@ -24,8 +24,37 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 internal fun CommentComposerBody(
     content: CommentComposerContent, actions: CommentComposerActions,
-    material: CommentComposerMaterial, modifier: Modifier,
+    material: CommentComposerMaterial, modifier: Modifier, expandedVideoStyle: Boolean, showSyncToDynamic: Boolean,
+    field: @Composable (Boolean) -> Unit,
 ) {
+    if (expandedVideoStyle) {
+        val raise = if (com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings.current.bottomBarRaise)
+            TeakChromeDefaults.RaisedBottomBarExtra else 0.dp
+        MorphingComposerSheet(
+            expanded = content.snapshot.editing, showEmoji = content.snapshot.showEmoji, bottomRaise = raise,
+            modifier = modifier, field = field,
+            collapsedAction = {
+                com.aritxonly.teak.common.material.TeakGlassIconButton(
+                    onClick = actions::toggleEmojiFromBar, size = 46.dp,
+                    recipe = material.recipe, backdrop = material.backdrop,
+                ) {
+                    com.aritxonly.teak.common.icons.AppGlyph(
+                        com.aritxonly.teak.common.icons.LucideIcons.FaceGrinning,
+                        MiuixTheme.colorScheme.onBackgroundVariant, size = 19.dp)
+                }
+            },
+            toolbar = { ExpandedCommentActions(content, actions, showSyncToDynamic) },
+            onPickEmoji = actions::pickEmoji,
+            status = {
+                if (content.snapshot.failed || content.snapshot.uploading) {
+                    Text(if (content.snapshot.uploading) "图片上传中…" else "发送失败，请确认已登录后重试",
+                        color = MiuixTheme.colorScheme.onBackgroundVariant, fontSize = 11.sp,
+                        modifier = Modifier.padding(start = 16.dp, top = 5.dp))
+                }
+            },
+        )
+        return
+    }
     val showEmoji = content.snapshot.showEmoji
     val uploading = content.snapshot.uploading
     val failed = content.snapshot.failed
@@ -58,7 +87,7 @@ internal fun CommentComposerBody(
                 )
             }
 
-            CommentComposerRow(content, actions, material)
+            CommentComposerRow(content, actions, material, field, expandedVideoStyle)
             if (failed || uploading) {
                 Text(
                     text = if (uploading) "图片上传中…" else "发送失败，请确认已登录后重试",

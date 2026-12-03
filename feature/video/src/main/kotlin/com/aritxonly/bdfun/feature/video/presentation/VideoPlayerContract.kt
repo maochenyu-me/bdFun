@@ -17,12 +17,9 @@ data class VideoPlayerPresentation(
     val resumePositionMs: Long, val immersiveStatusBar: Boolean, val pictureInPicture: Boolean,
     /** 竖屏视频：全屏留在竖屏、换竖屏骨架，画中画用 9:16。 */
     val portraitVideo: Boolean = false,
-    /**
-     * 用户点了展开：朝向请求与系统栏要立刻按它走，不能等转屏落地。
-     *
-     * [fullscreen] 是呈现值，横屏视频从竖屏点展开时要等窗口真的横过来才翻。
-     */
+    /** 用户点了展开时立即驱动方向请求；[fullscreen] 表示实际呈现状态。 */
     val fullscreenIntent: Boolean = fullscreen,
+    val related: List<VideoItem> = emptyList(),
 )
 class VideoTransportActions(
     val onPlayStateChanged: (Boolean) -> Unit, val onPageSelected: (VideoPage) -> Unit,
@@ -41,11 +38,9 @@ class VideoInteractionActions(
 )
 class VideoNavigationActions(
     val onToggleFullscreen: () -> Unit, val onBackClick: () -> Unit, val onHomeClick: () -> Unit,
-    /**
-     * [本地修改] 听视频是否交给 Music 页；返回 true 表示已接管，上游逻辑不再执行。
-     * 默认 false，未接线时行为与上游一致；上游合并时保留此参数。
-     */
     val onOpenMusicListen: () -> Boolean = { false },
+    val onRelatedClick: (VideoItem) -> Unit = {},
+    val onAuthorClick: () -> Unit = {},
 )
 class VideoPlayerActions(
     val transport: VideoTransportActions, val interaction: VideoInteractionActions, val navigation: VideoNavigationActions,

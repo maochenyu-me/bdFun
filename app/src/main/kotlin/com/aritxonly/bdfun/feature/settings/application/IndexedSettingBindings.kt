@@ -78,6 +78,8 @@ private fun playbackMappings(repository: SettingsRepository) = mapOf(
         { repository.playback.defaultPlaybackSpeed = (it as SettingValue.Decimal).value }),
     "show_fullscreen_time" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.showFullscreenTime) },
         { repository.playback.showFullscreenTime = (it as SettingValue.Flag).value }),
+    "show_fullscreen_recommendations" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.showFullscreenRecommendations) },
+        { repository.playback.showFullscreenRecommendations = (it as SettingValue.Flag).value }),
     "show_fullscreen_actions" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.showFullscreenActions) },
         { repository.playback.showFullscreenActions = (it as SettingValue.Flag).value }),
     "show_comment_count" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.showCommentCount) },

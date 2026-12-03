@@ -1,21 +1,24 @@
 package com.aritxonly.bdfun
 
-import com.aritxonly.bdfun.navigation.createRouteIntent
 import android.app.Activity
 import android.app.ActivityOptions
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Rect
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.view.PixelCopy
 import android.view.View
+import com.aritxonly.bdfun.core.navigation.Route
 import com.aritxonly.bdfun.data.VideoItem
+import com.aritxonly.bdfun.feature.video.application.VideoBrowsingState
+import com.aritxonly.bdfun.navigation.VivoSharedViewTransition
+import com.aritxonly.bdfun.navigation.createRouteIntent
 import java.lang.reflect.Method
 
 /**
@@ -58,26 +61,30 @@ object TeakOneTake {
         foregroundColor: Int = 0,
         fallback: () -> Unit,
     ) {
-        openWith(context, anchor, radiusPx, foregroundColor, fallback) { activity, opts ->
-            val intent = createRouteIntent(activity,
-                com.aritxonly.bdfun.core.navigation.Route.Video(video.bvid, video.aid, video,
-                    fromVideoPage = activity is VideoActivity))
-            // 非小米机型走的是公开缩略图放大，系统不会反着收回去；
-            // 把起飞点写进 Intent，退出时由 OneTakeExit 按同一组参数倒放。
-            val handoff = resolveMethod() == null && anchor != null
-            if (handoff) {
-                OneTakeExit.putExtras(intent, activity, anchor)
+        openWith(context, anchor, radiusPx, foregroundColor, fallback) { activity ->
+            createRouteIntent(activity, Route.Video(video.bvid, video.aid, video, fromVideoPage = activity is VideoActivity))
+        }
+    }
+
+    internal fun openBrowsingVideo(
+        activity: VideoActivity,
+        anchor: Rect?,
+        radiusPx: Float,
+        snapshot: VideoBrowsingState,
+        useWindowThumbnail: Boolean = false,
+        fallback: () -> Unit,
+    ) {
+        if (!useWindowThumbnail && resolveMethod() == null) {
+            BrowsingCardTransition.start(activity, anchor, radiusPx, fallback)
+            return
+        }
+        openWith(activity, anchor, radiusPx, 0, fallback,
+            addExitHandoff = false, onLaunched = activity::finishWithoutOneTake,
+        ) { source ->
+            Intent(source, VideoActivity::class.java).apply {
+                source.intent?.extras?.let { putExtras(it) }
+                VideoBrowsingHandoff.attach(this, snapshot)
             }
-            val options = opts.toBundle()
-            trace(
-                "launch mode=route-intent source=${activity.javaClass.simpleName} target=VideoActivity " +
-                    "animType=${options.getInt("android:activity.animType", -1)} " +
-                    "flags=${intent.flags} anchor=$anchor exitHandoff=$handoff " +
-                    "orientation=${activity.resources.configuration.orientation} " +
-                    "smallestWidth=${activity.resources.configuration.smallestScreenWidthDp} " +
-                    "requestedOrientation=${activity.requestedOrientation} " +
-                    "window=${activity.windowManager.currentWindowMetrics.bounds}")
-            activity.startActivity(intent, options)
         }
     }
 
@@ -91,13 +98,8 @@ object TeakOneTake {
         foregroundColor: Int = 0,
         fallback: () -> Unit,
     ) {
-        openWith(context, anchor, radiusPx, foregroundColor, fallback) { activity, opts ->
-            val intent = createRouteIntent(activity,
-                com.aritxonly.bdfun.core.navigation.Route.Feed(dynamic.id, dynamic))
-            if (resolveMethod() == null && anchor != null) {
-                OneTakeExit.putExtras(intent, activity, anchor)
-            }
-            activity.startActivity(intent, opts.toBundle())
+        openWith(context, anchor, radiusPx, foregroundColor, fallback) { activity ->
+            createRouteIntent(activity, Route.Feed(dynamic.id, dynamic))
         }
     }
 
@@ -107,7 +109,9 @@ object TeakOneTake {
         radiusPx: Float,
         foregroundColor: Int,
         fallback: () -> Unit,
-        launch: (Activity, ActivityOptions) -> Unit,
+        addExitHandoff: Boolean = true,
+        onLaunched: () -> Unit = {},
+        intentFor: (Activity) -> Intent,
     ) {
         Log.d(TAG, "openWith 进入 anchor=$anchor radius=$radiusPx")
         val activity = findActivity(context)
@@ -124,60 +128,90 @@ object TeakOneTake {
             fail("卡片位置还没算出来", fallback)
             return
         }
-        val m = resolveMethod()
-        // 非小米机型只能走公开的缩略图放大动画，系统不会替我们切圆角；
-        // 这里按设备真实圆角预先把截图裁好，放大到全屏时圆角正好等于屏幕圆角。
-        val deviceCornerPx = com.aritxonly.bdfun.ui.viewCornerRadiusPx(decor)
-
-        // 截图必须走 PixelCopy：Compose 的界面用 view.draw() 画出来是空的
-        captureByPixelCopy(activity, decor, anchor) { thumb ->
-            if (thumb == null) {
+        // Compose 卡片没有独立的原生 View，用同一次 PixelCopy 的像素和坐标描述它。
+        captureByPixelCopy(activity, decor, anchor) { card ->
+            if (card == null) {
                 fail("截图失败", fallback)
                 return@captureByPixelCopy
             }
-            if (m == null) {
-                startPublic(
-                    activity, decor, anchor,
-                    thumb.withDisplayCorners(deviceCornerPx, decor.width), launch, fallback,
-                )
-            } else {
-                start(activity, m, decor, anchor, radiusPx, foregroundColor, thumb, launch) {
-                    startPublic(activity, decor, anchor, thumb, launch, fallback)
-                }
+            val intent = intentFor(activity)
+            val vivo = VivoSharedViewTransition.prepare(
+                intent, card.bitmap, card.screenBounds, card.windowBounds, radiusPx, foregroundColor,
+            )
+            if (vivo != null) {
+                trace("path=vivo-shared-view")
+                val (preparedIntent, options) = vivo
+                launch(activity, intent, options, card.screenBounds, fallback, preparedIntent, onLaunched = onLaunched)
+                return@captureByPixelCopy
             }
+            val method = resolveMethod()
+            val openPublic = {
+                startPublic(activity, intent, decor, card, withExitHandoff = addExitHandoff && method == null,
+                    fallback = fallback, onLaunched = onLaunched)
+            }
+            val xiaomi = method?.let { privateOptions(it, decor, card.screenBounds, radiusPx, foregroundColor, card.bitmap) }
+            if (xiaomi == null) openPublic()
+            else launch(activity, intent, xiaomi, card.screenBounds, openPublic, onLaunched = onLaunched)
         }
     }
 
-    /** 非厂商系统也保留连续缩略图过渡，坐标转换到启动 View。 */
-    private fun startPublic(
-        activity: Activity, decor: View, anchor: Rect, thumb: Bitmap,
-        launch: (Activity, ActivityOptions) -> Unit, fallback: () -> Unit,
+    private fun launch(
+        activity: Activity, intent: Intent, options: ActivityOptions, anchor: Rect, fallback: () -> Unit,
+        preparedIntent: Intent = intent, exitHandoff: Boolean = false, onLaunched: () -> Unit,
     ) {
         try {
-            val location = IntArray(2)
-            decor.getLocationOnScreen(location)
-            val options = ActivityOptions.makeThumbnailScaleUpAnimation(
-                decor, thumb, anchor.left - location[0], anchor.top - location[1],
-            )
-            trace( "path=public-thumbnail")
-            launch(activity, options)
-        } catch (error: Exception) {
-            Log.w(TAG, "公开缩略图过渡启动失败", error)
-            fallback()
+            val bundle = options.toBundle()
+            trace(
+                "launch mode=route-intent source=${activity.javaClass.simpleName} " +
+                    "target=${intent.component?.className?.substringAfterLast('.')} " +
+                    "animType=${bundle.getInt("android:activity.animType", -1)} flags=${intent.flags} anchor=$anchor exitHandoff=$exitHandoff " +
+                    "orientation=${activity.resources.configuration.orientation} " +
+                    "smallestWidth=${activity.resources.configuration.smallestScreenWidthDp} " +
+                    "requestedOrientation=${activity.requestedOrientation} " +
+                    "window=${activity.windowManager.currentWindowMetrics.bounds}")
+            activity.startActivity(preparedIntent, bundle)
+            onLaunched()
+        } catch (error: ActivityNotFoundException) {
+            fail("系统无法解析转场路由：${error.message}", fallback)
+        } catch (error: IllegalArgumentException) {
+            fail("系统拒绝转场参数：${error.message}", fallback)
         }
     }
 
-    private fun start(
-        activity: Activity,
+    /** 公开缩略图动画的起点相对启动 View；没有厂商圆角处理时，沿用设备圆角裁剪。 */
+    private fun startPublic(
+        activity: Activity, intent: Intent, decor: View, card: CapturedCard, withExitHandoff: Boolean,
+        fallback: () -> Unit, onLaunched: () -> Unit,
+    ) {
+        val anchor = card.screenBounds
+        val options = try {
+            val location = IntArray(2)
+            decor.getLocationOnScreen(location)
+            val thumbnail = if (withExitHandoff) {
+                card.bitmap.withDisplayCorners(com.aritxonly.bdfun.ui.viewCornerRadiusPx(decor), decor.width)
+            } else card.bitmap
+            ActivityOptions.makeThumbnailScaleUpAnimation(
+                decor, thumbnail, anchor.left - location[0], anchor.top - location[1],
+            )
+        } catch (error: Exception) {
+            Log.w(TAG, "公开缩略图过渡创建失败", error)
+            fail("系统没给出动画选项", fallback)
+            return
+        }
+        // 公开缩略图转场由源页接手退场；厂商原生返回不携带通用退场标记。
+        if (withExitHandoff) OneTakeExit.putExtras(intent, activity, anchor)
+        trace("path=public-thumbnail")
+        launch(activity, intent, options, anchor, fallback, exitHandoff = withExitHandoff, onLaunched = onLaunched)
+    }
+
+    private fun privateOptions(
         m: Method,
         decor: View,
         anchor: Rect,
         radiusPx: Float,
         foregroundColor: Int,
         thumb: Bitmap,
-        launch: (Activity, ActivityOptions) -> Unit,
-        fallback: () -> Unit,
-    ) {
+    ): ActivityOptions? {
         try {
             val handler = Handler(Looper.getMainLooper())
             val opts = m.invoke(
@@ -193,45 +227,37 @@ object TeakOneTake {
                 ANIM_SCALED_THUMB,
             ) as? ActivityOptions
             if (opts == null) {
-                fail("系统没给出动画选项", fallback)
-                return
+                return null
             }
             trace(
                 "path=private requestedType=$ANIM_SCALED_THUMB " +
                     "returnedType=${opts.toBundle().getInt("android:activity.animType", -1)}")
             Log.d(TAG, "系统动画启动 rect=$anchor r=$radiusPx thumb=${thumb.width}x${thumb.height}")
-            launch(activity, opts)
+            return opts
         } catch (t: Throwable) {
-            Log.w(TAG, "启动失败", t)
-            fail("启动失败：${t.javaClass.simpleName}", fallback)
+            Log.w(TAG, "创建小米转场失败", t)
+            return null
         }
     }
 
-    /** 用 PixelCopy 抓窗口里卡片那一块的像素（API 26+）。 */
-    private fun captureByPixelCopy(
+    internal data class CapturedCard(val bitmap: Bitmap, val screenBounds: Rect, val windowBounds: Rect)
+
+    internal fun captureByPixelCopy(
         activity: Activity,
         decor: View,
         anchor: Rect,
-        onDone: (Bitmap?) -> Unit,
+        onDone: (CapturedCard?) -> Unit,
     ) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-            onDone(captureByDraw(decor, anchor))
-            return
-        }
-        val loc = IntArray(2)
-        decor.getLocationOnScreen(loc)
-        val src = Rect(
-            anchor.left - loc[0],
-            anchor.top - loc[1],
-            anchor.right - loc[0],
-            anchor.bottom - loc[1],
-        )
-        // 夹到窗口范围内
-        val win = Rect(0, 0, decor.width, decor.height)
-        if (!src.intersect(win) || src.width() <= 0 || src.height() <= 0) {
+        val location = IntArray(2)
+        decor.getLocationOnScreen(location)
+        val visible = Rect(location[0], location[1], location[0] + decor.width, location[1] + decor.height)
+        if (!visible.intersect(anchor)) {
             onDone(null)
             return
         }
+        val src = Rect(visible).apply { offset(-location[0], -location[1]) }
+        decor.getLocationInWindow(location)
+        src.offset(location[0], location[1])
         val bitmap = try {
             Bitmap.createBitmap(src.width(), src.height(), Bitmap.Config.ARGB_8888)
         } catch (t: Throwable) {
@@ -241,11 +267,11 @@ object TeakOneTake {
         try {
             PixelCopy.request(
                 activity.window,
-                src,
+                Rect(src),
                 bitmap,
                 { result ->
                     if (result == PixelCopy.SUCCESS) {
-                        onDone(bitmap)
+                        onDone(CapturedCard(bitmap, visible, src))
                     } else {
                         Log.w(TAG, "PixelCopy 失败 result=$result")
                         onDone(null)
@@ -256,27 +282,6 @@ object TeakOneTake {
         } catch (t: Throwable) {
             Log.w(TAG, "PixelCopy 抛错", t)
             onDone(null)
-        }
-    }
-
-    /** 兜底方案：直接画（普通 View 能用，Compose 可能画不出来）。 */
-    private fun captureByDraw(root: View, anchor: Rect): Bitmap? {
-        val w = root.width
-        val h = root.height
-        if (w <= 0 || h <= 0) return null
-        return try {
-            val full = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-            root.draw(Canvas(full))
-            val loc = IntArray(2)
-            root.getLocationOnScreen(loc)
-            val l = (anchor.left - loc[0]).coerceIn(0, w - 1)
-            val t = (anchor.top - loc[1]).coerceIn(0, h - 1)
-            val r = (anchor.right - loc[0]).coerceIn(l + 1, w)
-            val b = (anchor.bottom - loc[1]).coerceIn(t + 1, h)
-            Bitmap.createBitmap(full, l, t, r - l, b - t)
-        } catch (t: Throwable) {
-            Log.w(TAG, "截图失败", t)
-            null
         }
     }
 
@@ -316,7 +321,7 @@ object TeakOneTake {
     }
 
     /** Compose 里拿到的 Context 常常被包装过，要一层层剥到底。 */
-    private fun findActivity(context: Context): Activity? {
+    internal fun findActivity(context: Context): Activity? {
         var c: Context? = context
         while (c != null) {
             if (c is Activity) return c

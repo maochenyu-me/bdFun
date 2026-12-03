@@ -19,7 +19,7 @@ internal fun BoxScope.VideoActivityOverlay(
                 com.aritxonly.teak.common.material.LocalTeakBackdrop provides contentBackdrop,
             ) { VideoActivityTabs(layout, ui, pager, scope) }
         },
-        replyBar = { modifier -> CommentReplyBar(modifier = modifier) },
+        replyBar = { modifier -> CommentReplyBar(modifier = modifier, expandedVideoStyle = true) },
         thread = {
             val page = LocalVideoPageState.current
             CommentThreadOverlaySlot(onSeek = { positionMs -> page.requestSeek(positionMs) })

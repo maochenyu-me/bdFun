@@ -1,5 +1,7 @@
 package com.aritxonly.bdfun
 
+import com.aritxonly.bdfun.openInAppWebPage
+
 import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.Modifier
 import com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings
@@ -21,18 +23,12 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.spaceArticleItems(
             modifier = tabEnterModifier,
             onClick = {
                 if (useNative) {
-                    // [本地修改] 专栏适配开启时进应用内阅读页；关闭时保持原来的浏览器外跳。
                     runCatching {
                         context.startActivity(createRouteIntent(context, Route.Article(article.id, title = article.title)))
                     }.onFailure { context.showToast("无法打开专栏") }
                 } else {
                     runCatching {
-                        context.startActivity(
-                            android.content.Intent(
-                                android.content.Intent.ACTION_VIEW,
-                                android.net.Uri.parse("https://www.bilibili.com/read/cv${article.id}"),
-                            ),
-                        )
+                        openInAppWebPage(context, "https://www.bilibili.com/read/cv${article.id}")
                     }.onFailure { context.showToast("无法打开图文") }
                 }
             },

@@ -8,4 +8,5 @@ data class EmoteItem(
     val packageIcon: String = "",
     val type: Int = 1,
     val size: Int = 1,
+    val packageName: String = "",
 )

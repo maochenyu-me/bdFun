@@ -84,6 +84,7 @@ object AppGraph {
     internal fun createQrLogin() = checkNotNull(container) { "AppGraph 尚未初始化" }.createQrLogin()
     internal val richTextDependencies get() = checkNotNull(container) { "AppGraph 尚未初始化" }.richTextDependencies
     internal val mediaControls get() = checkNotNull(container) { "AppGraph 尚未初始化" }.mediaControls
+    internal val videoRepository get() = checkNotNull(container) { "AppGraph 尚未初始化" }.videoRepository
     internal val videoActions get() = checkNotNull(container) { "AppGraph 尚未初始化" }.videoActionsRepository
     internal val recommendationActions
         get() = checkNotNull(container) { "AppGraph 尚未初始化" }.recommendationActions
@@ -104,8 +105,7 @@ object AppGraph {
     internal val cinemaPageState get() = checkNotNull(container) { "AppGraph 尚未初始化" }.cinemaPageState
     internal val cinemaRankState get() = checkNotNull(container) { "AppGraph 尚未初始化" }.cinemaRankState
 
-    // [本地修改] Music 听视频需要读现有仓储；只加转发，不改既有成员与行为。
-    internal val videoRepository get() = checkNotNull(container) { "AppGraph 尚未初始化" }.videoRepository
+    // [本地修改] Music 听视频复用视频播放仓储；只加转发，不改既有行为。
     internal val videoPlaybackRepository get() = checkNotNull(container) { "AppGraph 尚未初始化" }.videoPlaybackRepository
     internal val videoMetadataRepository get() = checkNotNull(container) { "AppGraph 尚未初始化" }.videoMetadataRepository
     /** Music 听视频按需拿一个独立的图书馆仓储（整夹/稍后再看队列）。 */
