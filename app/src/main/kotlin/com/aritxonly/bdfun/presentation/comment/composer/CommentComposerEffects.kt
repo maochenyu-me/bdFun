@@ -1,13 +1,10 @@
 package com.aritxonly.bdfun.ui
 
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.runtime.*
 import com.aritxonly.bdfun.feature.comment.application.CommentComposerStateHolder
 import com.aritxonly.bdfun.input.DismissOnBlank
 import kotlinx.coroutines.delay
 
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun CommentComposerEffects(
     page: VideoPagePresentationState, controller: CommentComposerStateHolder, actions: CommentComposerActions,
@@ -39,15 +36,8 @@ internal fun CommentComposerEffects(
     }
     // 所有收起入口（空白点击、返回键、键盘被返回键收起）都只发这一个请求，
     // 由上面的 LaunchedEffect 统一执行 exit()，动画和收尾时序不会分叉。
-    val requestExit = { page.dismissReply++ }
-    // 键盘可见时按返回，事件先被输入法吃掉，BackHandler 收不到：所以监听「键盘由显示变隐藏」，
-    // 在编辑中时等价于按了返回，直接整体退出输入栏。
-    val imeVisible = WindowInsets.isImeVisible
-    var wasImeVisible by remember { mutableStateOf(imeVisible) }
-    LaunchedEffect(imeVisible, page.replyEditing) {
-        if (wasImeVisible && !imeVisible && page.replyEditing && !controller.state.value.showEmoji && !controller.state.value.showMentionPicker && !imagePickerOpen) requestExit()
-        wasImeVisible = imeVisible
-    }
+    val requestExit: () -> Unit = { page.dismissReply++ }
+    ComposerImeDismissEffect(page.replyEditing, page.replyAuxiliary || imagePickerOpen, requestExit)
     // 按返回键和点空白处走同一个收起请求，动画与收尾时序完全一致。
     androidx.activity.compose.BackHandler(enabled = page.replyEditing || page.replyTarget.name != null) {
         requestExit()

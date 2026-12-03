@@ -46,7 +46,7 @@ internal val playerEndedRecommendationSlots = PlayerEndedRecommendationSlots(
         MiuixTheme(colors = hyperDarkColors()) {
             // 整行都用作播放入口，包含署名和原菜单位置。
             CompositionLocalProvider(LocalVideoCardMorphMenu provides null) {
-                RelatedRow(item = item, onClick = onClick, horizontalPadding = 0.dp, animateOpen = false)
+                RelatedRow(item = item, onClick = onClick, horizontalPadding = 0.dp, fromPlaybackEnd = true)
             }
         }
     },

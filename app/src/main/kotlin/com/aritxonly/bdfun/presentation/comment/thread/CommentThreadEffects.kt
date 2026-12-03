@@ -2,12 +2,12 @@ package com.aritxonly.bdfun.ui
 
 import androidx.compose.runtime.*
 import com.aritxonly.bdfun.core.model.comment.CommentItem
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 
 @Composable
 internal fun CommentThreadEffects(
     runtime: CommentThreadRuntime, input: CommentThreadInput, viewport: CommentThreadViewport,
-    allReplies: List<CommentItem>, navigation: CommentThreadNavigation,
+    allReplies: List<CommentItem>, latestLocalRpid: Long, localRevision: Long, navigation: CommentThreadNavigation,
 ) {
     val listState = runtime.listState
     val comment = input.comment
@@ -51,7 +51,7 @@ internal fun CommentThreadEffects(
             // 先把“已消费”写掉再滚，闪灰必须无条件执行，否则就会出现偶发不闪。
             try {
                 // 前面有「原评论」和「共 N 条评论」两个 item。
-                runCatching { listState.animateScrollToItem(index + 2) }
+                runCatching { listState.animateScrollToItem(threadListKeys(allReplies).indexOf(focusRpid)) }
                     .getOrElse { if (it is kotlinx.coroutines.CancellationException) throw it }
             } finally {
                 runtime.flash(focusRpid)
@@ -62,6 +62,19 @@ internal fun CommentThreadEffects(
             // 目标回复确实不在列表里（已删除/被折叠）：至少闪一下它所在的根评论楼。
             runtime.transient.consumedFocusRpid = focusRpid
             runtime.flash(comment.rpid)
+        }
+    }
+
+    val currentReplies by rememberUpdatedState(allReplies)
+    LaunchedEffect(runtime.controller, localRevision) {
+        if (localRevision == 0L || latestLocalRpid <= 0L) return@LaunchedEffect
+        val reply = snapshotFlow { currentReplies.firstOrNull { it.rpid == latestLocalRpid } }
+            .first { it != null } ?: return@LaunchedEffect
+        if (shouldScrollToLocalThreadReply(reply, comment.rpid)) {
+            val index = threadListKeys(currentReplies).indexOf(latestLocalRpid)
+            try { listState.animateScrollToItem(index) } finally { runtime.flash(latestLocalRpid) }
+        } else {
+            runtime.flash(latestLocalRpid)
         }
     }
 

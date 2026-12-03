@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.aritxonly.teak.common.theme.LocalTeakContentColors
 import com.aritxonly.bdfun.core.model.feed.FeedItem
+import com.aritxonly.bdfun.ui.CommentEditorScrim
 import com.aritxonly.bdfun.ui.CommentReplyBar
 import com.aritxonly.bdfun.ui.CommentThreadBackdropLayers
 import com.aritxonly.bdfun.ui.CommentThreadOverlaySlot
@@ -48,18 +49,10 @@ internal fun FeedDetailContent(
                 discEndPadding = 0.dp,
             ),
             slots = ActivityPageSlots(
-                overlay = {
+                topOverlay = {
                     CommentThreadBackdropLayers(pageState.commentThreadVisible, thread = { CommentThreadOverlaySlot() }) {
                         // 编辑中铺一层全屏点击层：点页面任何位置都先收起输入框，和视频页一致。
-                        if (pageState.replyEditing) {
-                            Box(
-                                modifier = Modifier
-                                    .matchParentSize()
-                                    .clickable(interactionSource = null, indication = null) {
-                                        pageState.dismissReply++
-                                    },
-                            )
-                        }
+                        CommentEditorScrim(pageState.replyEditing, pageState.replyAuxiliary) { pageState.dismissReply++ }
                         CommentReplyBar(modifier = Modifier.align(Alignment.BottomCenter), expandedVideoStyle = true, showSyncToDynamic = false)
                     }
                 },

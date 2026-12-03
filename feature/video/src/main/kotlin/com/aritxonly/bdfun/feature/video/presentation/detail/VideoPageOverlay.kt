@@ -1,9 +1,6 @@
 package com.aritxonly.bdfun.ui
 
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -88,16 +85,11 @@ private fun androidx.compose.foundation.layout.BoxScope.VideoActivityReplyLayer(
     // [commentSheetOpen] 是竖屏底部评论面板：它不在 pager 里，pager 停在简介页（进度 0），
     // 既不能等 commentSettled，也不能跟着 commentProgress 位移，否则输入框会被整条推出屏幕。
     if (!fs && (commentVisible.value || commentSheetOpen)) {
-        // 编辑中：铺一层全屏点击层，点空白处直接退出（同时杜绝点击穿透到播放器）。
-        // 只在评论页真正落位后挂，避免刚滑一半就抢走 pager 的手势。
-        if (VideoPageBus.replyEditing && (commentSettled.value || commentSheetOpen)) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clickable(interactionSource = null, indication = null) {
-                        VideoPageBus.dismissReply++
-                    },
-            )
+        // 编辑中：铺一层遮罩，点空白处退出（同时杜绝点击穿透到播放器）。
+        // 上游版还跟随 IME 动画淡出、支持表情/提及面板。
+        // 本地竖屏评论面板不在 pager 里（进度恒 0），它一展开就该可用，所以 commentSheetOpen 也放行。
+        if (commentSettled.value || commentSheetOpen) {
+            CommentEditorScrim(VideoPageBus.replyEditing, VideoPageBus.replyAuxiliary) { VideoPageBus.dismissReply++ }
         }
         // 长按评论弹出的下拉是独立 Dialog 窗口，层级本来就在输入栏之上；
         // 不能再因为菜单打开把人输入栏淡出，否则用户会以为输入框被吞了。
@@ -133,20 +125,7 @@ private fun androidx.compose.foundation.layout.BoxScope.VideoActivityInputLayer(
     var danmakuInputOpen by ui.danmakuInputOpen
     // 发弹幕输入
     if (danmakuInputOpen && !fs) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .pointerInput(Unit) {
-                    awaitPointerEventScope {
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            val down = event.changes.firstOrNull { it.pressed }
-                            if (down != null) VideoPageBus.danmakuInputClose++
-                            event.changes.forEach { it.consume() }
-                        }
-                    }
-                },
-        )
+        CommentEditorScrim(true) { VideoPageBus.danmakuInputClose++ }
         slots.inputBar(
             { danmakuInputOpen = false },
             Modifier

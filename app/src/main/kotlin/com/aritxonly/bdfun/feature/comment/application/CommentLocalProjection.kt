@@ -41,15 +41,8 @@ internal fun localCommentItem(
     ),
 )
 
-/**
- * 折叠回复展示顺序：本地刚发出的回复放最前，服务端预览保持原顺序并去重。
- * 下一次页面刷新/重置时本地条目消失，由接口返回的正常顺序接管。
- */
+/** 本地回复追加在已有预览之后，重复 rpid 只显示一次。 */
 internal fun mergePreviewReplies(
     server: List<CommentItem>,
     local: List<CommentItem>,
-): List<CommentItem> {
-    if (local.isEmpty()) return server
-    val localIds = local.mapTo(HashSet()) { it.rpid }
-    return (local + server.filterNot { it.rpid in localIds }).distinctBy { it.rpid }
-}
+): List<CommentItem> = (server + local).distinctBy { it.rpid }

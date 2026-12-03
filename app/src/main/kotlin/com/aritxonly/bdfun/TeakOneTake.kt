@@ -46,12 +46,7 @@ object TeakOneTake {
         com.aritxonly.bdfun.data.LogCollector.record(TAG, message)
     }
 
-    /**
-     * 用系统动画打开视频页。
-     * @param anchor 卡片在**屏幕坐标系**里的矩形（px）
-     * @param radiusPx 卡片圆角（px）
-     * @param fallback 拿不到条件时退回普通跳转
-     */
+    /** 起点使用卡片在屏幕坐标系中的矩形及圆角；没有起点时交给普通跳转。 */
     @JvmStatic
     fun openVideo(
         context: Context,
@@ -73,6 +68,7 @@ object TeakOneTake {
         snapshot: VideoBrowsingState,
         useWindowThumbnail: Boolean = false,
         foregroundColor: Int = 0,
+        drawFallback: Boolean = false,
         fallback: () -> Unit,
     ) {
         if (!useWindowThumbnail && resolveMethod() == null) {
@@ -81,8 +77,20 @@ object TeakOneTake {
         }
         openWith(activity, anchor, radiusPx, foregroundColor, fallback,
             addExitHandoff = false, onLaunched = activity::finishBrowsingReplacement,
-            xiaomiIntent = if (useWindowThumbnail && snapshot.current?.returnAnchor != null) {
-                { intent -> Intent(intent).apply { VideoBrowsingHandoff.attach(this, snapshot, activity) } }
+            nativeReturnIntent = if (useWindowThumbnail && snapshot.current?.returnAnchor != null) {
+                { intent -> Intent(intent).apply {
+                    OneTakeExit.clearExtras(this)
+                    VideoBrowsingHandoff.attach(this, snapshot, activity)
+                } }
+            } else null,
+            onUnsupported = if (drawFallback && snapshot.current?.returnAnchor != null) {
+                { prepared, card ->
+                    OneTakeExit.putExtras(prepared, activity, card.screenBounds)
+                    BrowsingCardTransition.startCaptured(activity, card, radiusPx) {
+                        val options = ActivityOptions.makeCustomAnimation(activity, 0, 0)
+                        launch(activity, prepared, options, card.screenBounds, fallback, onLaunched = {})
+                    }
+                }
             } else null,
         ) { source ->
             Intent(source, VideoActivity::class.java).apply {
@@ -115,10 +123,10 @@ object TeakOneTake {
         fallback: () -> Unit,
         addExitHandoff: Boolean = true,
         onLaunched: () -> Unit = {},
-        xiaomiIntent: ((Intent) -> Intent)? = null,
+        nativeReturnIntent: ((Intent) -> Intent)? = null,
+        onUnsupported: ((Intent, CapturedCard) -> Unit)? = null,
         intentFor: (Activity) -> Intent,
     ) {
-        Log.d(TAG, "openWith 进入 anchor=$anchor radius=$radiusPx")
         val activity = findActivity(context)
         if (activity == null) {
             fail("拿不到 Activity（${context.javaClass.simpleName}）", fallback)
@@ -140,27 +148,32 @@ object TeakOneTake {
                 return@captureByPixelCopy
             }
             val intent = intentFor(activity)
-            val vivo = VivoSharedViewTransition.prepare(
-                intent, card.bitmap, card.screenBounds, card.windowBounds, radiusPx, foregroundColor,
-            )
-            if (vivo != null) {
-                trace("path=vivo-shared-view")
-                val (preparedIntent, options) = vivo
-                launch(activity, intent, options, card.screenBounds, fallback, preparedIntent, onLaunched = onLaunched)
-                return@captureByPixelCopy
-            }
             val method = resolveMethod()
+            val prepared = nativeReturnIntent?.invoke(intent) ?: intent
             val openPublic = {
-                startPublic(activity, intent, decor, card, withExitHandoff = addExitHandoff && method == null,
-                    fallback = fallback, onLaunched = onLaunched)
+                if (onUnsupported != null) {
+                    onUnsupported(prepared, card)
+                } else {
+                    startPublic(activity, intent, decor, card, withExitHandoff = addExitHandoff,
+                        fallback = fallback, onLaunched = onLaunched)
+                }
             }
+            val afterNativeLaunch = if (nativeReturnIntent != null) ({}) else onLaunched
+            val vivo = VivoSharedViewTransition.isVivoDevice
+            fun openSharedView(): Boolean {
+                val (sharedIntent, options) = VivoSharedViewTransition.prepare(
+                    prepared, card.bitmap, card.screenBounds, card.windowBounds, radiusPx, foregroundColor,
+                ) ?: return false
+                trace(if (vivo) "path=vivo-shared-view" else "path=alliance-shared-view")
+                launch(activity, intent, options, card.screenBounds, openPublic, sharedIntent, onLaunched = afterNativeLaunch)
+                return true
+            }
+            if (vivo && openSharedView()) return@captureByPixelCopy
             val xiaomi = method?.let { privateOptions(it, decor, card.screenBounds, radiusPx, foregroundColor, card.bitmap) }
-            if (xiaomi == null) {
+            if (xiaomi != null) {
+                launch(activity, intent, xiaomi, card.screenBounds, openPublic, prepared, onLaunched = afterNativeLaunch)
+            } else if (vivo || !openSharedView()) {
                 openPublic()
-            } else {
-                val prepared = xiaomiIntent?.invoke(intent) ?: intent
-                launch(activity, intent, xiaomi, card.screenBounds, openPublic, prepared,
-                    onLaunched = if (xiaomiIntent != null) ({}) else onLaunched)
             }
         }
     }
@@ -242,7 +255,6 @@ object TeakOneTake {
             trace(
                 "path=private requestedType=$ANIM_SCALED_THUMB " +
                     "returnedType=${opts.toBundle().getInt("android:activity.animType", -1)}")
-            Log.d(TAG, "系统动画启动 rect=$anchor r=$radiusPx thumb=${thumb.width}x${thumb.height}")
             return opts
         } catch (t: Throwable) {
             Log.w(TAG, "创建小米转场失败", t)

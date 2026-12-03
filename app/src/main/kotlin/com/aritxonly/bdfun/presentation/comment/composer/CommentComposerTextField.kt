@@ -24,7 +24,9 @@ import com.aritxonly.bdfun.BrandPink
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-internal fun CommentComposerTextField(content: CommentComposerContent, actions: CommentComposerActions, expanded: Boolean = false) {
+internal fun CommentComposerTextField(content: CommentComposerContent, actions: CommentComposerActions,
+    expanded: Boolean = false) {
+    val inputStyle = if (expanded) ComposerTextStyle.copy(fontSize = CommentTypography.bodySize, lineHeight = CommentTypography.bodyLineHeight) else ComposerTextStyle
     val colors = MiuixTheme.colorScheme
     val draft = content.snapshot.draft
     val emotes = LocalRichTextDependencies.current.emotes
@@ -32,6 +34,10 @@ internal fun CommentComposerTextField(content: CommentComposerContent, actions: 
     var textLayout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val pendingPreview = content.pendingPreview
     val focusRequester = content.focusRequester
+    val placeholderText = content.replyName?.let { name ->
+        val excerpt = content.replyMessage.takeIf { expanded && it.isNotBlank() }
+        "回复 @$name：" + excerpt?.let { "（$it）" }.orEmpty()
+    } ?: "发一条友善的评论"
     var field by remember { mutableStateOf(TextFieldValue(draft, selection = TextRange(draft.length))) }
     LaunchedEffect(draft) {
         if (field.text != draft) field = TextFieldValue(draft, selection = TextRange(draft.length))
@@ -53,7 +59,7 @@ internal fun CommentComposerTextField(content: CommentComposerContent, actions: 
             onTextLayout = { textLayout = it },
             singleLine = false,
             maxLines = 5,
-            textStyle = ComposerTextStyle.copy(color = colors.onBackground),
+            textStyle = inputStyle.copy(color = if (expanded) androidx.compose.ui.graphics.Color(0xFF202020) else colors.onBackground),
             cursorBrush = SolidColor(BrandPink),
             modifier = Modifier
                 .fillMaxWidth()
@@ -68,14 +74,14 @@ internal fun CommentComposerTextField(content: CommentComposerContent, actions: 
                     ComposerEmoteDecoration(transformation, textLayout, field.selection.end, placeholder = {
                         if (field.text.isEmpty()) {
                             Text(
-                                text = content.replyName?.let { "回复 @$it：" }
-                                    ?: "发一条友善的评论",
-                                color = if (com.aritxonly.teak.common.theme.LocalTeakControlEmphasis.current) {
+                                text = placeholderText,
+                                color = if (expanded) androidx.compose.ui.graphics.Color(0xFF777777)
+                                else if (com.aritxonly.teak.common.theme.LocalTeakControlEmphasis.current) {
                                     colors.onBackground.copy(alpha = 0.78f)
                                 } else colors.onBackgroundVariant,
                                 // 和输入态使用同一套字体度量，避免一输入文字就像换了个更细的输入框。
-                                style = ComposerTextStyle,
-                                maxLines = 1,
+                                style = inputStyle,
+                                maxLines = if (expanded) 3 else 1,
                             )
                         }
                     }, inner = inner)

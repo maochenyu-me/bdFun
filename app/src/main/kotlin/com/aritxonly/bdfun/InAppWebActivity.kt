@@ -13,31 +13,30 @@ import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.viewinterop.AndroidView
-import com.aritxonly.bdfun.ui.TeakBareTheme
+import com.aritxonly.bdfun.ui.ActivityDiscOptions
+import com.aritxonly.bdfun.ui.ActivityPageOptions
+import com.aritxonly.bdfun.ui.ActivityPageSlots
+import com.aritxonly.bdfun.ui.TeakActivityScaffold
 import com.aritxonly.bdfun.ui.syncSystemBarIcons
 import com.aritxonly.teak.common.chrome.TeakChromeDefaults
-import com.aritxonly.teak.common.chrome.TeakTopOverlay
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.aritxonly.teak.common.chrome.isWideFoldTopBar
+import top.yukonga.miuix.kmp.basic.TopAppBarDefaults
 
 internal fun openInAppWebPage(context: Context, url: String) {
     val uri = Uri.parse(url)
@@ -90,10 +89,13 @@ class InAppWebActivity : ComponentActivity() {
         }
         page = webView
         setContent {
-            TeakBareTheme(AppGraph.settings) { dark, _ ->
-                SideEffect { syncSystemBarIcons(dark) }
-                InAppWebPage(webView, pageTitle, onBackPressedDispatcher::onBackPressed)
+            val dark = when (AppGraph.settings.darkMode) {
+                1 -> false
+                2 -> true
+                else -> isSystemInDarkTheme()
             }
+            SideEffect { syncSystemBarIcons(dark) }
+            InAppWebPage(webView, pageTitle, onBackPressedDispatcher::onBackPressed)
         }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -130,25 +132,32 @@ class InAppWebActivity : ComponentActivity() {
 
 @Composable
 private fun InAppWebPage(webView: WebView, title: String, onBack: () -> Unit) {
-    val colors = MiuixTheme.colorScheme
-    Column(
-        Modifier.fillMaxSize()
-            .background(colors.background)
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
-    ) {
-        TeakTopOverlay(revealed = true, onBack = onBack, center = {
-            Text(
-                text = title,
-                color = colors.onBackground,
-                fontSize = TeakChromeDefaults.SmallTitleFontSize,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(
-                    horizontal = TeakChromeDefaults.TopBarButtonSize + TeakChromeDefaults.TopOverlayItemSpacing,
-                ),
-            )
-        })
-        AndroidView(factory = { webView }, modifier = Modifier.fillMaxWidth().weight(1f))
-    }
+    TeakActivityScaffold(
+        settings = AppGraph.settings,
+        onBack = onBack,
+        options = ActivityPageOptions(
+            title = title,
+            backRevealed = true,
+            titleAlwaysVisible = true,
+            topBarMaterialProgress = 1f,
+            showScrollTop = false,
+            limitContentWidth = false,
+        ),
+        disc = ActivityDiscOptions(showBackgroundDisc = false),
+        // WebView 自己负责硬件合成，放到页面录制层外，避免重录 Chromium 帧时闪烁。
+        slots = ActivityPageSlots(overlay = { InAppWebContent(webView) }),
+    ) {}
+}
+
+@Composable
+private fun InAppWebContent(webView: WebView) {
+    val barHeight = if (isWideFoldTopBar()) TopAppBarDefaults.CollapsedHeight
+        else TeakChromeDefaults.TopOverlayHeight
+    AndroidView(
+        factory = { webView },
+        modifier = Modifier.fillMaxSize()
+            .statusBarsPadding()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+            .padding(top = barHeight),
+    )
 }

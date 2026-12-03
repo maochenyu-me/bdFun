@@ -2,8 +2,11 @@ package com.aritxonly.bdfun.ui
 
 import androidx.compose.runtime.*
 import com.aritxonly.bdfun.core.model.comment.CommentMention
+import com.aritxonly.bdfun.feature.comment.application.commentPostTarget
 import com.aritxonly.bdfun.feature.comment.application.threadReplyMessage
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 @Composable
 internal fun CommentPageEffects(runtime: CommentPageRuntime, layout: CommentScreenLayout) {
@@ -17,6 +20,11 @@ internal fun CommentPageEffects(runtime: CommentPageRuntime, layout: CommentScre
     val emotes = LocalRichTextDependencies.current.emotes
     LaunchedEffect(Unit) { emotes.ensure() }
     LaunchedEffect(runtime.list) { runtime.list.reset(request.query()) }
+    LaunchedEffect(runtime.list) {
+        runtime.list.state.map { it.loading }.distinctUntilChanged().collect { loading ->
+            if (loading) runtime.threadController?.clearLocal()
+        }
+    }
     CommentPaginationEffect(runtime)
     CommentSenderEffect(runtime)
     CommentFocusEffect(runtime)
@@ -43,11 +51,11 @@ private fun CommentSenderEffect(runtime: CommentPageRuntime) {
     val request = runtime.request
     val page = runtime.page
     val ui = runtime.ui
-    DisposableEffect(runtime.actions, page) {
+    DisposableEffect(runtime) {
         if (request.commentType == 1) page.aid = request.aid
         val sender: suspend (String, String?, Boolean, Map<String, Long>) -> Boolean = sender@ { text, pictures, syncToDynamic, selectedMentions ->
-            val root = page.replyTarget.root
-            val parent = page.replyTarget.parent
+            val visibleRoot = ui.replySheetTarget?.rpid?.takeIf { ui.replySheetVisible } ?: 0L
+            val (root, parent) = commentPostTarget(page.replyTarget.root, page.replyTarget.parent, visibleRoot)
             val targetName = page.replyTarget.name
             val targetMid = page.replyTarget.mid
             // 回复楼里的某个人而不是楼主时，正文明确写出对象，否则服务端只会显示成回复楼主。
@@ -61,52 +69,27 @@ private fun CommentSenderEffect(runtime: CommentPageRuntime) {
             val atNameToMid = selectedMentions.filterKeys { "@$it" in text } + replyMention
             val mentions = atNameToMid.map { (name, mid) -> CommentMention(mid, name) }
             val result = runtime.actions.post(message, root, parent, pictures, atNameToMid, syncToDynamic)
-            if (result == null) false else {
-                page.dependencies.sentHistory.record("comment", text, request.bvid, request.title)
-                page.replyTarget.clear()
-                currentCoroutineContext().ensureActive()
-                if (!runtime.actions.isActive) return@sender false
-                if (root <= 0L && parent <= 0L) {
-                    // 新主评论不立刻整页重载：先本地钉在主评论区第一条并闪灰，
-                    // 等下一次刷新/重置才回到 API 的正常排序位置。
-                    val local = runtime.localComment(message, result, mentions = mentions)
-                    runtime.list.prependLocal(local)
-                    // 主评论区不在顶端时先回到顶端，不然新评论还在屏幕外。
-                    runCatching { runtime.listState.animateScrollToItem(0) }
-                    currentCoroutineContext().ensureActive()
-                    if (!runtime.actions.isActive) return@sender false
+                ?: return@sender false
+            currentCoroutineContext().ensureActive()
+            if (!runtime.actions.isActive) return@sender false
+            page.dependencies.sentHistory.record("comment", text, request.bvid, request.title)
+            val local = runtime.localComment(message, result, root, parent, mentions)
+            if (root <= 0L) {
+                runtime.list.prependLocal(local)
+                runtime.scope.launch {
+                    runtime.listState.animateScrollToItem(0)
                     runtime.flashComment(local.rpid)
-                } else {
-                    // 回复别人的评论：先直接出现在对应根评论的折叠预览里并闪灰；
-                    // 根评论已翻页翻出去时才退回原来的重载 + 定位。
-                    val local = runtime.localComment(message, result, root, parent, mentions)
-                    val attached = runtime.list.addLocalPreviewReply(root, local)
-                    if (attached) {
-                        runCatching { runtime.listState.animateScrollToItem(0) }
-                        currentCoroutineContext().ensureActive()
-                        if (!runtime.actions.isActive) return@sender false
-                        runtime.flashComment(local.rpid)
-                    } else {
-                        runtime.list.reload()
-                        currentCoroutineContext().ensureActive()
-                        if (!runtime.actions.isActive) return@sender false
-                        val index = if (result > 0) runtime.list.state.value.items.indexOfFirst { it.rpid == result } else -1
-                        runCatching {
-                            if (index >= 0) runtime.listState.animateScrollToItem(index + 1)
-                            else runtime.listState.animateScrollToItem(0)
-                        }
-                        currentCoroutineContext().ensureActive()
-                        if (!runtime.actions.isActive) return@sender false
-                    }
                 }
-                // 楼中楼展开时也要看到刚发的回复：同一根评论的回复列表重新拉一次。
-                if (root > 0L && ui.replySheetVisible && ui.replySheetTarget?.rpid == root) {
-                    runtime.replies.reload()
-                    currentCoroutineContext().ensureActive()
+            } else {
+                val attached = runtime.list.addLocalPreviewReply(root, local)
+                val visibleThread = runtime.threadController?.takeIf {
+                    ui.replySheetVisible && ui.replySheetTarget?.rpid == root && it.isActive
                 }
-                runtime.context.showToast("回复成功")
-                true
+                if (visibleThread != null) visibleThread.addLocal(local)
+                else if (attached) runtime.flashComment(local.rpid)
             }
+            runtime.context.showToast("回复成功")
+            true
         }
         page.commentSender = sender
         onDispose { if (page.commentSender === sender) page.commentSender = null }

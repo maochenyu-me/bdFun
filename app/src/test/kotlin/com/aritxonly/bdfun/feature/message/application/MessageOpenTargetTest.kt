@@ -28,7 +28,7 @@ class MessageOpenTargetTest {
                 ),
             ), MessageFeedKind.Reply))
         }
-        assertEquals(MessageOpenTarget.Feed, messageOpenTarget(item.copy(
+        assertEquals(MessageOpenTarget.Feed("10000000000", 0, 0), messageOpenTarget(item.copy(
             navigation = item.navigation.copy(
                 aid = 10_000_000_000,
                 businessId = 17,
@@ -37,13 +37,35 @@ class MessageOpenTargetTest {
     }
 
     @Test fun nonVideoBusinessUsesFeedEvenWithBvid() {
-        assertEquals(MessageOpenTarget.Feed, messageOpenTarget(item.copy(
+        assertEquals(MessageOpenTarget.Feed(null, 0, 0), messageOpenTarget(item.copy(
             navigation = item.navigation.copy(
                 aid = 0,
                 bvid = "BV1",
                 businessId = 2,
             ),
         ), MessageFeedKind.Like))
+    }
+
+    @Test fun opusDetailDeepLinkTakesPriorityForLikesAndReplies() {
+        val dynamic = item.copy(navigation = item.navigation.copy(
+            nativeUri = "bilibili://opus/detail/1073543151725051921?comment_root_id=11&comment_secondary_id=22",
+            rootRpid = 11,
+            targetRpid = 22,
+        ))
+        for (kind in listOf(MessageFeedKind.Like, MessageFeedKind.Reply)) {
+            assertEquals(MessageOpenTarget.Feed("1073543151725051921", 11, 22), messageOpenTarget(dynamic, kind))
+        }
+    }
+
+    @Test fun dynamicWebAndCommentLinksOpenWithoutVideoIdentifiers() {
+        for (link in listOf(
+            "https://www.bilibili.com/opus/321#reply11",
+            "https://t.bilibili.com/321",
+            "bilibili://comment?oid=321&comment_type=17",
+        )) {
+            val dynamic = item.copy(navigation = item.navigation.copy(aid = 0, nativeUri = link, rootRpid = 11))
+            assertEquals(MessageOpenTarget.Feed("321", 11, 11), messageOpenTarget(dynamic, MessageFeedKind.Reply))
+        }
     }
 
     @Test fun videoBusinessAcceptsBvidAndRejectsMissingBothIdentifiers() {

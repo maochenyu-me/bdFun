@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.data.VideoItem
 
 internal val LocalRelatedVideoTransition =
-    staticCompositionLocalOf<((VideoItem, android.graphics.Rect?, Float) -> Unit)?> { null }
+    staticCompositionLocalOf<((VideoItem, android.graphics.Rect?, Float, Boolean) -> Unit)?> { null }
 
 /**
  * 相关推荐 / 空间投稿共用的视频行。
@@ -30,6 +30,7 @@ internal fun RelatedRow(
     /** 视频页由外层列表控制左右留白时为 16dp；空间投稿页已自己给过留白，传 0。 */
     horizontalPadding: Dp = 16.dp,
     animateOpen: Boolean = true,
+    fromPlaybackEnd: Boolean = false,
 ) {
     val context = LocalContext.current
     val oneTake = rememberOneTakeAnchor()
@@ -42,7 +43,7 @@ internal fun RelatedRow(
             onClick = {
                 when {
                     !animateOpen -> onClick()
-                    browsingTransition != null -> browsingTransition(item, oneTake.screenRect(), radiusPx)
+                    browsingTransition != null -> browsingTransition(item, oneTake.screenRect(), radiusPx, fromPlaybackEnd)
                     else -> oneTake.open(context, item, radiusPx, fallback = onClick)
                 }
             },

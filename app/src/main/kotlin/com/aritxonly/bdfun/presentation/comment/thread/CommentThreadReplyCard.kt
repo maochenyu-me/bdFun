@@ -14,6 +14,7 @@ internal fun CommentThreadReplyCard(
 ) {
     val page = LocalVideoPageState.current
     val likes = page.dependencies.comments.likes
+    val menuTarget = if (reply.root > 0L) reply else reply.copy(extras = reply.extras.copy(root = threadRoot.rpid))
     // 与主评论区一致：平铺评论行，没有圆角卡片；高亮从楼中楼共享目标里判断。
     // 长按/省略号也走主评论区同一个形变菜单（锚点从省略号或手指位置展开）。
     Box(
@@ -35,10 +36,10 @@ internal fun CommentThreadReplyCard(
                 },
                 onReply = { replyToThread(page, threadRoot.rpid, reply) },
                 onLongPress = { bounds, state ->
-                    runtime.menu.open(reply, state, Offset(bounds.left, bounds.top))
+                    runtime.menu.open(menuTarget, state, Offset(bounds.left, bounds.top))
                 },
                 onMore = { _, state ->
-                    runtime.menu.open(reply, state, null)
+                    runtime.menu.open(menuTarget, state, null)
                 },
                 onOpenReplies = {},
                 onReplyToReply = { target -> replyToThread(page, threadRoot.rpid, target) },

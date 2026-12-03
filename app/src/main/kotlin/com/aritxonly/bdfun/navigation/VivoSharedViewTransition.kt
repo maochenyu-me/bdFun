@@ -14,6 +14,9 @@ import com.itgsa.animation.sharedview.ViewAnimationManager
 internal object VivoSharedViewTransition {
     private const val TAG = "TeakOneTake"
 
+    val isVivoDevice: Boolean
+        get() = isVivoBrand(Build.BRAND) || isVivoBrand(Build.MANUFACTURER)
+
     private val listener = object : ViewAnimationListener {
         override fun onAnimationStart(animMode: Int) { Log.i(TAG, "shared-view start mode=$animMode") }
         override fun onAnimationEnd(animMode: Int) { Log.i(TAG, "shared-view end mode=$animMode") }
@@ -28,7 +31,6 @@ internal object VivoSharedViewTransition {
         radiusPx: Float,
         backgroundColor: Int,
     ): Pair<Intent, ActivityOptions>? {
-        if (!isVivoBrand(Build.BRAND) && !isVivoBrand(Build.MANUFACTURER)) return null
         return try {
             val protocol = ViewAnimationManager.isViewAnimationSupported()
             if (protocol <= 0) {

@@ -22,9 +22,9 @@ internal fun PrivateChatExpandedActions(content: PrivateChatComposerContent, act
                 modifier = Modifier.size(30.dp).clickable { actions.onClearImage() })
         }
         Spacer(Modifier.weight(1f))
-        ComposerIconButton(ComposerIcon.Emoji, colors.onBackgroundVariant, actions.onToggleEmoji)
-        ComposerIconButton(ComposerIcon.Mention, colors.onBackgroundVariant) { actions.onDraftChange(content.draft + "@") }
-        ComposerIconButton(ComposerIcon.Image, colors.onBackgroundVariant, actions.onPickImage)
+        ComposerIconButton(ComposerIcon.Emoji, androidx.compose.ui.graphics.Color(0xFF666666), actions.onToggleEmoji)
+        ComposerIconButton(ComposerIcon.Mention, androidx.compose.ui.graphics.Color(0xFF666666)) { actions.onDraftChange(content.draft + "@") }
+        ComposerIconButton(ComposerIcon.Image, androidx.compose.ui.graphics.Color(0xFF666666), actions.onPickImage)
         Spacer(Modifier.width(4.dp))
         ComposerPublishButton("发送", enabled, actions.onSend)
     }

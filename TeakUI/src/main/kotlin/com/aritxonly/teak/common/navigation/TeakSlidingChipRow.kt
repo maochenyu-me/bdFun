@@ -79,6 +79,7 @@ data class TeakChip(val key: Any, val label: String)
  * 底色和胶囊都画在同一层 draw 里，首帧就得知道坐标，否则会先闪一帧没有底色的标签。
  *
  * [bleed] 用来抵消外层内容边距，让这一行能一直滚到屏幕边缘再被裁切（0 表示不扩）。
+ * [contentStartPadding] 留在滚动区域内，让首枚标签经过这段空间时仍能完整绘制。
  * [elasticTravel] 让指示器接触时拉伸标签，并支持在标签间拖动选择。
  */
 @Composable
@@ -94,6 +95,8 @@ fun TeakSlidingChipRow(
     verticalPadding: Dp = 0.dp,
     fontSize: TextUnit = 13.sp,
     elasticTravel: Boolean = false,
+    contentStartPadding: Dp = 0.dp,
+    chipBackgroundColor: Color? = null,
 ) {
     if (chips.isEmpty()) return
     val colors = MiuixTheme.colorScheme
@@ -109,7 +112,8 @@ fun TeakSlidingChipRow(
     val gapPx = with(density) { spacing.roundToPx() }
     val heightPx = with(density) { height.toPx() }
     // 走 bleed 时首枚胶囊还要再让出 bleed*2，和原来的横向卡片行同一套几何。
-    val startPx = with(density) { (bleed * 2).toPx() }.toInt()
+    val startSpace = bleed * 2 + contentStartPadding
+    val startPx = with(density) { startSpace.roundToPx() }
     val chipWidths = remember(chips, labelStyle, density) {
         chips.map {
             measurer.measure(AnnotatedString(it.label), labelStyle, maxLines = 1).size.width + padPx * 2
@@ -135,7 +139,7 @@ fun TeakSlidingChipRow(
     }
     val latestChips by rememberUpdatedState(chips)
     val latestOnSelect by rememberUpdatedState(onSelect)
-    val chipBackground = colors.surfaceContainer
+    val chipBackground = chipBackgroundColor ?: colors.surfaceContainer
     val indicatorColor = colors.primary.copy(alpha = 0.92f)
     val scrollState = rememberScrollState()
 
@@ -158,7 +162,7 @@ fun TeakSlidingChipRow(
                 modifier = Modifier.height(height).then(dragModifier),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Spacer(Modifier.width(bleed * 2))
+                Spacer(Modifier.width(startSpace))
                 chips.forEachIndexed { index, chip ->
                     TeakChipLabel(
                         chip = chip,

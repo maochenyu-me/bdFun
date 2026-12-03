@@ -63,6 +63,7 @@ internal fun PrivateChatRoot(session: MessageSession, onBack: (() -> Unit)? = nu
                                 ?.let { context.showToast(it) }
                         } },
                     ),
+                    imagePickerOpen = ui.imagePickerOwner === controller,
                 )
             }
         },

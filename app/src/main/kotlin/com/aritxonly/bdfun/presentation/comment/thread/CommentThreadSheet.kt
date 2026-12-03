@@ -35,6 +35,10 @@ internal fun CommentThreadSheet(
     fullscreenProgress: State<Float>? = null,
 ) {
     val thread = rememberCommentThreadRuntime(input)
+    DisposableEffect(runtime, thread.controller) {
+        runtime.threadController = thread.controller
+        onDispose { if (runtime.threadController === thread.controller) runtime.threadController = null }
+    }
     val state by key(thread.controller) { thread.controller.state.collectAsState() }
     val page = LocalVideoPageState.current
     val navBottom = rememberNavigationBarBottom()
@@ -59,10 +63,10 @@ internal fun CommentThreadSheet(
     }
     if (!input.visible && progress <= 0.005f) return
     val connection = rememberCommentThreadCollapseConnection(page)
-    val allReplies = remember(input.replies, state.extra, state.deleted) {
-        mergeThreadReplies(input.replies, state.extra, state.deleted)
+    val allReplies = remember(input.replies, input.sortHot, state.extra, state.deleted) {
+        mergeThreadReplies(orderThreadReplies(input.replies, input.sortHot), state.extra, state.deleted)
     }
-    CommentThreadEffects(thread, input, viewport, allReplies, navigation)
+    CommentThreadEffects(thread, input, viewport, allReplies, state.latestLocalRpid, state.localRevision, navigation)
     // 展开页里的根评论、回复行共用同一个高亮目标；定位失败时也能退化到根评论。
     androidx.compose.runtime.CompositionLocalProvider(
         LocalCommentFlashTarget provides CommentFlashTarget(

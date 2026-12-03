@@ -72,5 +72,17 @@ class VideoBrowsingStateHolderTest {
         assertEquals(null, returned.restoredAnchor)
     }
 
+    @Test
+    fun recommendationReturnKeepsAnchorOnlyForAnimatedEntry() {
+        val browsing = VideoBrowsingStateHolder { 0L }
+        browsing.start(video("A"))
+        val anchor = VideoReturnAnchor("A", 20, 30, 180, 110, 0, 400, 800, 0, 0)
+        browsing.restore(requireNotNull(browsing.snapshotAfterOpen(video("B"), true, anchor)))
+        assertTrue(requireNotNull(browsing.state.value.current).forceAutoPlay)
+        assertEquals(anchor, browsing.snapshotAfterBack()?.restoredAnchor)
+        browsing.open(video("C"), true)
+        assertEquals(null, browsing.snapshotAfterBack()?.restoredAnchor)
+    }
+
     private fun video(bvid: String) = VideoItem(bvid, 0, bvid, "", "", "", 0, 0, 0, 0, 0)
 }

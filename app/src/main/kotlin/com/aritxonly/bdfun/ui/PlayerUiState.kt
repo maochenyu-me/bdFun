@@ -100,6 +100,7 @@ internal class VideoPagePresentationState(
                 danmakuProgressMs = value,
             ),
         ) }
+    override var replyAuxiliary by mutableStateOf(false)
     override var replyEditing: Boolean
         get() = snapshot.replyEditing
         set(value) = update { it.copy(
@@ -275,10 +276,12 @@ internal class VideoPagePresentationState(
         var parent: Long
             get() = page.replyParent
             set(value) { page.replyParent = value }
-        fun set(name: String, mid: Long, root: Long, parent: Long) {
+        val message: String get() = page.snapshot.reply.replyMessage
+        fun set(name: String, mid: Long, root: Long, parent: Long, message: String = "") {
             page.update { it.copy(
                 reply = it.reply.copy(
                     replyName = name,
+                    replyMessage = message,
                     replyMid = mid,
                     replyRoot = root,
                     replyParent = parent,
@@ -288,6 +291,7 @@ internal class VideoPagePresentationState(
         fun clear() { page.update { it.copy(
             reply = it.reply.copy(
                 replyName = null,
+                replyMessage = "",
                 replyMid = 0L,
                 replyRoot = 0L,
                 replyParent = 0L,

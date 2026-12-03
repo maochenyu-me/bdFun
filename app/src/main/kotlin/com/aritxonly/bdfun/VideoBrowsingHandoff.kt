@@ -9,14 +9,14 @@ import com.aritxonly.bdfun.feature.video.application.VideoBrowsingState
 internal class VideoBrowsingHandoff private constructor(
     private var payload: Payload?,
 ) : Binder() {
-    class Payload(val snapshot: VideoBrowsingState, val xiaomiParent: WeakReference<VideoActivity>?)
+    class Payload(val snapshot: VideoBrowsingState, val transitionParent: WeakReference<VideoActivity>?)
 
     companion object {
         private const val EXTRA_HANDOFF = "com.aritxonly.bdfun.BROWSING_HANDOFF"
         private const val STATE = "state"
 
-        fun attach(intent: Intent, snapshot: VideoBrowsingState, xiaomiParent: VideoActivity? = null) {
-            val payload = Payload(snapshot, xiaomiParent?.let { WeakReference(it) })
+        fun attach(intent: Intent, snapshot: VideoBrowsingState, transitionParent: VideoActivity? = null) {
+            val payload = Payload(snapshot, transitionParent?.let { WeakReference(it) })
             intent.putExtra(EXTRA_HANDOFF, Bundle().apply { putBinder(STATE, VideoBrowsingHandoff(payload)) })
         }
 

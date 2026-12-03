@@ -10,6 +10,7 @@ internal data class CommentComposerContent(
     val snapshot: CommentComposerUiState,
     val pendingPreview: Uri?,
     val replyName: String?,
+    val replyMessage: String,
     val focusRequester: FocusRequester,
 )
 internal data class CommentComposerMaterial(val recipe: GlassMaterialRecipe, val backdrop: Backdrop?)

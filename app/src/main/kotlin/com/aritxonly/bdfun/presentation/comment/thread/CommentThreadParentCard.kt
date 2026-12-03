@@ -51,6 +51,6 @@ internal fun CommentThreadParentCard(
 
 /** 楼中楼的回复统一回到主评论区那个输入框：根固定为楼中楼根评论，父为被回复者。 */
 internal fun replyToThread(page: VideoPagePresentationState, rootRpid: Long, target: CommentItem) {
-    page.replyTarget.set(target.uname, target.mid, rootRpid, target.rpid)
+    page.replyTarget.set(target.uname, target.mid, rootRpid, target.rpid, target.message)
     page.requestReplyFocus++
 }

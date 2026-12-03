@@ -103,6 +103,27 @@ class CommentListStateHolderTest {
         assertTrue(holder.state.value.items.first { it.rpid == 1L }.previewReplies.isEmpty())
     }
 
+    @Test fun previewAppendDeleteAndReloadKeepServerOrderAndCounts() = runBlocking {
+        val root = item(1).copy(replyCount = 2, extras = item(1).extras.copy(previewReplies = listOf(item(11), item(12))))
+        val fake = Fake().apply { load = { _, page -> Outcome.Success(CommentPage(
+            if (page == 1) listOf(root) else listOf(root, item(2)), page, page == 2, 9)) } }
+        val holder = CommentListStateHolder(fake, query); holder.reset()
+        assertTrue(holder.addLocalPreviewReply(1, item(13)))
+        assertTrue(holder.addLocalPreviewReply(1, item(13)))
+        assertEquals(listOf(11L, 12L, 13L), holder.state.value.items.first().previewReplies.map { it.rpid })
+        assertEquals(3, holder.state.value.items.first().replyCount)
+        holder.loadMore()
+        assertEquals(listOf(11L, 12L, 13L), holder.state.value.items.first().previewReplies.map { it.rpid })
+        assertTrue(holder.removePreviewReply(1, 12))
+        assertFalse(holder.removePreviewReply(1, 12))
+        assertFalse(holder.removePreviewReply(2, 13))
+        assertEquals(listOf(11L, 13L), holder.state.value.items.first().previewReplies.map { it.rpid })
+        assertEquals(2, holder.state.value.items.first().replyCount)
+        holder.reload()
+        assertEquals(listOf(11L, 12L), holder.state.value.items.first().previewReplies.map { it.rpid })
+        assertEquals(2, holder.state.value.items.first().replyCount)
+    }
+
     @Test fun missingRootRejectsLocalPreviewInsteadOfInventingOne() = runBlocking {
         val fake = Fake().apply { load = { _, page -> Outcome.Success(CommentPage(listOf(item(1)), page, true, 1)) } }
         val holder = CommentListStateHolder(fake, query); holder.reset()

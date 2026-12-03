@@ -1015,6 +1015,12 @@ window.SETTINGS_CATALOG = [
         "title": "动态页",
         "settings": [
           {
+            "pref_name": "dynamic_update_reminder",
+            "type": "switch",
+            "title": "动态更新提醒",
+            "default": true
+          },
+          {
             "pref_name": "dynamic_auto_play",
             "type": "switch",
             "title": "动态视频自动播放",

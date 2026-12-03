@@ -6,8 +6,8 @@ import com.aritxonly.bdfun.feature.video.application.VideoBrowsingStateHolder
 
 internal class VideoBrowsingViewModel : ViewModel() {
     val stateHolder = VideoBrowsingStateHolder()
-    var xiaomiParent: java.lang.ref.WeakReference<com.aritxonly.bdfun.VideoActivity>? = null
-    var xiaomiChildKey: String? = null
+    var transitionParent: java.lang.ref.WeakReference<com.aritxonly.bdfun.VideoActivity>? = null
+    var transitionChildKey: String? = null
 
     override fun onCleared() {
         stateHolder.clear()
@@ -20,5 +20,5 @@ internal class VideoBrowsingPageActions(
     val hasPreviousVideo: Boolean,
     val isCellular: () -> Boolean,
     val onRemoveVisit: (String) -> Unit,
-    val playRelatedTransition: (VideoItem, android.graphics.Rect?, Float) -> Unit,
+    val playRelatedTransition: (VideoItem, android.graphics.Rect?, Float, Boolean) -> Unit,
 )

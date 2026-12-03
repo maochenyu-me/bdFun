@@ -52,6 +52,7 @@ internal fun CommentThreadSheetFor(runtime: CommentPageRuntime, layout: CommentS
             ),
             navigation = CommentThreadNavigation(
                 onToggleSort = { runtime.scope.launch {
+                    runtime.threadController?.clearLocal()
                     runtime.replies.reset(request.query(sheetTarget.rpid, !state.query.sortHot))
                 } },
                 onLoadMore = { runtime.loadReplySheetPage(sheetTarget, state.page + 1, state.query.sortHot) },

@@ -30,9 +30,9 @@ internal fun CommentComposerBody(
     if (expandedVideoStyle) {
         val raise = if (com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings.current.bottomBarRaise)
             TeakChromeDefaults.RaisedBottomBarExtra else 0.dp
-        MorphingComposerSheet(
+        CommentEditorSheet(
             expanded = content.snapshot.editing, showEmoji = content.snapshot.showEmoji, bottomRaise = raise,
-            modifier = modifier, field = field,
+            modifier = modifier, trigger = { ComposerTrigger("发一条友善的评论", actions::openEditor, material.recipe, material.backdrop) }, field = { field(true) },
             collapsedAction = {
                 com.aritxonly.teak.common.material.TeakGlassIconButton(
                     onClick = actions::toggleEmojiFromBar, size = 46.dp,

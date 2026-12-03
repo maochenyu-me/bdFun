@@ -88,6 +88,16 @@ internal class AppearanceSettingsStateHolder(
             prefs.edit().putString("dynamic_feed_tab_order", normalized.joinToString(",")).apply()
         }
 
+    private val dynamicUpdateReminderState =
+        stateCell("dynamicUpdateReminderState", prefs.getBoolean("dynamic_update_reminder", true))
+
+    override var dynamicUpdateReminder: Boolean
+        get() = dynamicUpdateReminderState.value
+        set(value) {
+            dynamicUpdateReminderState.value = value
+            prefs.edit().putBoolean("dynamic_update_reminder", value).apply()
+        }
+
     private val homeCardStyleState = stateCell("homeCardStyleState", prefs.getInt("home_card_style", 0))
 
     /** 大卡自动播放：默认关闭，只有显式打开后才请求预览地址。 */

@@ -78,27 +78,10 @@ class JsonSettingsIndexCodecTest {
         val result = codec.decode(file.readText())
         assertTrue(result.toString(), result is SettingsIndexImport.Success)
         val index = SettingsIndex((result as SettingsIndexImport.Success).categories)
-// 索引项总数：早期 67 项 + 自适应缓冲/独立后台播放入口/预测性返回等 + 备份与恢复页四行
-        // + 首页推荐四行（保留旧推荐/上次刷新提示/定位停留时间/撤销刷新）。
-        // 2026-11-22 贡献者 Moretti815 与 maochenyu-me 是同一人，删掉重复条目后本分支为 84。
-        // 2026-11-25 app 分支合并上游更新后为 100；上游侧同期因索引又加了 6 项但断言没跟上
-        // （写死 73、实际 79），已顺手修正到实际值。
-        // 2026-11-26 新增「评论标签显示评论数」（视频详情与弹幕/评论区）后为 101。
-        // 2026-11-27 新增「评论时间戳跳转」（同一分组）后为 102。
-        // 2026-11-29 新增「首页顶部轮播封面」与「轮播默认播放」两项后为 104。
-        // 2026-11-30 合并上游：新增「大卡自动播放」「大卡自动播放在清晰度」两项，
-        // 同时上游移除了「信息流帧率」（主界面固定 120），净增 1 后为 105。
-        // 2026-11-30 再合并上游 v1.0.7：默认清晰度由一项拆成「无线网络/移动网络」两项（+1），
-        // 本地轮播与大卡自动播放各项都保留，净增 1 后为 106。
-        // 2026-11-30 [本地新增] 新增「隐藏充电专属视频」开关后为 107。
-        // 2026-12-01 [本地修改] 上游 v1.0.8 新增 background_pip，后续设置扩展项累计后合计 115。
-        // [本地新增] 观看与阅读统计开关 watch_stats_enabled（+1）为 116。
-        // 2026-12-02 [本地新增] 专栏适配五个入口开关（article_in_*，+5）为 121。
-        // 2026-12-02 [本地新增] 文集上下篇导航 article_collection_nav（+1）为 122。
-        // 2026-12-02 [本地新增] 文集目录 + 正文大纲（article_collection_catalog/article_outline，+2）为 124。
-        // 2026-12-03 合并上游后移除本地刷新四项（保留旧推荐 / 定位胶囊 / 胶囊停留 / 撤销刷新，-4）为 120，
+// 2026-12-03 合并上游后移除本地刷新四项（保留旧推荐 / 定位胶囊 / 胶囊停留 / 撤销刷新，-4）为 120，
         // 同期上游新增 home_card_auto_play 为 121。小电视下拉动画不涉及设置项。
-        assertEquals(121, index.settings.size)
+        // 2026-12-04 合并上游 4a368eae（评论输入框重构），索引新增 1 项为 122。
+        assertEquals(122, index.settings.size)
         assertEquals("switch", index.settings.getValue("adaptive_buffering").type)
         // 「信息流帧率」已随上游移除：主界面固定 120Hz，不再有 60/自适应入口。
         // 这里反向断言一次，防止合并时把旧项又带回来导致设置页出现死开关。

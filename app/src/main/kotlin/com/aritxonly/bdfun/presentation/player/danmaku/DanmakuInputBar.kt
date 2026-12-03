@@ -42,6 +42,7 @@ fun DanmakuInputBar(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
     LaunchedEffect(page.danmakuInputClose) {
         if (page.danmakuInputClose != closeTokenAtOpen) onDismiss()
     }
+    ComposerImeDismissEffect(editing = true, auxiliary = false, dismiss = onDismiss)
     LaunchedEffect(Unit) { delay(80); runCatching { requester.requestFocus() }; keyboard?.show() }
     fun submit() {
         ui.submitStyled(page.styledDanmakuSender, scope, onDismiss, {
@@ -55,21 +56,22 @@ fun DanmakuInputBar(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
         viewer != null && viewer.mid > 0 && viewer.mid == page.danmakuOwnerMid,
     )
     val colors = MiuixTheme.colorScheme
-    MorphingComposerSheet(
+    CommentEditorSheet(
         expanded = true, showEmoji = false, bottomRaise = 0.dp, modifier = modifier,
+        trigger = {},
         field = {
             Box(Modifier.fillMaxWidth().heightIn(min = 116.dp, max = 160.dp)
-                .background(colors.surfaceContainer, ContinuousCornerShape(18.dp))) {
+                .background(androidx.compose.ui.graphics.Color.White, ContinuousCornerShape(18.dp))) {
                 BasicTextField(
                     value = state.text, onValueChange = ui::edit, singleLine = true,
-                    textStyle = ComposerTextStyle.copy(color = colors.onBackground),
+                    textStyle = ComposerTextStyle.copy(color = androidx.compose.ui.graphics.Color(0xFF202020), fontSize = CommentTypography.bodySize, lineHeight = CommentTypography.bodyLineHeight),
                     cursorBrush = SolidColor(BrandPink),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                     keyboardActions = KeyboardActions(onSend = { submit() }),
                     modifier = Modifier.fillMaxWidth().focusRequester(requester).padding(horizontal = 16.dp, vertical = 12.dp),
                     decorationBox = { inner ->
                         Box {
-                            if (state.text.isEmpty()) Text("发个友善的弹幕见证当下", color = colors.onBackgroundVariant, style = ComposerTextStyle)
+                            if (state.text.isEmpty()) Text("发个友善的弹幕见证当下", color = androidx.compose.ui.graphics.Color(0xFF777777), style = ComposerTextStyle)
                             inner()
                         }
                     },
@@ -79,18 +81,18 @@ fun DanmakuInputBar(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
         collapsedAction = {},
         toolbar = {
             Column(Modifier.fillMaxWidth().heightIn(max = 180.dp).verticalScroll(rememberScrollState())) {
-                ComposerInputSettings(ui, composer, colors.onBackground)
+                ComposerInputSettings(ui, composer, androidx.compose.ui.graphics.Color(0xFF666666))
                 Box(Modifier.fillMaxWidth().clickable(interactionSource = null, indication = null,
                     enabled = state.text.isNotBlank() && !state.sending) { submit() }.padding(8.dp),
                     contentAlignment = Alignment.CenterEnd) {
                     AppGlyph(LucideIcons.SendHorizontalFilled, size = 20.dp,
-                        tint = if (state.text.isBlank() || state.sending) colors.onBackgroundVariant else BrandPink)
+                        tint = if (state.text.isBlank() || state.sending) androidx.compose.ui.graphics.Color(0xFF777777) else BrandPink)
                 }
             }
         },
         onPickEmoji = {},
         status = {
-            if (state.failed) Text("发送失败，请确认已登录后重试", color = colors.onBackgroundVariant,
+            if (state.failed) Text("发送失败，请确认已登录后重试", color = androidx.compose.ui.graphics.Color(0xFF777777),
                 fontSize = 11.sp, modifier = Modifier.padding(start = 16.dp, top = 5.dp))
         },
     )

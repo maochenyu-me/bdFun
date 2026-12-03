@@ -111,6 +111,13 @@ object OneTakeExit {
         intent.putExtra(EXTRA_SCREEN, intArrayOf(screen.width(), screen.height()))
     }
 
+    internal fun clearExtras(intent: Intent) {
+        intent.removeExtra(EXTRA_ANCHOR)
+        intent.removeExtra(EXTRA_SOURCE)
+        intent.removeExtra(EXTRA_ROTATION)
+        intent.removeExtra(EXTRA_SCREEN)
+    }
+
     /** 从启动 Intent 里取回退出所需的起飞信息；任何一项对不上都放弃。 */
     private data class ExitRequest(
         val anchor: Rect,

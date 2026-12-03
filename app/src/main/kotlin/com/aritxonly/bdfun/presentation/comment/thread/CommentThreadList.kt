@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
+import com.aritxonly.teak.common.chrome.TeakMotion
 
 @Composable
 internal fun CommentThreadList(render: CommentThreadRender) {
@@ -50,7 +51,11 @@ internal fun CommentThreadList(render: CommentThreadRender) {
         }
 
         itemsIndexed(allReplies, key = { _, r -> r.rpid }) { _, reply ->
-            CommentThreadReplyCard(reply, content.comment, runtime, transient, callbacks)
+            val placement = if (TeakMotion.enabled) Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)
+                else Modifier
+            Box(placement) {
+                CommentThreadReplyCard(reply, content.comment, runtime, transient, callbacks)
+            }
         }
 
         if (loading) {

@@ -1,5 +1,17 @@
 package com.aritxonly.bdfun.feature.comment.application
 
+internal data class CommentPostTarget(val root: Long, val parent: Long)
+
+/** 展开楼中楼后，通用输入框默认回复楼主；同一楼内点名时保留明确的父评论。 */
+internal fun commentPostTarget(root: Long, parent: Long, visibleThread: Long): CommentPostTarget {
+    val selectedRoot = root.takeIf { it > 0L } ?: parent
+    return if (visibleThread > 0L && (selectedRoot != visibleThread || parent <= 0L)) {
+        CommentPostTarget(visibleThread, visibleThread)
+    } else {
+        CommentPostTarget(selectedRoot, parent)
+    }
+}
+
 /**
  * 楼中楼里回复「不是楼主」的人时，在正文前面带上「回复 @某人 :」。
  *

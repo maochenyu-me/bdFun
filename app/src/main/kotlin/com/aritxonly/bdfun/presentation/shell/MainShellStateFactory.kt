@@ -49,7 +49,9 @@ internal fun rememberMainShellState(background: Color): MainShellState {
     val appScope = rememberCoroutineScope()
     val unreadMessageCount = rememberMainMessageBadge(AppGraph.session.identity)
     val dynamicEntered = ui.dynamicTabRequested && destinations[tabPagerState.settledPage].key == "dynamics"
-    val unreadDynamicCount = rememberDynamicBadge(AppGraph.session.identity, dynamicEntered)
+    val unreadDynamicCount = if (AppGraph.settings.dynamicUpdateReminder) {
+        rememberDynamicBadge(AppGraph.session.identity, dynamicEntered)
+    } else 0
 
     BindMainSessionRefresh()
     // 视频页收起态点「回首页」：主壳可能还在后面的栈里，这里消费一次跨页请求。

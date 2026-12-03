@@ -25,7 +25,7 @@ import kotlinx.coroutines.launch
 internal class CommentMenuStateHolder(
     private val context: Context, private val scope: CoroutineScope,
     private val actions: CommentActionsStateHolder, private val bvid: String,
-    private val onReply: (CommentItem) -> Unit, private val onDelete: (Long) -> Unit,
+    private val onReply: (CommentItem) -> Unit, private val onDelete: (CommentItem) -> Unit,
 ) {
     var target by mutableStateOf<CommentItem?>(null)
         private set
@@ -126,7 +126,7 @@ internal class CommentMenuStateHolder(
         scope.launch {
             val ok = actions.delete(item.rpid)
             if (!actions.isActive) return@launch
-            if (ok) { onDelete(item.rpid); context.showToast("已删除") } else context.showToast("删除失败")
+            if (ok) { onDelete(item); context.showToast("已删除") } else context.showToast("删除失败")
         }
     }
 }

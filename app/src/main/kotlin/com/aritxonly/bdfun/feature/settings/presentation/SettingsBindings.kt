@@ -58,6 +58,11 @@ open class SettingsBindings internal constructor(
         { controller.dynamicFeedTabOrder },
         { controller.dynamicFeedTabOrder = it },
     )
+    override var dynamicUpdateReminder: Boolean by projection.property(
+        "dynamicUpdateReminderState",
+        { controller.dynamicUpdateReminder },
+        { controller.dynamicUpdateReminder = it },
+    )
     override var homeCardStyle: Int by projection.property("homeCardStyleState", { controller.homeCardStyle }, { controller.homeCardStyle = it })
     override var shadowsEnabled: Boolean by projection.property("shadowsState", { controller.shadowsEnabled }, { controller.shadowsEnabled = it })
     override var scrollTopEnabled: Boolean by projection.property("scrollTopEnabledState", { controller.scrollTopEnabled }, { controller.scrollTopEnabled = it })

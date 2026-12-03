@@ -28,6 +28,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 internal fun ExpandedCommentActions(content: CommentComposerContent, actions: CommentComposerActions, showSyncToDynamic: Boolean) {
     val colors = MiuixTheme.colorScheme
+    val foreground = androidx.compose.ui.graphics.Color(0xFF666666)
     val enabled = (content.snapshot.draft.isNotBlank() || content.snapshot.pendingPictures != null) &&
         !content.snapshot.sending && !content.snapshot.uploading
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -36,12 +37,12 @@ internal fun ExpandedCommentActions(content: CommentComposerContent, actions: Co
                 interactionSource = null, indication = null, onValueChange = { actions.toggleSyncToDynamic() })) {
             Checkbox(state = if (content.snapshot.syncToDynamic) ToggleableState.On else ToggleableState.Off,
                 onClick = null, enabled = true, modifier = Modifier.graphicsLayer { scaleX = 0.6f; scaleY = 0.6f }.clearAndSetSemantics {})
-            Text("转到动态", color = colors.onBackgroundVariant, fontSize = 12.sp)
+            Text("转到动态", color = foreground, fontSize = 12.sp)
         }
         Spacer(Modifier.weight(1f))
-        ComposerIconButton(ComposerIcon.Emoji, colors.onBackgroundVariant, actions::toggleVideoEmoji)
-        ComposerIconButton(ComposerIcon.Mention, colors.onBackgroundVariant, actions::insertMention)
-        ComposerIconButton(ComposerIcon.Image, colors.onBackgroundVariant, actions.pickImage)
+        ComposerIconButton(ComposerIcon.Emoji, foreground, actions::toggleVideoEmoji)
+        ComposerIconButton(ComposerIcon.Mention, foreground, actions::insertMention)
+        ComposerIconButton(ComposerIcon.Image, foreground, actions.pickImage)
         Spacer(Modifier.width(4.dp))
         ComposerPublishButton("发布", enabled, actions::send)
     }

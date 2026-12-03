@@ -71,6 +71,7 @@ internal fun EmojiGlassPanel(layout: EmojiGridLayout, spring: Float, onPick: (St
             tabs()
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 androidx.compose.runtime.key(layout.columns, layout.cells) { EmojiGridContent(layout, onPick) }
+                EmojiGridTopFade(top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surfaceContainer)
             }
         }
     }
@@ -126,4 +127,11 @@ private fun EmojiPreview(item: EmojiCell, onDismiss: () -> Unit) {
             Text(item.pick, color = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onSurfaceContainer)
         }
     }
+}
+
+@Composable
+internal fun EmojiGridTopFade(color: Color) {
+    Box(Modifier.fillMaxWidth().height(16.dp).background(
+        androidx.compose.ui.graphics.Brush.verticalGradient(listOf(color, color.copy(alpha = 0f)))
+    ))
 }

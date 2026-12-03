@@ -11,9 +11,9 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.snapshotFlow
 import com.aritxonly.bdfun.OneTakeExit
 import com.aritxonly.bdfun.VideoActivity
-import com.aritxonly.bdfun.discardXiaomiRelatedParents
+import com.aritxonly.bdfun.discardTransitionParents
 import com.aritxonly.bdfun.finishBrowsingReplacement
-import com.aritxonly.bdfun.returnToXiaomiRelatedParent
+import com.aritxonly.bdfun.returnToTransitionParent
 import com.aritxonly.bdfun.VideoBrowsingHandoff
 import com.aritxonly.bdfun.core.model.video.VideoItem
 import com.aritxonly.bdfun.feature.video.application.VideoBrowsingState
@@ -58,7 +58,7 @@ internal fun navigateBackInVideoSession(
         return
     }
     val anchor = snapshot.restoredAnchor?.takeIf { it.matchesWindow(activity) }
-    if (anchor != null && activity.returnToXiaomiRelatedParent(snapshot)) return
+    if (anchor != null && activity.returnToTransitionParent(snapshot)) return
     val systemReturn = {
         val destination = Intent(activity, VideoActivity::class.java).apply {
             activity.intent?.extras?.let { putExtras(it) }
@@ -74,7 +74,7 @@ internal fun navigateBackInVideoSession(
     val rect = anchor?.let { Rect(it.left, it.top, it.right, it.bottom) }
     if (rect == null || !OneTakeExit.beginBrowsingReturn(activity, rect) { captured ->
             if (captured) {
-                activity.discardXiaomiRelatedParents()
+                activity.discardTransitionParents()
                 fallback()
             } else systemReturn()
         }

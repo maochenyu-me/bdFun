@@ -1,6 +1,9 @@
 package com.aritxonly.bdfun.ui
 
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -21,6 +24,11 @@ import androidx.compose.runtime.getValue
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 internal fun CommentPreviewRow(reply: CommentItem, actions: CommentPreviewActions) {
+    val requester = remember(reply.rpid) { BringIntoViewRequester() }
+    val target = LocalCommentFlashTarget.current
+    LaunchedEffect(target?.rpid, target?.seq) {
+        if (target != null && target.seq > 0 && target.rpid == reply.rpid) requester.bringIntoView()
+    }
     val likes = LocalVideoPageState.current.dependencies.comments.likes
     val view = androidx.compose.ui.platform.LocalView.current
     val bounds = remember(view) { CardBoundsHolder(view) }
@@ -31,6 +39,7 @@ internal fun CommentPreviewRow(reply: CommentItem, actions: CommentPreviewAction
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .bringIntoViewRequester(requester)
             .onPlaced(bounds::attach)
             .clip(RoundedCornerShape(8.dp))
             .commentFlash(reply.rpid, RoundedCornerShape(8.dp))

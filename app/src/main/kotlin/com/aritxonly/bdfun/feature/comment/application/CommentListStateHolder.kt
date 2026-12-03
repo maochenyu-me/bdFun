@@ -140,7 +140,7 @@ internal class CommentListStateHolder(
                 if (item.rpid != rootRpid) item else {
                     found = true
                     item.copy(
-                        replyCount = item.replyCount + 1,
+                        replyCount = item.replyCount + if (item.previewReplies.any { it.rpid == reply.rpid }) 0 else 1,
                         extras = item.extras.copy(
                             previewReplies = mergePreviewReplies(item.previewReplies, listOf(reply)),
                         ),
@@ -150,6 +150,24 @@ internal class CommentListStateHolder(
             if (found) state.copy(items = items) else state
         }
         return found
+    }
+
+    /** 删除成功后只投影到对应根评论；重复回调不会重复减少回复数。 */
+    fun removePreviewReply(rootRpid: Long, replyRpid: Long): Boolean {
+        if (closed) return false
+        var removed = false
+        mutableState.update { state ->
+            val items = state.items.map { item ->
+                if (item.rpid != rootRpid || item.previewReplies.none { it.rpid == replyRpid }) item
+                else {
+                    removed = true
+                    item.copy(replyCount = (item.replyCount - 1).coerceAtLeast(0),
+                        extras = item.extras.copy(previewReplies = item.previewReplies.filterNot { it.rpid == replyRpid }))
+                }
+            }
+            if (removed) state.copy(items = items) else state
+        }
+        return removed
     }
 
     fun remove(rpid: Long) { if (closed) return; mutableState.update { it.copy(items = it.items.filterNot { item -> item.rpid == rpid }, total = (it.total - 1).coerceAtLeast(0)) } }

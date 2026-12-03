@@ -142,7 +142,10 @@ internal fun CommentListView(
                     commentSkeletonItems()
                 }
                 itemsIndexed(comments, key = { _, item -> item.rpid }) { index, item ->
-                    CommentListCard(index, comments.lastIndex, item, state, actions, layout.flatList)
+                    val placement = if (com.aritxonly.teak.common.chrome.TeakMotion.enabled) {
+                        Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)
+                    } else Modifier
+                    Box(placement) { CommentListCard(index, comments.lastIndex, item, state, actions, layout.flatList) }
                 }
 
                 commentListFooter(state, showLoading, colors.onBackgroundVariant)

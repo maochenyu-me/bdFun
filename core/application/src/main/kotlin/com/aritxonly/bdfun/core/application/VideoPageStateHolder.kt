@@ -82,6 +82,7 @@ data class VideoPageReplyState(
     val replyEditing: Boolean = false,
     val commentThreadVisible: Boolean = false,
     val replyName: String? = null,
+    val replyMessage: String = "",
     /** 被回复人的 mid：回复楼里某人时用来登记真正的 @ 提及。 */
     val replyMid: Long = 0L,
     val replyRoot: Long = 0L,

@@ -11,6 +11,8 @@ internal fun indexedSettingBindings(repository: SettingsRepository): Map<String,
     appearanceBindings(repository) + playbackBindings(repository) + otherBindings(repository)
 
 private fun appearanceBindings(repository: SettingsRepository) = mapOf(
+    "dynamic_update_reminder" to IndexedSettingBinding({ SettingValue.Flag(repository.appearance.dynamicUpdateReminder) },
+        { repository.appearance.dynamicUpdateReminder = (it as SettingValue.Flag).value }),
     "home_card_style" to IndexedSettingBinding({ SettingValue.Number(repository.appearance.homeCardStyle) },
         { repository.appearance.homeCardStyle = (it as SettingValue.Number).value }),
     "dark_mode" to IndexedSettingBinding({ SettingValue.Number(repository.appearance.darkMode) },

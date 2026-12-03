@@ -7,7 +7,7 @@ import kotlinx.coroutines.*
 
 internal class PrivateChatPresentationStateHolder {
     var reloadTick by mutableIntStateOf(0)
-    var imagePickerOwner: PrivateChatStateHolder? = null
+    var imagePickerOwner: PrivateChatStateHolder? by mutableStateOf(null)
 }
 internal data class PrivateChatRuntime(val controller: PrivateChatStateHolder, val scope: CoroutineScope)
 

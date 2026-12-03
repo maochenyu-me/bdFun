@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.unit.dp
+import com.aritxonly.bdfun.ui.CommentTypography
 import com.aritxonly.bdfun.ui.ComposerTextStyle
 import com.aritxonly.bdfun.ui.ComposerEmoteTransformation
 import com.aritxonly.bdfun.ui.ComposerEmoteDecoration
@@ -54,14 +55,14 @@ internal fun PrivateChatTextField(
             onTextLayout = { textLayout = it },
             singleLine = false,
             maxLines = 5,
-            textStyle = ComposerTextStyle.copy(color = colors.onBackground),
+            textStyle = ComposerTextStyle.copy(color = if (expanded) androidx.compose.ui.graphics.Color(0xFF202020) else colors.onBackground, fontSize = if (expanded) CommentTypography.bodySize else ComposerTextStyle.fontSize, lineHeight = if (expanded) CommentTypography.bodyLineHeight else ComposerTextStyle.lineHeight),
             cursorBrush = SolidColor(colors.primary),
             decorationBox = { inner ->
                 ComposerEmoteDecoration(transformation, textLayout, field.selection.end, placeholder = {
                     if (field.text.isEmpty()) {
                         Text(
                             text = "发个消息聊聊呗",
-                            color = colors.onBackgroundVariant,
+                            color = if (expanded) androidx.compose.ui.graphics.Color(0xFF777777) else colors.onBackgroundVariant,
                             style = ComposerTextStyle,
                             maxLines = 1,
                         )

@@ -34,7 +34,7 @@ internal fun EmojiPanel(onPick: (String) -> Unit, modifier: Modifier = Modifier)
     val packages = remember(emotes) { emotes.groupBy { it.packageId } }
     val selected = packages[ui.selectedPackage] ?: packages.values.firstOrNull().orEmpty()
     EmojiPanelLayout(selected, spring, onPick, modifier) {
-        if (packages.size > 1) EmojiPackageTabs(packages, selected.firstOrNull()?.packageId, ui)
+        if (packages.size > 1) EmojiPackageTabs(packages, selected.firstOrNull()?.packageId) { ui.selectedPackage = it }
     }
 }
 
@@ -66,25 +66,3 @@ internal data class EmojiGridLayout(val hPad: androidx.compose.ui.unit.Dp, val v
     val gap: androidx.compose.ui.unit.Dp, val columns: Int, val cell: androidx.compose.ui.unit.Dp,
     val panelHeight: androidx.compose.ui.unit.Dp, val cells: List<EmojiCell>,
     val rowHeight: androidx.compose.ui.unit.Dp, val imageSize: androidx.compose.ui.unit.Dp)
-
-@Composable
-private fun EmojiPackageTabs(packages: Map<Int, List<EmoteItem>>, selected: Int?, ui: EmojiPanelPresentationStateHolder) {
-    androidx.compose.foundation.lazy.LazyRow(Modifier.fillMaxWidth().height(40.dp).padding(horizontal = 10.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        items(packages.keys.toList().size) { index ->
-            val id = packages.keys.elementAt(index)
-            val icon = packages.getValue(id).first().packageIcon
-            androidx.compose.foundation.layout.Box(
-                Modifier.size(40.dp).clickable { ui.selectedPackage = id },
-                contentAlignment = Alignment.Center,
-            ) {
-                if (icon.isBlank()) androidx.compose.material3.Text("${index + 1}", fontSize = 12.sp,
-                    maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                else coil.compose.AsyncImage(model = icon, imageLoader = emoteImageLoader(), contentDescription = "表情包 ${index + 1}",
-                    modifier = Modifier.size(20.dp),
-                    alpha = if (id == selected) 1f else 0.5f,
-                    contentScale = androidx.compose.ui.layout.ContentScale.Fit)
-            }
-        }
-    }
-}

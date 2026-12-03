@@ -104,7 +104,7 @@ internal suspend fun BiliApiContext.repliesByOid(
     root: Long,
     page: Int = 1,
     upMid: Long = 0,
-    sortTime: Boolean = false,
+    @Suppress("UNUSED_PARAMETER") sortTime: Boolean = false,
 ): CommentPage = withContext(Dispatchers.IO) {
     val data = dataRequest(
         "/x/v2/reply/reply",
@@ -114,7 +114,6 @@ internal suspend fun BiliApiContext.repliesByOid(
             "root" to root.toString(),
             "pn" to page.toString(),
             "ps" to "20",
-            "nohot" to if (sortTime) "1" else "0",
         ),
     )
     mapCommentPage(data, page, upMid, includeTop = false)

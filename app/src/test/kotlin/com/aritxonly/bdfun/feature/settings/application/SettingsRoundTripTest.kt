@@ -43,6 +43,7 @@ class SettingsRoundTripTest(private val case: SettingCase<*>) {
             SettingCase("dynamicFeedTabOrder", com.aritxonly.bdfun.core.domain.DynamicTabPolicy.defaultOrder,
                 com.aritxonly.bdfun.core.domain.DynamicTabPolicy.defaultOrder.reversed(),
                 { it.dynamicFeedTabOrder }, { s, v -> s.dynamicFeedTabOrder = v }),
+            SettingCase("dynamicUpdateReminder", true, false, { it.dynamicUpdateReminder }, { s, v -> s.dynamicUpdateReminder = v }),
             SettingCase("homeCardStyle", 0, 1, { it.homeCardStyle }, { s, v -> s.homeCardStyle = v }),
             SettingCase("shadowsEnabled", true, false, { it.shadowsEnabled }, { s, v -> s.shadowsEnabled = v }),
             SettingCase("scrollTopEnabled", true, false, { it.scrollTopEnabled }, { s, v -> s.scrollTopEnabled = v }),

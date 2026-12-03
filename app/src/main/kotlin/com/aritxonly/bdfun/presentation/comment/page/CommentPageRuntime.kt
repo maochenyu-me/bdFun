@@ -25,6 +25,10 @@ internal class CommentPageRuntime(
     val scope: CoroutineScope,
     val context: Context,
 ) {
+    var threadController: com.aritxonly.bdfun.feature.comment.application.CommentThreadStateHolder?
+        get() = ui.threadController
+        set(value) { ui.threadController = value }
+
     /** 刚发出的评论/回复先按本地内容显示；刷新后由 API 结果取代。 */
     fun localComment(
         text: String, rpid: Long, root: Long = 0L, parent: Long = 0L,
@@ -54,7 +58,7 @@ internal class CommentPageRuntime(
     fun startReply(target: CommentItem) {
         if (!actions.isActive) return
         val root = if (target.root > 0) target.root else target.rpid
-        page.replyTarget.set(target.uname, target.mid, root, target.rpid)
+        page.replyTarget.set(target.uname, target.mid, root, target.rpid, target.message)
         page.requestReplyFocus++
     }
     fun toggleLike(target: CommentItem) {
@@ -62,6 +66,7 @@ internal class CommentPageRuntime(
     }
     fun openReplySheet(target: CommentItem, focusRpid: Long = 0L) {
         if (!actions.isActive) return
+        threadController?.clearLocal()
         ui.replySheetTarget = target
         ui.replySheetFocusRpid = focusRpid
         ui.replySheetVisible = true
@@ -100,17 +105,31 @@ internal fun rememberCommentPageRuntime(
     DisposableEffect(list, actions, replies) {
         onDispose { list.close(); replies.close(); actions.close(); scope.cancel() }
     }
-    val menu = remember(actions) {
+    val menu = remember(actions, list, replies, ui, context, scope, request.bvid) {
         CommentMenuStateHolder(context, scope, actions, request.bvid, reply@ { target ->
             if (!actions.isActive) return@reply
             val root = if (target.root > 0) target.root else target.rpid
-            page.replyTarget.set(target.uname, target.mid, root, target.rpid)
+            page.replyTarget.set(target.uname, target.mid, root, target.rpid, target.message)
             page.requestReplyFocus++
-        }, list::remove)
+        }, { item ->
+            if (item.root > 0L) {
+                list.removePreviewReply(item.root, item.rpid)
+                if (ui.replySheetTarget?.rpid == item.root) {
+                    replies.remove(item.rpid)
+                    ui.threadController?.markDeleted(item.rpid)
+                }
+            } else {
+                list.remove(item.rpid)
+                if (ui.replySheetTarget?.rpid == item.rpid) ui.replySheetVisible = false
+            }
+        })
     }
+    // 外部注入的列表状态优先（专栏大纲按块滚动要靠它），没有就自建一份。
     val ownListState = rememberLazyListState()
-    return CommentPageRuntime(
-        request, ui, page, list, actions, replies, menu,
-        externalListState ?: ownListState, scope, context,
-    )
+    return remember(request, ui, page, list, actions, replies, menu, externalListState, ownListState, scope, context) {
+        CommentPageRuntime(
+            request, ui, page, list, actions, replies, menu,
+            externalListState ?: ownListState, scope, context,
+        )
+    }
 }

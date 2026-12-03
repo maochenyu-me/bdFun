@@ -21,7 +21,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.aritxonly.bdfun.TeakOneTake
 import com.aritxonly.bdfun.VideoActivity
-import com.aritxonly.bdfun.discardXiaomiRelatedParents
+import com.aritxonly.bdfun.discardTransitionParents
 import com.aritxonly.bdfun.core.model.video.VideoItem
 import com.aritxonly.bdfun.core.navigation.Route
 import com.aritxonly.bdfun.feature.settings.presentation.SettingsBindings
@@ -48,7 +48,7 @@ internal fun VideoActivityContent(
         val next = browsing.snapshotAfterBack()
         if (!returning) {
             if (next == null) {
-                activity?.discardXiaomiRelatedParents()
+                activity?.discardTransitionParents()
                 host.onBack()
             } else {
                 returning = true
@@ -216,9 +216,9 @@ private fun rememberRelatedVideoTransition(
     activity: VideoActivity?, browsing: VideoBrowsingStateHolder,
     detailList: androidx.compose.foundation.lazy.LazyListState,
     onOpen: (VideoBrowsingState) -> Unit,
-): (VideoItem, Rect?, Float) -> Unit {
+): (VideoItem, Rect?, Float, Boolean) -> Unit {
     var opening by remember { mutableStateOf(false) }
-    // 小米相关推荐转场会保留父 Activity，返回父页时组合不会重建，
+    // 厂商相关推荐转场会保留父 Activity，返回父页时组合不会重建，
     // 这里必须在重新可见时解锁，否则父页的相关推荐再也点不动。
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -228,24 +228,23 @@ private fun rememberRelatedVideoTransition(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    // 小米一镜到底会在卡片背后铺一层窗口底色：传黑色会在动画边缘看到黑边，
-    // 和首页卡片一样用页面底色。
-    val foregroundColor = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.background
-        .toArgb()
-    return action@{ item, bounds, radius ->
+    val detailBackground = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.background.toArgb()
+    return action@{ item, bounds, radius, fromPlaybackEnd ->
         if (opening) return@action
         val from = browsing.state.value.current?.key
         val anchor = if (activity != null && from != null && bounds != null) {
             captureVideoReturnAnchor(activity, from, bounds, detailList)
         } else null
-        val next = browsing.snapshotAfterOpen(item, returnAnchor = anchor) ?: return@action
+        val next = browsing.snapshotAfterOpen(item, forceAutoPlay = fromPlaybackEnd, returnAnchor = anchor) ?: return@action
         if (activity == null) {
             onOpen(next)
         } else {
             opening = true
             TeakOneTake.openBrowsingVideo(
                 activity, bounds, radius, next, useWindowThumbnail = true,
-                foregroundColor = foregroundColor,
+                // 播完推荐叠在黑色播放器上，普通相关推荐则叠在详情页底色上。
+                foregroundColor = if (fromPlaybackEnd) android.graphics.Color.BLACK else detailBackground,
+                drawFallback = fromPlaybackEnd,
             ) {
                 opening = false
                 if (!activity.isFinishing) onOpen(next)
