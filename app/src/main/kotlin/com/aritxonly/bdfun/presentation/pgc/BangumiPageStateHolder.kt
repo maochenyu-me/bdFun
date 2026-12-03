@@ -2,7 +2,6 @@ package com.aritxonly.bdfun.presentation.pgc
 
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -16,7 +15,7 @@ import kotlinx.coroutines.launch
 
 /**
  * 首页「番剧」段的状态：最近追番 + 推荐。
- * 刷新/滚动状态与推荐页同一套（shell 绑定 gridState，App 层画下拉小电视）。
+ * 刷新/滚动状态与推荐页同一套（shell 绑定 gridState，App 层绘制下拉指示器）。
  */
 internal class BangumiPageStateHolder(private val repository: PgcDiscoverRepository) {
     val gridState = LazyGridState()
@@ -33,8 +32,6 @@ internal class BangumiPageStateHolder(private val repository: PgcDiscoverReposit
         private set
     var error by mutableStateOf<String?>(null)
         private set
-    var pullFraction by mutableFloatStateOf(0f)
-    var pullOffsetDp by mutableFloatStateOf(0f)
     /** 外部刷新请求（再次点击底栏当前页）：页面据此先回顶、再拉刷新。 */
     var refreshRequest by mutableIntStateOf(0)
         private set

@@ -39,8 +39,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextStyle
@@ -63,6 +66,7 @@ fun FullscreenDanmakuInput(
     items: List<DanmakuItem> = emptyList(),
     modifier: Modifier = Modifier,
     composer: PlayerDanmakuComposePorts,
+    keepOnFailure: Boolean = false,
 ) {
 
     val ui = remember { FullscreenDanmakuComposerStateHolder() }
@@ -80,11 +84,11 @@ fun FullscreenDanmakuInput(
     }
 
     fun submit() {
-        ui.submitStyled(composer.sender(), scope, onDismiss) {
+        ui.submitStyled(composer.sender(), scope, onDismiss, {
             focusManager.clearFocus()
             keyboard?.hide()
             onDismiss()
-        }
+        }, keepOnFailure)
     }
 
     Column(
@@ -98,6 +102,8 @@ fun FullscreenDanmakuInput(
             .verticalScroll(rememberScrollState()),
     ) {
         ComposerInputRow(ui, focusRequester, ::submit)
+        val state by ui.state.collectAsState()
+        if (state.failed) Text("发送失败，请确认已登录后重试", color = Color(0xFFFF8080), fontSize = 12.sp)
         Spacer(Modifier.height(14.dp))
         ComposerInputSettings(ui, composer)
     }
@@ -198,34 +204,41 @@ private fun ComposerTextField(
 }
 
 @Composable
-private fun ComposerInputSettings(ui: FullscreenDanmakuComposerStateHolder, composer: PlayerDanmakuComposePorts) {
+fun ComposerInputSettings(ui: FullscreenDanmakuComposerStateHolder, composer: PlayerDanmakuComposePorts, contentColor: Color = Color.White) {
     val state by ui.state.collectAsState()
     val fontSize = state.fontSize
     val mode = state.mode
     val color = state.color
-    ComposerSettingRow(label = "字体大小") {
-        ComposerChip("默认", fontSize == 25) { ui.setFontSize(25) }
+    ComposerSettingRow(label = "字体大小", contentColor = contentColor) {
+        ComposerChip("默认", contentColor, fontSize == 25) { ui.setFontSize(25) }
         Spacer(Modifier.width(10.dp))
-        ComposerChip("较小", fontSize == 18) { ui.setFontSize(18) }
+        ComposerChip("较小", contentColor, fontSize == 18) { ui.setFontSize(18) }
     }
-    ComposerSettingRow(label = "弹幕位置") {
-        ComposerChip("滚动", mode == 1) { ui.setMode(1) }
+    ComposerSettingRow(label = "弹幕位置", contentColor = contentColor) {
+        ComposerChip("滚动", contentColor, mode == 1) { ui.setMode(1) }
         Spacer(Modifier.width(10.dp))
-        ComposerChip("置顶", mode == 5) { ui.setMode(5) }
+        ComposerChip("置顶", contentColor, mode == 5) { ui.setMode(5) }
         Spacer(Modifier.width(10.dp))
-        ComposerChip("置底", mode == 4) { ui.setMode(4) }
+        ComposerChip("置底", contentColor, mode == 4) { ui.setMode(4) }
         if (composer.allowUpIdentity) {
             Spacer(Modifier.width(10.dp))
-            ComposerChip("UP 主标识", state.appearance.upIdentity, ui::toggleUpIdentity)
+            ComposerChip("UP 主标识", contentColor, state.appearance.upIdentity, ui::toggleUpIdentity)
         }
     }
-    ComposerSettingRow(label = "弹幕颜色") {
+    ComposerSettingRow(label = "弹幕颜色", contentColor = contentColor) {
         Row(
             modifier = Modifier.horizontalScroll(rememberScrollState()).padding(start = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(9.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (composer.allowVipColor) ComposerChip("渐变色", state.appearance.vipColor, ui::toggleVipColor)
+            if (composer.allowVipColor) Box(
+                modifier = Modifier.size(24.dp).clip(CircleShape)
+                    .background(Brush.linearGradient(listOf(Color(0xFFFB7299), Color(0xFFFFD93B), Color(0xFF2F9BFF))))
+                    .border(if (state.appearance.vipColor) 2.dp else 0.5.dp,
+                        if (state.appearance.vipColor) contentColor else contentColor.copy(alpha = 0.35f), CircleShape)
+                    .clickable(interactionSource = null, indication = null, onClick = ui::toggleVipColor)
+                    .semantics { contentDescription = "渐变色" },
+            )
             ComposerColors.forEach { c ->
                 Box(
                     modifier = Modifier
@@ -233,8 +246,8 @@ private fun ComposerInputSettings(ui: FullscreenDanmakuComposerStateHolder, comp
                         .clip(CircleShape)
                         .background(Color(0xFF000000.toInt() or c))
                         .border(
-                            if (color == c) 2.dp else 0.5.dp,
-                            if (color == c) Color.White else Color.White.copy(alpha = 0.35f),
+                            if (color == c && !state.appearance.vipColor) 2.dp else 0.5.dp,
+                            if (color == c && !state.appearance.vipColor) contentColor else contentColor.copy(alpha = 0.35f),
                             CircleShape,
                         )
                         .clickable(interactionSource = null, indication = null) { ui.setColor(c) },
@@ -245,7 +258,7 @@ private fun ComposerInputSettings(ui: FullscreenDanmakuComposerStateHolder, comp
 }
 
 @Composable
-internal fun ComposerSettingRow(label: String, content: @Composable () -> Unit) {
+internal fun ComposerSettingRow(label: String, contentColor: Color, content: @Composable () -> Unit) {
 
     Row(
         modifier = Modifier
@@ -255,7 +268,7 @@ internal fun ComposerSettingRow(label: String, content: @Composable () -> Unit) 
     ) {
         Text(
             text = label,
-            color = Color.White.copy(alpha = 0.7f),
+            color = contentColor.copy(alpha = 0.7f),
             fontSize = 13.sp,
             modifier = Modifier.width(78.dp),
         )
@@ -264,12 +277,12 @@ internal fun ComposerSettingRow(label: String, content: @Composable () -> Unit) 
 }
 
 @Composable
-internal fun ComposerChip(text: String, selected: Boolean, onClick: () -> Unit) {
+internal fun ComposerChip(text: String, contentColor: Color, selected: Boolean, onClick: () -> Unit) {
 
     val pink = Color(0xFFFB7299)
     Text(
         text = text,
-        color = if (selected) pink else Color.White.copy(alpha = 0.8f),
+        color = if (selected) pink else contentColor.copy(alpha = 0.8f),
         fontSize = 12.sp,
         textAlign = TextAlign.Center,
         modifier = Modifier

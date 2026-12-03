@@ -72,9 +72,9 @@ fun BindPlayerSystemBars(
 }
 
 @Composable
-internal fun BindPlayerWindowBrightness() {
+internal fun BindPlayerWindowBrightness(videoKey: String) {
     val window = (LocalContext.current as? Activity)?.window ?: return
-    DisposableEffect(window) {
+    DisposableEffect(window, videoKey) {
         val originalBrightness = window.attributes.screenBrightness
         onDispose {
             if (window.attributes.screenBrightness != originalBrightness) {

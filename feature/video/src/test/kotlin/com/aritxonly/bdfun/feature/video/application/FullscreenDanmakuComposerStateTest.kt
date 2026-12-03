@@ -25,6 +25,24 @@ class FullscreenDanmakuComposerStateTest {
         assertTrue(ui.state.value.appearance.upIdentity)
     }
 
+    @Test fun inlineFailureKeepsDraftAndCanRetryWithStyle() = runBlocking {
+        val ui = FullscreenDanmakuComposerStateHolder()
+        var finished = 0
+        ui.edit("草稿")
+        ui.setMode(5)
+        ui.submitStyled({ _, _, _, _, _ -> false }, this, {}, { finished++ }, keepOnFailure = true)
+        yield()
+        assertTrue(ui.state.value.failed)
+        assertEquals("草稿", ui.state.value.text)
+        assertEquals(0, finished)
+        var mode = 0
+        ui.submitStyled({ _, selected, _, _, _ -> mode = selected; true }, this, {}, { finished++ }, keepOnFailure = true)
+        yield()
+        assertEquals(5, mode)
+        assertFalse(ui.state.value.failed)
+        assertEquals(1, finished)
+    }
+
     @Test fun blankInputDoesNotDismissAndMissingSenderOnlyDismisses() = runBlocking {
         val ui = FullscreenDanmakuComposerStateHolder()
         var dismissed = 0

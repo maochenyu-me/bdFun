@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.core.domain.DynamicFeedTab
 import com.aritxonly.teak.common.chrome.teakClassicBarGlass
+import com.aritxonly.teak.common.chrome.teakProgressiveBarBlur
 
 /**
  * 动态页固定顶栏：只画「全部 / 视频 / 番剧」玻璃分段栏。
@@ -42,7 +43,7 @@ fun FeedTopBar(
                     if (com.aritxonly.teak.common.theme.TeakUiStyle.isClassic) {
                         Modifier.teakClassicBarGlass()
                     } else {
-                        Modifier.teakBarBlur()
+                        Modifier.teakProgressiveBarBlur()
                     },
                 ),
         )

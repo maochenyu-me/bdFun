@@ -43,15 +43,13 @@ internal fun MessageSessionList(
     val openRoute = messageRouteAction()
     val visibleSessions = snapshot.visibleSessions(ui.tabIndex == 1)
     val classic = TeakUiStyle.isClassic
-    // 小电视只属于用户手动下拉：自动加载/后台补全都走骨架或列表自身，不弹指示器。
+    // 下拉指示器只在用户手动刷新时出现：自动加载/后台补全都走骨架或列表自身，不弹指示器。
     var manualRefresh by remember { mutableStateOf(false) }
     LaunchedEffect(snapshot.loading) { if (!snapshot.loading) manualRefresh = false }
     Box(Modifier.fillMaxSize()) {
     HomePullRefreshBox(
         refreshing = manualRefresh && snapshot.loading,
         topPadding = TeakChromeDefaults.TopBarHeight - 8.dp,
-        canScrollBackward = { listState.canScrollBackward },
-        isAtTop = { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 },
         scrollToTop = { listState.animateScrollToItem(0) },
         onRefresh = { manualRefresh = true; onRefresh() },
         modifier = Modifier.fillMaxSize(),

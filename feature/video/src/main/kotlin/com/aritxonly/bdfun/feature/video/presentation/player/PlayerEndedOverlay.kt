@@ -48,15 +48,16 @@ internal fun PlayerEndedOverlay(
     ui: VideoPlayerUiStateHolder,
     ports: PlayerRenderPorts,
     onReplay: () -> Unit,
+    onRelated: (com.aritxonly.bdfun.core.model.video.VideoItem) -> Unit,
 ) {
     BoxWithConstraints(
         Modifier.fillMaxSize().zIndex(8f).background(Color(0xDA121216))
             .then(if (presentation.immersiveStatusBar || presentation.fullscreen) Modifier.statusBarsPadding() else Modifier),
     ) {
         if (presentation.fullscreen) {
-            FullscreenEndedContent(presentation, navigation, ui, ports, maxWidth, onReplay)
+            FullscreenEndedContent(presentation, navigation, ui, ports, maxWidth, onReplay, onRelated)
         } else {
-            InlineEndedContent(presentation, navigation, ports, onReplay) {
+            InlineEndedContent(presentation, navigation, ports, onReplay, onRelated) {
                 ui.halfMoreOpen.value = true
             }
         }
@@ -71,6 +72,7 @@ private fun FullscreenEndedContent(
     ports: PlayerRenderPorts,
     width: Dp,
     onReplay: () -> Unit,
+    onRelated: (com.aritxonly.bdfun.core.model.video.VideoItem) -> Unit,
 ) {
     val info = presentation.fullscreenInfo
     val actions = ports.fullscreenActions
@@ -80,7 +82,7 @@ private fun FullscreenEndedContent(
     val inset = fullscreenRecommendationInset(width)
     Column(Modifier.fillMaxSize().padding(vertical = 8.dp)) {
         Box(Modifier.padding(start = inset)) {
-            EndIconButton(MiuixIcons.ChevronBackward, "退出全屏", navigation.onBackClick)
+            EndIconButton(MiuixIcons.ChevronBackward, "退出全屏", navigation.onBackClick, LocalOpenVideoStack.current)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
             val author: @Composable () -> Unit = {
@@ -127,7 +129,7 @@ private fun FullscreenEndedContent(
                 Text("推荐视频", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium,
                     modifier = Modifier.padding(start = inset))
                 Spacer(Modifier.height(8.dp))
-                FullscreenRecommendationRow(presentation.related, ports.feedback.endedRecommendations, navigation.onRelatedClick)
+                FullscreenRecommendationRow(presentation.related, ports.feedback.endedRecommendations, onRelated)
             }
         }
     }
@@ -139,6 +141,7 @@ private fun InlineEndedContent(
     navigation: VideoNavigationActions,
     ports: PlayerRenderPorts,
     onReplay: () -> Unit,
+    onRelated: (com.aritxonly.bdfun.core.model.video.VideoItem) -> Unit,
     onMore: () -> Unit,
 ) {
     val openStack = LocalOpenVideoStack.current
@@ -156,7 +159,7 @@ private fun InlineEndedContent(
             } else {
                 Text("推荐视频", color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
                 ports.feedback.endedRecommendations.relatedRow(video) {
-                    navigation.onRelatedClick(video)
+                    onRelated(video)
                 }
             }
         }

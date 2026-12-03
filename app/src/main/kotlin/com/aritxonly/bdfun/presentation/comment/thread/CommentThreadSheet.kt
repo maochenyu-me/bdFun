@@ -58,6 +58,7 @@ internal fun CommentThreadSheet(
         }
     }
     if (!input.visible && progress <= 0.005f) return
+    val connection = rememberCommentThreadCollapseConnection(page)
     val allReplies = remember(input.replies, state.extra, state.deleted) {
         mergeThreadReplies(input.replies, state.extra, state.deleted)
     }
@@ -74,8 +75,11 @@ internal fun CommentThreadSheet(
                 input.sortHot),
             layout = ThreadSheetLayout(progress, viewport.minTopPx, viewport.playerBottomDp, viewport.paneWidth,
                 imeVisible, navBottom, flatList),
-            transient = thread.transient, listState = thread.listState,
-            callbacks = ThreadSheetCallbacks(navigation.onDismiss, navigation.onToggleSort, thread::toggleLike),
+            transient = thread.transient, listState = thread.listState, playerCollapseConnection = connection,
+            callbacks = ThreadSheetCallbacks({
+                thread.transient.consumedFocusRpid = 0L
+                navigation.onDismiss()
+            }, navigation.onToggleSort, thread::toggleLike),
             animationsEnabled = animationsEnabled,
         )
     }

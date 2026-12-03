@@ -48,6 +48,8 @@ internal fun MainHomeBarContent(settings: SettingsBindings, shell: MainShellStat
             query = input.query,
             reveal = input.reveal,
             resultsVisible = input.active && input.submitted != null,
+            autoFocus = !input.hadResults,
+            focusRequested = if (bottomSearch) shell.bottom.searchFocusRequested else ui.searchFocusRequested,
         ),
         actions = HomeTopBarActions(
             onQueryChange = { input.changeQuery(it) },
@@ -63,12 +65,10 @@ internal fun MainHomeBarContent(settings: SettingsBindings, shell: MainShellStat
             input.changeQuery("")
             input.changeSubmitted(null)
         },
-            onOpenSearchPage = {
-            // 结果页再点搜索框：回到搜索首页继续编辑，保留已输入的关键词（与官方客户端一致），
-            // 联想按当前关键词展示；清空只走右侧清除按钮。
-            input.changeSubmitted(null)
-            keyboard?.show()
+            onFocusRequestConsumed = {
+            if (bottomSearch) shell.bottom.searchFocusRequested = false else ui.searchFocusRequested = false
         },
+            onOpenSearchPage = { openSearchEditor(shell, bottomSearch, input, settings.animationsEnabled) },
             onOpenMessages = { haptics.tap(); navigateToMessages(context) },
             onOpenProfile = {
             if (session == null && !(AppGraph.api.isLoggedIn &&

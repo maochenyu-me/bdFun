@@ -5,6 +5,7 @@ import com.aritxonly.bdfun.ui.ActivityPageOptions
 import com.aritxonly.bdfun.ui.ActivityPageSlots
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -49,6 +50,16 @@ internal fun FeedDetailContent(
             slots = ActivityPageSlots(
                 overlay = {
                     CommentThreadBackdropLayers(pageState.commentThreadVisible, thread = { CommentThreadOverlaySlot() }) {
+                        // 编辑中铺一层全屏点击层：点页面任何位置都先收起输入框，和视频页一致。
+                        if (pageState.replyEditing) {
+                            Box(
+                                modifier = Modifier
+                                    .matchParentSize()
+                                    .clickable(interactionSource = null, indication = null) {
+                                        pageState.dismissReply++
+                                    },
+                            )
+                        }
                         CommentReplyBar(modifier = Modifier.align(Alignment.BottomCenter), expandedVideoStyle = true, showSyncToDynamic = false)
                     }
                 },

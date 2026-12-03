@@ -138,17 +138,7 @@ private fun rememberLibrarySearchTransition(searching: Boolean): Pair<LibrarySea
         label = "library-search-topbar-alpha",
     ) { if (it) 0f else 1f }
     val contentAlpha by transition.animateFloat(
-        transitionSpec = {
-            if (targetState) {
-                tween(
-                    TeakSearchTransitionDefaults.ChromeFadeMs,
-                    delayMillis = TeakSearchTransitionDefaults.ChromeFadeDelayMs,
-                    easing = LinearEasing,
-                )
-            } else {
-                tween(TeakSearchTransitionDefaults.ChromeFadeMs, easing = LinearEasing)
-            }
-        },
+        transitionSpec = { TeakSearchTransitionDefaults.contentFadeSpec(targetState) },
         label = "library-search-content-alpha",
     ) { if (it) 1f else 0f }
     val windowAlpha by transition.animateFloat(

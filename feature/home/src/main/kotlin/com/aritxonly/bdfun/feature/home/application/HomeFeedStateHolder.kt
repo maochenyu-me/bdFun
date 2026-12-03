@@ -16,26 +16,6 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 
-/**
- * 本轮刷新的结果快照。
- *
- * 这五个字段描述的都是「最近一次刷新发生了什么」：新内容的身份、新增数量、
- * 提示是否还没被忽略、旧内容从哪一条开始、能不能撤销。它们要么同时有效要么同时无效，
- * 分散在 UiState 里容易漏传，所以打包成一个对象。
- */
-internal data class HomeRefreshRoll(
-    /** 每次刷新成功自增；定位胶囊与分隔条都以它作为本轮刷新的身份。 */
-    val key: Int = 0,
-    /** 本轮刷新新增了多少条内容，0 表示没有新增。 */
-    val newItemCount: Int = 0,
-    /** 「新增 N 条内容」提示是否还没被忽略。 */
-    val newItemsTipVisible: Boolean = false,
-    /** 旧内容在列表中的起始下标；-1 表示本轮刷新没有旧内容。 */
-    val oldContentStartIndex: Int = -1,
-    /** 撤销刷新胶囊是否可用（刷新成功且拿到了刷新前的快照）。 */
-    val undoAvailable: Boolean = false,
-)
-
 internal data class HomeFeedUiState(
     val videos: List<VideoItem> = emptyList(),
     val loading: Boolean = true,
@@ -48,27 +28,12 @@ internal data class HomeFeedUiState(
     val scrollRevision: Long = 0,
     val filteredPage: Boolean = false,
     val empty: Boolean = false,
-    /** 本轮刷新的身份与提示；见 [HomeRefreshRoll]。 */
-    val roll: HomeRefreshRoll = HomeRefreshRoll(),
 ) : UiState
-
-/** 刷新前的列表快照；撤销只恢复刚看到的那一段，不回头重放分页。 */
-private data class HomeRefreshUndo(
-    val videos: List<VideoItem>,
-    val endReached: Boolean,
-    val refreshKey: Int,
-    val newItemCount: Int,
-    val oldContentStartIndex: Int,
-)
 
 /** 这是首页状态模板：不可变 UiState + StateFlow，界面事件只调用这里的动作。 */
 internal class HomeFeedStateHolder(private val feed: FeedRepository, private val videos: VideoRepository,
     private val optimizer: com.aritxonly.bdfun.core.application.RecommendationOptimizer? = null,
     private val cache: HomeFeedCache? = null, private val requestTimeoutMs: Long = 12_000,
-    /** 刷新时是否保留旧推荐；由设置在每次刷新时读取，避免改开关后需要重建控制器。 */
-    private val keepOldContent: () -> Boolean = { true },
-    /** 是否允许出现「撤销刷新」；关闭后连快照都不留。 */
-    private val undoEnabled: () -> Boolean = { true },
     // [本地修改] 隐藏充电专属视频的开关；在过滤时现读，上游合并时保留本段。
     private val hideChargeOnly: () -> Boolean = { false },
 ) : StateHolder<HomeFeedUiState> {
@@ -81,7 +46,6 @@ internal class HomeFeedStateHolder(private val feed: FeedRepository, private val
     private var generation = 0L
     private var closed = false
     private var resetOnRefresh = false
-    private var undoSnapshot: HomeRefreshUndo? = null
     fun modeChanged() {
         if (closed) return
         generation++
@@ -192,17 +156,6 @@ internal class HomeFeedStateHolder(private val feed: FeedRepository, private val
 
     suspend fun refresh() {
         if (closed || mutable.value.refreshing) return
-        val before = mutable.value
-        // 快照必须在发请求前取：请求期间列表可能被滑出、删除或继续分页。
-        undoSnapshot = if (undoEnabled() && before.videos.isNotEmpty()) {
-            HomeRefreshUndo(
-                videos = before.videos.take(HOME_REFRESH_UNDO_MAX_ITEMS),
-                endReached = before.endReached,
-                refreshKey = before.roll.key,
-                newItemCount = before.roll.newItemCount,
-                oldContentStartIndex = before.roll.oldContentStartIndex,
-            )
-        } else null
         val mode = optimizer?.ticket()
         val ticket = ++generation
         mutable.update { it.copy(refreshing = true, loadingMore = false, error = null, loadMoreError = null, filteredPage = false, empty = false) }
@@ -215,27 +168,13 @@ internal class HomeFeedStateHolder(private val feed: FeedRepository, private val
                         started = true
                         mutable.update { old ->
                             if (resetOnRefresh) page = 1
-                            val keepOld = !resetOnRefresh && keepOldContent()
-                            val retained = if (keepOld) {
-                                old.videos.take(resolveHomeRefreshKeptItemCount(old.videos.size))
-                            } else {
-                                emptyList()
-                            }
+                            val retained = if (resetOnRefresh) emptyList() else old.videos
                             val known = retained.mapTo(HashSet()) { it.bvid }
                             val fresh = items.filter { known.add(it.bvid) }
                             resetOnRefresh = false
-old.copy(
-                                videos = fresh + retained,
+                            old.copy(videos = if (fresh.isEmpty()) retained else fresh + retained,
                                 endReached = if (fresh.isNotEmpty()) false else old.endReached,
-                                scrollRevision = old.scrollRevision + 1,
-                                roll = HomeRefreshRoll(
-                                    key = old.roll.key + 1,
-                                    newItemCount = fresh.size,
-                                    newItemsTipVisible = shouldShowHomeNewItemsTip(fresh.size),
-                                    oldContentStartIndex = if (retained.isEmpty()) -1 else fresh.size,
-                                    undoAvailable = undoSnapshot != null,
-                                ),
-                            )
+                                scrollRevision = old.scrollRevision + 1)
                         }
                         cache?.write(items)
                     } else mutable.update { it.copy(empty = it.videos.isEmpty()) }
@@ -244,38 +183,6 @@ old.copy(
         } finally {
             if (current(ticket, mode)) mutable.update { it.copy(refreshing = false) }
         }
-    }
-
-    /** 恢复刷新前的列表；快照只保留一次，撤销后再点无效。 */
-    fun undoRefresh() {
-        if (closed) return
-        val snapshot = undoSnapshot ?: return
-        undoSnapshot = null
-        mutable.update { old ->
-            old.copy(
-                videos = snapshot.videos,
-                endReached = snapshot.endReached,
-                roll = HomeRefreshRoll(
-                    key = snapshot.refreshKey,
-                    newItemCount = snapshot.newItemCount,
-                    newItemsTipVisible = false,
-                    oldContentStartIndex = snapshot.oldContentStartIndex,
-                    undoAvailable = false,
-                ),
-                scrollRevision = old.scrollRevision + 1,
-            )
-        }
-    }
-
-    fun dismissUndo() {
-        if (closed || !mutable.value.roll.undoAvailable) return
-        undoSnapshot = null
-        mutable.update { it.copy(roll = it.roll.copy(undoAvailable = false)) }
-    }
-
-    fun dismissNewItemsTip() {
-        if (closed || !mutable.value.roll.newItemsTipVisible) return
-        mutable.update { it.copy(roll = it.roll.copy(newItemsTipVisible = false)) }
     }
 
     suspend fun loadMore() {

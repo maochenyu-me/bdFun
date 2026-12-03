@@ -63,6 +63,8 @@ class VideoPlayerUiStateHolder(
     /** 上一次起播用的音轨地址：听视频里档位来回换不影响音轨，靠它判断能不能不重新起播。 */
     val preparedAudioUrl = mutableStateOf<String?>(null)
     val renderedMediaKey = mutableStateOf<String?>(null)
+    internal val waitingForRelated = mutableStateOf<String?>(null)
+    internal val previousRelatedFrame = mutableStateOf<String?>(null)
     val interactionTick = mutableIntStateOf(0)
     val volumeTip = mutableStateOf<Float?>(null)
     val brightnessTip = mutableStateOf<Float?>(null)

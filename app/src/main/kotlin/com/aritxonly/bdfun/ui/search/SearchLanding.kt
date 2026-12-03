@@ -71,7 +71,7 @@ internal fun SearchLanding(
     ) {
         // 有关键词时优先给联想；联想还没回来/为空时继续显示搜索记录，
         // 不能把整页留白，否则从结果页返回会像“什么都没有”。
-        if (query.isNotBlank() && suggestions.isNotEmpty()) {
+        if (style.suggestionsOnly || (query.isNotBlank() && suggestions.isNotEmpty())) {
             searchSuggestionItems(suggestions, colors, onPickKeyword)
             return@LazyColumn
         }
@@ -107,6 +107,7 @@ internal data class SearchLandingStyle(
     val flatHistory: Boolean = false,
     /** 媒体库搜索：胶囊略大、行距略宽。 */
     val roomyHistory: Boolean = false,
+    val suggestionsOnly: Boolean = false,
 )
 
 /**

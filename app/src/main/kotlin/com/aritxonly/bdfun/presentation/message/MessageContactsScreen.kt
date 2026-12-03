@@ -40,13 +40,13 @@ internal fun MessageContactsScreen(initialGroup: Int, onBack: () -> Unit) {
     LaunchedEffect(controller) { controller.load() }
     MessageResumeEffect(scope) { controller.load() }
     TeakActivityScaffold(settings = AppGraph.settings, onBack = onBack, options = ActivityPageOptions(title = title, titleAlwaysVisible = true, backRevealed = true, limitContentWidth = LocalMessageNavigation.current == null)) {
+        var manualRefresh by remember { androidx.compose.runtime.mutableStateOf(false) }
+        LaunchedEffect(state.loading) { if (!state.loading) manualRefresh = false }
         HomePullRefreshBox(
-            refreshing = state.loading && (state.people.isNotEmpty() || state.settings.isNotEmpty()),
+            refreshing = manualRefresh && state.loading,
             topPadding = TeakChromeDefaults.TopOverlayHeight - 8.dp,
-            canScrollBackward = { list.canScrollBackward },
-            isAtTop = { list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset == 0 },
             scrollToTop = { list.animateScrollToItem(0) },
-            onRefresh = { controller.load() },
+            onRefresh = { manualRefresh = true; controller.load() },
             modifier = Modifier.fillMaxSize(),
         ) { pullModifier ->
         TrackTeakPageScroll(list)

@@ -27,10 +27,11 @@ internal fun CommentThreadDialog(
     runtime: CommentPageRuntime,
     content: ThreadSheetContent, layout: ThreadSheetLayout, transient: CommentThreadPresentationStateHolder,
     listState: androidx.compose.foundation.lazy.LazyListState,
+    playerCollapseConnection: androidx.compose.ui.input.nestedscroll.NestedScrollConnection,
     callbacks: ThreadSheetCallbacks,
     animationsEnabled: Boolean = true,
 ) {
-    val render = CommentThreadRender(runtime, content, layout, transient, listState, callbacks)
+    val render = CommentThreadRender(runtime, content, layout, transient, listState, playerCollapseConnection, callbacks)
     // 楼中楼自己的图片查看器状态：列表里的缩略图只负责发起请求。
     val viewer = remember { PhotoViewerStateHolder() }
     var viewerVisible by remember { mutableStateOf(false) }

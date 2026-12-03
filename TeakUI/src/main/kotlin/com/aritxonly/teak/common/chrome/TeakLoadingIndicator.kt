@@ -18,6 +18,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -26,6 +28,8 @@ import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+val TeakLoadingLabelStyle = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Normal)
 
 /**
  * Miuix 默认尺寸（20dp）的「环形 + 环绕圆点」加载动画。
@@ -58,7 +62,7 @@ fun TeakLoadingIndicator(
         Text(
             text = label,
             color = MiuixTheme.colorScheme.onBackgroundVariant,
-            fontSize = 12.sp,
+            style = TeakLoadingLabelStyle,
         )
     }
 }

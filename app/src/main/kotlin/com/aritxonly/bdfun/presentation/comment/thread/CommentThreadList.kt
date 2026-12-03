@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -22,6 +23,7 @@ internal fun CommentThreadList(render: CommentThreadRender) {
     val callbacks = render.callbacks
     val runtime = render.runtime
     val listState = render.listState
+    val playerCollapseConnection = render.connection
     val headerHeight = 46.dp
     val fullscreen = LocalFullscreenCommentPanel.current
     val horizontalPadding = commentListHorizontalPadding(render.layout.flatList)
@@ -29,7 +31,8 @@ internal fun CommentThreadList(render: CommentThreadRender) {
         state = listState,
         modifier = Modifier
             .fillMaxSize()
-            .then(if (fullscreen) Modifier.padding(top = headerHeight) else Modifier),
+            .then(if (fullscreen) Modifier.padding(top = headerHeight) else Modifier)
+            .nestedScroll(playerCollapseConnection),
         contentPadding = PaddingValues(
             start = horizontalPadding,
             end = horizontalPadding,

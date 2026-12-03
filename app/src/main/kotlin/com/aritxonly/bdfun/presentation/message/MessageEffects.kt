@@ -6,7 +6,7 @@ import com.aritxonly.bdfun.feature.message.application.MessageSessionsStateHolde
 
 /**
  * 消息页只在进入时自动加载一次；从回复页/收到的赞页返回不再重载，
- * 需要新数据时由用户下拉刷新。首次加载不显示小电视。
+ * 需要新数据时由用户下拉刷新。首次加载不显示下拉指示器。
  */
 @Composable
 internal fun MessageSessionsEffects(

@@ -5,15 +5,39 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.view.ViewGroup
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.Button
-import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.viewinterop.AndroidView
+import com.aritxonly.bdfun.ui.TeakBareTheme
+import com.aritxonly.bdfun.ui.syncSystemBarIcons
+import com.aritxonly.teak.common.chrome.TeakChromeDefaults
+import com.aritxonly.teak.common.chrome.TeakTopOverlay
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 internal fun openInAppWebPage(context: Context, url: String) {
     val uri = Uri.parse(url)
@@ -30,6 +54,7 @@ private fun Uri.isWebPage(): Boolean = when (scheme?.lowercase()) {
 
 class InAppWebActivity : ComponentActivity() {
     private var page: WebView? = null
+    private var pageTitle by mutableStateOf("")
 
     @android.annotation.SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -39,6 +64,9 @@ class InAppWebActivity : ComponentActivity() {
             finish()
             return
         }
+        enableEdgeToEdge()
+        AppGraph.ensure(applicationContext)
+        pageTitle = uri.host.orEmpty()
         val webView = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
@@ -47,29 +75,42 @@ class InAppWebActivity : ComponentActivity() {
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
                     request.isForMainFrame && !request.url.isWebPage()
+
+                override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
+                    pageTitle = Uri.parse(url).host.orEmpty()
+                }
+
+                override fun onPageFinished(view: WebView, url: String) {
+                    if (url == view.url) updatePageTitle(view, view.title)
+                }
+            }
+            webChromeClient = object : WebChromeClient() {
+                override fun onReceivedTitle(view: WebView, title: String?) = updatePageTitle(view, title)
             }
         }
         page = webView
-        val layout = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(Button(context).apply {
-                text = "返回"
-                setOnClickListener { onBackPressedDispatcher.onBackPressed() }
-            })
-            addView(webView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        setContent {
+            TeakBareTheme(AppGraph.settings) { dark, _ ->
+                SideEffect { syncSystemBarIcons(dark) }
+                InAppWebPage(webView, pageTitle, onBackPressedDispatcher::onBackPressed)
+            }
         }
-        ViewCompat.setOnApplyWindowInsetsListener(layout) { view, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-            insets
-        }
-        setContentView(layout)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (webView.canGoBack()) webView.goBack() else finish()
             }
         })
-        if (savedInstanceState == null || webView.restoreState(savedInstanceState) == null) webView.loadUrl(uri.toString())
+        val restored = savedInstanceState?.let(webView::restoreState)?.currentItem
+        if (restored == null) {
+            webView.loadUrl(uri.toString())
+        } else {
+            updatePageTitle(webView, restored.title)
+        }
+    }
+
+    private fun updatePageTitle(view: WebView, title: String?) {
+        pageTitle = title?.trim()?.takeIf { it.isNotEmpty() }
+            ?: view.url?.let { Uri.parse(it).host }.orEmpty()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -84,5 +125,30 @@ class InAppWebActivity : ComponentActivity() {
         }
         page = null
         super.onDestroy()
+    }
+}
+
+@Composable
+private fun InAppWebPage(webView: WebView, title: String, onBack: () -> Unit) {
+    val colors = MiuixTheme.colorScheme
+    Column(
+        Modifier.fillMaxSize()
+            .background(colors.background)
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
+    ) {
+        TeakTopOverlay(revealed = true, onBack = onBack, center = {
+            Text(
+                text = title,
+                color = colors.onBackground,
+                fontSize = TeakChromeDefaults.SmallTitleFontSize,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(
+                    horizontal = TeakChromeDefaults.TopBarButtonSize + TeakChromeDefaults.TopOverlayItemSpacing,
+                ),
+            )
+        })
+        AndroidView(factory = { webView }, modifier = Modifier.fillMaxWidth().weight(1f))
     }
 }

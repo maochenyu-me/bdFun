@@ -1,83 +1,97 @@
 package com.aritxonly.bdfun.ui
 
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import com.aritxonly.teak.common.material.TeakGlassRecipes
-import com.aritxonly.teak.common.material.LocalTeakBackdrop
-import com.aritxonly.teak.common.material.LocalTeakMaterialSpec
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.aritxonly.bdfun.BrandPink
+import com.aritxonly.bdfun.feature.video.application.FullscreenDanmakuComposerStateHolder
+import com.aritxonly.teak.common.icons.AppGlyph
+import com.aritxonly.teak.common.icons.LucideIcons
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-
-import com.aritxonly.bdfun.feature.video.application.*
-import androidx.compose.runtime.collectAsState
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun DanmakuInputBar(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
     val page = LocalVideoPageState.current
-    val advancedMaterial = LocalTeakMaterialSpec.current
-    val recipe = TeakGlassRecipes.floatingNavigation(advancedMaterial.fineTuning)
-    val backdrop = LocalTeakBackdrop.current
+    val viewer = com.aritxonly.bdfun.AppGraph.session.value
+    val ui = remember { FullscreenDanmakuComposerStateHolder() }
+    val state by ui.state.collectAsState()
+    val requester = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
-    val controller = remember(page) { DanmakuInputStateHolder() }
-    val form by controller.state.collectAsState()
-    androidx.compose.runtime.DisposableEffect(controller) { onDispose { controller.close() } }
-    val ui = remember { DanmakuInputPresentationStateHolder() }
-    val focusRequester = remember { FocusRequester() }
-    val focusManager = LocalFocusManager.current
+    val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
-    val bottomDp = danmakuInputBottom(ui)
-    LaunchedEffect(Unit) { androidx.compose.runtime.withFrameNanos { }; ui.shown = true }
-    val reveal = rememberSmoothFloat(if (ui.shown) 1f else 0f, 280f, EaseOutQuint)
-    LaunchedEffect(Unit) { delay(80); runCatching { focusRequester.requestFocus() } }
-    fun dismiss() {
-        if (!ui.shown) return
-        ui.shown = false
-        ui.frozenBottom = bottomDp
-        focusManager.clearFocus()
-        keyboard?.hide()
-        scope.launch { delay(200); onDismiss() }
-    }
+    DisposableEffect(ui) { onDispose { ui.close() } }
     val closeTokenAtOpen = remember { page.danmakuInputClose }
     LaunchedEffect(page.danmakuInputClose) {
-        if (page.danmakuInputClose == closeTokenAtOpen) return@LaunchedEffect
-        dismiss()
+        if (page.danmakuInputClose != closeTokenAtOpen) onDismiss()
     }
-    fun send() {
-        val request = controller.beginSend(page.danmakuSender) ?: return
-        scope.launch { if (controller.completeSend(request) == DanmakuInputResult.Success) dismiss() }
+    LaunchedEffect(Unit) { delay(80); runCatching { requester.requestFocus() }; keyboard?.show() }
+    fun submit() {
+        ui.submitStyled(page.styledDanmakuSender, scope, onDismiss, {
+            focus.clearFocus()
+            keyboard?.hide()
+            onDismiss()
+        }, keepOnFailure = true)
     }
-    val runtime = DanmakuInputRuntime(controller, form, ui, focusRequester, recipe, backdrop, ::send)
-    DanmakuInputLayout(runtime, reveal, bottomDp, modifier)
-}
-internal class DanmakuInputPresentationStateHolder {
-    var shown by mutableStateOf(false)
-    var showEmoji by mutableStateOf(false)
-    var frozenBottom by mutableStateOf<Float?>(null)
-}
-internal class DanmakuInputRuntime(val controller: DanmakuInputStateHolder, val form: DanmakuInputState,
-    val ui: DanmakuInputPresentationStateHolder, val focusRequester: FocusRequester,
-    val recipe: com.aritxonly.teak.common.material.GlassMaterialRecipe,
-    val backdrop: top.yukonga.miuix.kmp.blur.Backdrop?, val send: () -> Unit)
-@Composable
-private fun danmakuInputBottom(ui: DanmakuInputPresentationStateHolder): Float {
-    val density = LocalDensity.current
-    val imeDp = with(density) { WindowInsets.ime.getBottom(density).toDp().value }
-    val navDp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding().value
-    val animatedBottom = if (imeDp > navDp) imeDp else navDp
-    return ui.frozenBottom ?: animatedBottom
+    val composer = PlayerDanmakuComposePorts(
+        { page.styledDanmakuSender }, viewer?.vip == true,
+        viewer != null && viewer.mid > 0 && viewer.mid == page.danmakuOwnerMid,
+    )
+    val colors = MiuixTheme.colorScheme
+    MorphingComposerSheet(
+        expanded = true, showEmoji = false, bottomRaise = 0.dp, modifier = modifier,
+        field = {
+            Box(Modifier.fillMaxWidth().heightIn(min = 116.dp, max = 160.dp)
+                .background(colors.surfaceContainer, ContinuousCornerShape(18.dp))) {
+                BasicTextField(
+                    value = state.text, onValueChange = ui::edit, singleLine = true,
+                    textStyle = ComposerTextStyle.copy(color = colors.onBackground),
+                    cursorBrush = SolidColor(BrandPink),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                    keyboardActions = KeyboardActions(onSend = { submit() }),
+                    modifier = Modifier.fillMaxWidth().focusRequester(requester).padding(horizontal = 16.dp, vertical = 12.dp),
+                    decorationBox = { inner ->
+                        Box {
+                            if (state.text.isEmpty()) Text("发个友善的弹幕见证当下", color = colors.onBackgroundVariant, style = ComposerTextStyle)
+                            inner()
+                        }
+                    },
+                )
+            }
+        },
+        collapsedAction = {},
+        toolbar = {
+            Column(Modifier.fillMaxWidth().heightIn(max = 180.dp).verticalScroll(rememberScrollState())) {
+                ComposerInputSettings(ui, composer, colors.onBackground)
+                Box(Modifier.fillMaxWidth().clickable(interactionSource = null, indication = null,
+                    enabled = state.text.isNotBlank() && !state.sending) { submit() }.padding(8.dp),
+                    contentAlignment = Alignment.CenterEnd) {
+                    AppGlyph(LucideIcons.SendHorizontalFilled, size = 20.dp,
+                        tint = if (state.text.isBlank() || state.sending) colors.onBackgroundVariant else BrandPink)
+                }
+            }
+        },
+        onPickEmoji = {},
+        status = {
+            if (state.failed) Text("发送失败，请确认已登录后重试", color = colors.onBackgroundVariant,
+                fontSize = 11.sp, modifier = Modifier.padding(start = 16.dp, top = 5.dp))
+        },
+    )
 }

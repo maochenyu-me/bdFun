@@ -10,7 +10,7 @@ import com.aritxonly.bdfun.core.model.user.UserProfile
 internal data class HomeTopBarContent(val profile: UserProfile?, val unreadCount: Int = 0)
 @androidx.compose.runtime.Immutable
 internal data class HomeTopBarSearch(val active: Boolean = false, val query: String = "",
-    val reveal: Float = 0f, val resultsVisible: Boolean = false,
+    val reveal: Float = 0f, val resultsVisible: Boolean = false, val autoFocus: Boolean = true, val focusRequested: Boolean = false,
     val placeholder: String = "搜索视频、UP 主")
 
 /**
@@ -30,7 +30,7 @@ internal data class HomeTopBarTabs(
 @androidx.compose.runtime.Immutable
 internal data class HomeTopBarActions(val onSearch: () -> Unit, val onOpenMessages: () -> Unit,
     val onOpenProfile: () -> Unit, val onQueryChange: (String) -> Unit = {}, val onSubmitSearch: () -> Unit = {},
-    val onCancelSearch: () -> Unit = {}, val onClearQuery: () -> Unit = {}, val onOpenSearchPage: () -> Unit = {})
+    val onFocusRequestConsumed: () -> Unit = {}, val onCancelSearch: () -> Unit = {}, val onClearQuery: () -> Unit = {}, val onOpenSearchPage: () -> Unit = {})
 internal class HomeTopBarMaterial(val wide: Boolean, val searchWidth: Dp,
     val recipe: com.aritxonly.teak.common.material.GlassMaterialRecipe,
     val backdrop: top.yukonga.miuix.kmp.blur.Backdrop?, val searchInteraction: MutableInteractionSource, val classic: Boolean)

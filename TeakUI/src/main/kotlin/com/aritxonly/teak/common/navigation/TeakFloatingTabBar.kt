@@ -197,7 +197,9 @@ fun TeakFloatingTabBar(
                     highlightScale = if (motion.isPressed) 1.04f else 1f,
                 ),
                 backdrop = backdrop,
-            ) {
+            ) {}
+            // 角标要绘在玻璃底片的裁剪边界外。
+            Box(Modifier.matchParentSize()) {
                 BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxSize()
@@ -377,7 +379,6 @@ private fun FloatingTabItemContent(
 
     val interactionSource = remember { MutableInteractionSource() }
     val itemModifier = modifier
-        .clip(TeakFloatingTabBarDefaults.IndicatorShape)
         .semantics { contentDescription = item.label }
         .selectable(
             selected = selected,
@@ -414,12 +415,14 @@ private fun FloatingTabItemContent(
                         },
                 )
             }
-            AnimatedFloatingTabBadge(
-                label = item.badge,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .offset(x = 4.dp, y = (-3).dp),
-            )
+            Box(Modifier.matchParentSize()) {
+                AnimatedFloatingTabBadge(
+                    label = item.badge,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = 4.dp, y = (-3).dp),
+                )
+            }
         }
     }
     val label: @Composable () -> Unit = {

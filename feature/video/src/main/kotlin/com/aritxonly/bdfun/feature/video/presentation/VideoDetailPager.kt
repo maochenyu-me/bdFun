@@ -36,6 +36,8 @@ data class VideoDetailPaneState(
     val paneLayout: VideoPaneLayout, val playerBlockHeight: androidx.compose.ui.unit.Dp,
     val statusBarTop: androidx.compose.ui.unit.Dp,
 )
+val LocalVideoDetailListState = androidx.compose.runtime.staticCompositionLocalOf<androidx.compose.foundation.lazy.LazyListState?> { null }
+
 private class PortraitPaneStateHolder { var size by mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
@@ -51,7 +53,7 @@ fun androidx.compose.foundation.layout.BoxScope.VideoDetailPager(
     val pictureInPicture = state.pictureInPicture
     val splitPanes = state.splitPanes
     val paneLayout = state.paneLayout
-    val listState = rememberLazyListState()
+    val listState = LocalVideoDetailListState.current ?: rememberLazyListState()
     if (pager.currentPage == 0) TrackTeakPageScroll(listState)
 
     // 全屏时只隐藏、不卸载：否则退回竖屏评论列表会整段重载

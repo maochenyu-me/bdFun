@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.aritxonly.bdfun.feature.mine.application.*
+import com.aritxonly.bdfun.feature.library.application.historyProgress
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -164,13 +165,14 @@ private fun MineVideoPreviews(section: MinePreviewSection, history: Boolean, nav
                     .background(MiuixTheme.colorScheme.surfaceContainerHigh)) {
                     AsyncImage(rememberImageRequest(entry.cover), null, contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize())
-                    if (entry.duration > 0) Text(formatDuration(entry.duration), color = Color.White,
+                    val progress = if (history) entry.historyProgress() else null
+                    if (progress != null || entry.duration > 0) Text(progress?.label ?: formatDuration(entry.duration), color = Color.White,
                         fontSize = 10.sp, modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp)
                             .clip(RoundedCornerShape(4.dp)).background(Color.Black.copy(alpha = 0.55f))
                             .padding(horizontal = 4.dp, vertical = 2.dp))
-                    if (history && entry.duration > 0 && entry.progress > 0) Box(Modifier.align(Alignment.BottomStart)
-                        .fillMaxWidth((entry.progress.toFloat() / entry.duration).coerceIn(0f, 1f))
-                        .height(3.dp).background(MiuixTheme.colorScheme.primary))
+                    progress?.fraction?.let { fraction ->
+                        HistoryCoverProgress(fraction, Modifier.align(Alignment.BottomStart))
+                    }
                 }
                 Text(entry.title, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = 12.sp, lineHeight = 18.sp,
                     color = MiuixTheme.colorScheme.onBackground)

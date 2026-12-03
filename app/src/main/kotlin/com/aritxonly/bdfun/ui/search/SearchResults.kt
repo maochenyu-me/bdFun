@@ -22,6 +22,7 @@ import com.aritxonly.bdfun.data.VideoItem
 import com.aritxonly.bdfun.AppGraph
 import com.aritxonly.bdfun.presentation.video.card.LocalSponsorFeedBadgeStore
 import com.aritxonly.bdfun.presentation.video.card.LocalSponsorFeedEnabled
+import com.aritxonly.teak.common.search.teakSearchUnderlay
 import com.aritxonly.teak.common.material.LocalTeakBackdrop
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.blur.layerBackdrop
@@ -37,6 +38,7 @@ internal fun SearchResults(
     onLoadMoreArticles: () -> Unit = {},
     wideResultsBar: (@Composable (@Composable () -> Unit) -> Unit)? = null,
 ) {
+    val editTransition = LocalSearchEditTransition.current
     val tab = ui.tab
     val filterOpen = ui.filterOpen
     val filters = ui.filters
@@ -54,7 +56,7 @@ internal fun SearchResults(
     val filterMenuVisible = filterOpen || filterMenu.state.isOpen || filterMenu.keepAlive
     // Tab 栏跟随手指方向收起/露出：往上滑隐藏，往下滑重新出现，减少对内容的遮挡。
     val pageState = com.aritxonly.teak.common.chrome.LocalTeakPageScrollState.current
-    val tabsAway by androidx.compose.animation.core.animateFloatAsState(
+    val tabsAway = androidx.compose.animation.core.animateFloatAsState(
         targetValue = if (wideResultsBar == null) pageState.scrollAway else 0f,
         animationSpec = androidx.compose.animation.core.tween(220),
         label = "searchTabsAway",
@@ -68,6 +70,11 @@ internal fun SearchResults(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .then(if (editTransition != null) Modifier.teakSearchUnderlay(
+                    progress = { editTransition.progress.value },
+                    alpha = { editTransition.alpha.value },
+                    blurProgress = { editTransition.blur.value },
+                ) else Modifier)
                 .layerBackdrop(presentation.backdrop),
         ) {
             val context = androidx.compose.ui.platform.LocalContext.current
@@ -86,19 +93,32 @@ internal fun SearchResults(
         }
 
         // Tab / 筛选按钮固定不动，只跟随页面本身的滚动，不再随列表上移。
-        CompositionLocalProvider(LocalTeakBackdrop provides presentation.backdrop) {
+        val liveBackdrop = androidx.compose.runtime.remember(presentation.backdrop, tabsAway, presentation.pager) {
+            SearchLiveBackdrop(presentation.backdrop, tabsAway, presentation.pager, presentation.listStates)
+        }
+        CompositionLocalProvider(LocalTeakBackdrop provides liveBackdrop) {
             val header: @Composable (Modifier) -> Unit = { extra ->
                 SearchResultTabsHeader(
                     ui = ui,
                     presentation = presentation,
                     filterMenu = filterMenu,
-                    tabsAway = tabsAway,
-                    modifier = extra,
+                    filters = filters,
+                    onFiltersChange = onFiltersChange,
+                    onApplyFilters = onApplyFilters,
+                    modifier = extra.fillMaxWidth().graphicsLayer {
+                        // 恢复原来“滚上去”的运动，但整条画在独立 Popup 里，
+                        // 不进入顶栏 progressive blur 的录制层，因此不会被模糊。
+                        translationY = -48.dp.toPx() * tabsAway.value -
+                            com.aritxonly.teak.common.search.TeakSearchTransitionDefaults.ContentLift.toPx() *
+                            (editTransition?.progress?.value ?: 0f)
+                        alpha = (1f - tabsAway.value) * (editTransition?.alpha?.value ?: 1f)
+                    },
                 )
             }
-            SearchResultsChrome(
+            if (wideResultsBar != null || editTransition?.editing != true || editTransition.running) SearchResultsChrome(
                 wideResultsBar = wideResultsBar,
                 header = header,
+                showHeader = editTransition?.editing != true || editTransition.running,
                 filterMenu = filterMenu,
                 filterMenuVisible = filterMenuVisible,
                 filters = filters,
@@ -116,7 +136,9 @@ private fun SearchResultTabsHeader(
     ui: SearchPresentationStateHolder,
     presentation: SearchResultsPresentation,
     filterMenu: SearchFilterMenuController,
-    tabsAway: Float,
+    filters: SearchFilterState,
+    onFiltersChange: (SearchFilterState) -> Unit,
+    onApplyFilters: (SearchFilterState) -> Unit,
     modifier: Modifier,
 ) {
     ResultsTabHeader(
@@ -124,17 +146,12 @@ private fun SearchResultTabsHeader(
         onTabChange = { ui.tab = it },
         position = presentation.position,
         filterMenu = filterMenu,
-        filters = ui.filters,
-        onFiltersChange = { ui.filters = it },
+        filters = filters,
+        onFiltersChange = onFiltersChange,
         // 应用筛选要写回 appliedFilters：搜索 effect 只观察它，写 filters 不会触发重新搜索。
-        onApplyFilters = { ui.appliedFilters = it },
+        onApplyFilters = onApplyFilters,
         includeArticles = presentation.includeArticles,
-        modifier = modifier.fillMaxWidth().graphicsLayer {
-            // 恢复原来“滚上去”的运动，但整条画在独立 Popup 里，
-            // 不进入顶栏 progressive blur 的录制层，因此不会被模糊。
-            translationY = -48.dp.toPx() * tabsAway
-            alpha = 1f - tabsAway
-        },
+        modifier = modifier,
     )
 }
 
@@ -149,6 +166,7 @@ private fun SearchResultTabsHeader(
 private fun SearchResultsChrome(
     wideResultsBar: (@Composable (@Composable () -> Unit) -> Unit)?,
     header: @Composable (Modifier) -> Unit,
+    showHeader: Boolean,
     filterMenu: SearchFilterMenuController,
     filterMenuVisible: Boolean,
     filters: SearchFilterState,
@@ -157,7 +175,7 @@ private fun SearchResultsChrome(
 ) {
     if (wideResultsBar != null) {
         com.aritxonly.teak.common.chrome.ProgressiveTopBarMaterial() {
-            Box(Modifier.statusBarsPadding()) { wideResultsBar { header(Modifier) } }
+            Box(Modifier.statusBarsPadding()) { wideResultsBar { if (showHeader) header(Modifier) } }
         }
         SearchFilterMorphHost(
             visible = filterMenuVisible,

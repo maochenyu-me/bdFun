@@ -64,9 +64,7 @@ class RouteJsonCodecTest {
         attachments = FeedAttachments(
             title = "文章",
             isCollection = true,
-            pgcCover = "pc",
-            pgcTitle = "pt",
-            pgcLabel = "pl",
+            pgc = FeedPgcInfo(cover = "pc", title = "pt", label = "pl"),
             moduleTag = "tag",
             liveRecommendation = FeedLiveRecommendation(1, "直播", "封面", true, "分区", "观看"),
         ),

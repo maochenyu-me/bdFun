@@ -96,6 +96,11 @@ internal fun SearchUserRow(user: SearchUser, onClick: () -> Unit) {
     }
 }
 
+internal data class SearchCoverOptions(
+    val onColor: ((Color) -> Unit)? = null,
+    val history: com.aritxonly.bdfun.feature.library.application.HistoryProgress? = null,
+)
+
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 internal fun SearchResultRow(
@@ -117,7 +122,7 @@ internal fun SearchResultRow(
     /** 非空时用它顶掉底部的 UP 行（个人主页投稿页显示发布时间用）。 */
     metaLabel: String? = null,
     /** 封面加载完成后回调它的平均色：删除爆炸的碎屑颜色跟着封面走。 */
-    onCoverColor: ((Color) -> Unit)? = null,
+    coverOptions: SearchCoverOptions = SearchCoverOptions(),
 ) {
     val coverWidth = 150.dp
     // [本地修改] 专栏条目封面用 16:10（与 BiliPai 一致），视频用 16:9；上游合并时保留。
@@ -146,7 +151,7 @@ internal fun SearchResultRow(
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        SearchVideoCover(video, coverWidth, coverHeight, onCoverColor)
+        SearchVideoCover(video, coverWidth, coverHeight, coverOptions.onColor, coverOptions.history)
         Spacer(Modifier.width(10.dp))
         // 高度只给下限：字号放大、两行标题时右列可撑高，UP 行不会被挤出容器裁掉。
         SearchResultInfo(video, showDate, metaLabel, Modifier.weight(1f).heightIn(min = coverHeight))
@@ -278,6 +283,7 @@ private fun SearchVideoCover(
     coverWidth: androidx.compose.ui.unit.Dp,
     coverHeight: androidx.compose.ui.unit.Dp,
     onCoverColor: ((Color) -> Unit)? = null,
+    historyProgress: com.aritxonly.bdfun.feature.library.application.HistoryProgress? = null,
 ) {
     val colors = MiuixTheme.colorScheme
     Box(
@@ -300,9 +306,9 @@ private fun SearchVideoCover(
                 }
             },
         )
-        if (video.duration > 0) {
+        if (historyProgress != null || video.duration > 0) {
             Text(
-                text = formatDuration(video.duration),
+                text = historyProgress?.label ?: formatDuration(video.duration),
                 color = Color.White,
                 fontSize = 10.sp,
                 lineHeight = 11.sp,
@@ -311,8 +317,11 @@ private fun SearchVideoCover(
                     .padding(end = 5.dp, bottom = 4.dp),
             )
         }
-        // [本地修改] 多标签角标（充电/合作/恰饭），替代原单充电角标；上游合并冲突时保留本段。
+        // [本地修改] 多标签角标（充电/合作/恰饭），替代原单充电角标；上游合并时保留本段。
         VideoCoverBadges(video)
+        historyProgress?.fraction?.let { fraction ->
+            HistoryCoverProgress(fraction, Modifier.align(Alignment.BottomStart))
+        }
     }
 }
 

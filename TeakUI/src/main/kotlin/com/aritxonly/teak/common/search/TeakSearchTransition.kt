@@ -1,6 +1,7 @@
 package com.aritxonly.teak.common.search
 
 import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -94,6 +95,12 @@ object TeakSearchTransitionDefaults {
         stiffness = SpringStiffness,
     )
 
+    fun contentFadeSpec(entering: Boolean) = tween<Float>(
+        durationMillis = ChromeFadeMs,
+        delayMillis = if (entering) ChromeFadeDelayMs else 0,
+        easing = LinearEasing,
+    )
+
     /** 整页淡入淡出（原来由 Activity window 过渡完成，现在是同一 Activity 内的一层）。 */
     fun windowInSpec() = tween<Float>(
         durationMillis = WindowFadeMs,
@@ -111,6 +118,12 @@ object TeakSearchTransitionDefaults {
         dampingRatio = SpringDampingRatio,
         stiffness = TabBarSpringStiffness,
     )
+}
+
+/** 搜索前景从下方弹入，退出时沿同一路径回落。 */
+fun Modifier.teakSearchForeground(reveal: () -> Float, alpha: () -> Float): Modifier = graphicsLayer {
+    translationY = (1f - reveal().coerceIn(0f, 1f)) * TeakSearchTransitionDefaults.ContentLift.toPx()
+    this.alpha = alpha().coerceIn(0f, 1f)
 }
 
 /**

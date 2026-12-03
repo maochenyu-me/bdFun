@@ -4,13 +4,24 @@ import com.aritxonly.bdfun.core.model.video.VideoItem
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-data class VideoVisit(val video: VideoItem, val visitedAtMs: Long, val forceAutoPlay: Boolean) {
+data class VideoReturnAnchor(
+    val sourceKey: String,
+    val left: Int, val top: Int, val right: Int, val bottom: Int,
+    val rotation: Int, val windowWidth: Int, val windowHeight: Int,
+    val firstItem: Int, val itemOffset: Int,
+)
+
+data class VideoVisit(
+    val video: VideoItem, val visitedAtMs: Long, val forceAutoPlay: Boolean,
+    val returnAnchor: VideoReturnAnchor? = null,
+) {
     val key get() = video.bvid.ifBlank { "av${video.aid}" }
 }
 
 data class VideoBrowsingState(
     val visits: List<VideoVisit> = emptyList(),
     val backStack: List<VideoVisit> = emptyList(),
+    val restoredAnchor: VideoReturnAnchor? = null,
 ) {
     val current get() = backStack.lastOrNull()
 }
@@ -29,10 +40,12 @@ class VideoBrowsingStateHolder(private val now: () -> Long = System::currentTime
         return true
     }
 
-    fun snapshotAfterOpen(video: VideoItem, forceAutoPlay: Boolean = false): VideoBrowsingState? {
+    fun snapshotAfterOpen(
+        video: VideoItem, forceAutoPlay: Boolean = false, returnAnchor: VideoReturnAnchor? = null,
+    ): VideoBrowsingState? {
         val current = mutableState.value
         if (video.bvid.isBlank() && video.aid <= 0L) return null
-        val visit = VideoVisit(video, now(), forceAutoPlay)
+        val visit = VideoVisit(video, now(), forceAutoPlay, returnAnchor)
         if (visit.key == current.current?.key) return null
         return VideoBrowsingState(
             visits = current.visits.filterNot { it.key == visit.key } + visit,
@@ -59,9 +72,15 @@ class VideoBrowsingStateHolder(private val now: () -> Long = System::currentTime
     }
 
     fun goBack(): Boolean {
-        val current = mutableState.value
-        if (current.backStack.size < 2) return false
-        mutableState.value = current.copy(backStack = current.backStack.dropLast(1))
+        mutableState.value = snapshotAfterBack() ?: return false
         return true
+    }
+
+    fun snapshotAfterBack(): VideoBrowsingState? {
+        val current = mutableState.value
+        if (current.backStack.size < 2) return null
+        val previous = current.backStack.dropLast(1)
+        val anchor = current.current?.returnAnchor?.takeIf { it.sourceKey == previous.last().key }
+        return current.copy(backStack = previous, restoredAnchor = anchor)
     }
 }

@@ -37,18 +37,21 @@ internal fun CommentComposerEffects(
     LaunchedEffect(controller, targetName, targetMid, targetRoot, targetParent) {
         controller.bindTarget(if (targetName != null) "$targetRoot:$targetParent:$targetMid" else "root")
     }
+    // 所有收起入口（空白点击、返回键、键盘被返回键收起）都只发这一个请求，
+    // 由上面的 LaunchedEffect 统一执行 exit()，动画和收尾时序不会分叉。
+    val requestExit = { page.dismissReply++ }
     // 键盘可见时按返回，事件先被输入法吃掉，BackHandler 收不到：所以监听「键盘由显示变隐藏」，
     // 在编辑中时等价于按了返回，直接整体退出输入栏。
     val imeVisible = WindowInsets.isImeVisible
     var wasImeVisible by remember { mutableStateOf(imeVisible) }
     LaunchedEffect(imeVisible, page.replyEditing) {
-        if (wasImeVisible && !imeVisible && page.replyEditing && !controller.state.value.showEmoji && !controller.state.value.showMentionPicker && !imagePickerOpen) actions.exit()
+        if (wasImeVisible && !imeVisible && page.replyEditing && !controller.state.value.showEmoji && !controller.state.value.showMentionPicker && !imagePickerOpen) requestExit()
         wasImeVisible = imeVisible
     }
-    // 已收起时再返回，退出当前回复对象。
+    // 按返回键和点空白处走同一个收起请求，动画与收尾时序完全一致。
     androidx.activity.compose.BackHandler(enabled = page.replyEditing || page.replyTarget.name != null) {
-        actions.exit()
+        requestExit()
     }
-    DismissOnBlank(page.replyEditing && !imagePickerOpen) { actions.exit() }
+    DismissOnBlank(page.replyEditing && !imagePickerOpen) { requestExit() }
     DisposableEffect(controller, page) { onDispose { page.replyEditing = false } }
 }

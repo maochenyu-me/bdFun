@@ -104,7 +104,7 @@ private fun handleMainTabReselect(
         1 -> {
             val dynamic = shell.feeds.dynamic
             if (dynamic.filterMid != null) {
-                // UP 页里的「再次点动态」：留在本页静默刷新，不走下拉小电视。
+                // UP 页里的「再次点动态」：留在本页静默刷新，不触发下拉指示器。
                 appScope.launch { dynamic.refresh(shell.feeds.session != null) }
             } else {
                 ui.dynamicRefreshTick++

@@ -61,7 +61,6 @@ internal fun rememberFeedMedia(state: FeedState, active: Boolean): FeedMedia {
 @Composable
 internal fun FeedContent(
     state: FeedState, statusTop: Dp,
-    pull: FeedPullStateHolder, connection: NestedScrollConnection,
     actions: FeedActions,
     media: FeedMedia,
     ring: FeedAvatarRingState,
@@ -70,6 +69,6 @@ internal fun FeedContent(
     items: List<com.aritxonly.bdfun.core.model.feed.FeedItem> = state.items,
     listState: androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState = state.listState,
 ) {
-    FeedGrid(state, statusTop, pull, connection, actions, media, ring, onSelectUp, onExitUp,
+    FeedGrid(state, statusTop, actions, media, ring, onSelectUp, onExitUp,
         items, listState)
 }

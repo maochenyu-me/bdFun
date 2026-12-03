@@ -56,5 +56,21 @@ class VideoBrowsingStateHolderTest {
         assertEquals("A", browsing.state.value.current?.key)
     }
 
+    @Test
+    fun returnAnchorOnlyBelongsToTheActualPreviousVideo() {
+        val browsing = VideoBrowsingStateHolder { 0L }
+        browsing.start(video("A"))
+        val anchor = VideoReturnAnchor("A", 20, 30, 180, 110, 0, 400, 800, 3, 12)
+        browsing.restore(requireNotNull(browsing.snapshotAfterOpen(video("B"), returnAnchor = anchor)))
+        assertEquals(anchor, browsing.snapshotAfterBack()?.restoredAnchor)
+        val nextAnchor = anchor.copy(sourceKey = "B")
+        browsing.restore(requireNotNull(browsing.snapshotAfterOpen(video("C"), returnAnchor = nextAnchor)))
+        assertEquals(nextAnchor, browsing.snapshotAfterBack()?.restoredAnchor)
+        assertTrue(browsing.remove("B"))
+        val returned = requireNotNull(browsing.snapshotAfterBack())
+        assertEquals("A", returned.current?.key)
+        assertEquals(null, returned.restoredAnchor)
+    }
+
     private fun video(bvid: String) = VideoItem(bvid, 0, bvid, "", "", "", 0, 0, 0, 0, 0)
 }

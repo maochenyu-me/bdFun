@@ -21,7 +21,10 @@ internal fun CommentThreadEffects(
     val page = LocalVideoPageState.current
     androidx.activity.compose.BackHandler(
         enabled = !page.replyEditing && page.replyTarget.name == null,
-    ) { navigation.onDismiss() }
+    ) {
+        runtime.transient.consumedFocusRpid = 0L
+        navigation.onDismiss()
+    }
 
     LaunchedEffect(runtime.controller, listState, commentOid, commentType, comment.rpid, allReplies.size, end, loading) {
         snapshotFlow {
@@ -35,7 +38,11 @@ internal fun CommentThreadEffects(
     }
 
     // 消息页定位到楼中楼：回复列表里找到这条就直接滚过去。
-    LaunchedEffect(runtime.controller, comment.rpid, focusRpid, allReplies.size, loading, end) {
+    LaunchedEffect(input.visible, runtime.controller, comment.rpid, focusRpid, allReplies.size, loading, end) {
+        if (!input.visible) {
+            runtime.transient.consumedFocusRpid = 0L
+            return@LaunchedEffect
+        }
         if (focusRpid <= 0L || runtime.transient.consumedFocusRpid == focusRpid) return@LaunchedEffect
         val index = allReplies.indexOfFirst { it.rpid == focusRpid }
         if (index >= 0) {
@@ -56,5 +63,9 @@ internal fun CommentThreadEffects(
             runtime.transient.consumedFocusRpid = focusRpid
             runtime.flash(comment.rpid)
         }
+    }
+
+    LaunchedEffect(input.visible, comment.rpid) {
+        if (input.visible && focusRpid <= 0L) listState.scrollToItem(0)
     }
 }

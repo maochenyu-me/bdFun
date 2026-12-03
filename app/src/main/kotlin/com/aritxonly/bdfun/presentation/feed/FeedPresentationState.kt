@@ -2,7 +2,6 @@ package com.aritxonly.bdfun.ui
 
 import androidx.compose.runtime.*
 
-internal class FeedPullStateHolder { var pull by mutableFloatStateOf(0f) }
 internal class FeedAutoPlayStateHolder {
     private val selectedId = mutableStateOf<String?>(null)
     val autoPlayId: State<String?> = selectedId

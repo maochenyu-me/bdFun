@@ -14,7 +14,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.feature.library.application.*
 import com.aritxonly.teak.common.chrome.LocalTeakPageScrollState
@@ -23,7 +22,7 @@ import com.aritxonly.teak.common.chrome.ProgressiveTopBarMaterial
 import com.aritxonly.teak.common.chrome.rememberTeakPageScrollState
 import com.aritxonly.teak.common.interaction.blockTouches
 import com.aritxonly.teak.common.material.LocalTeakBackdrop
-import com.aritxonly.teak.common.search.TeakSearchTransitionDefaults
+import com.aritxonly.teak.common.search.teakSearchForeground
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -53,12 +52,8 @@ internal fun LibrarySearchPage(
     val state by controller.state.collectAsState()
     val events = LibrarySearchEvents(controller, actions)
     val colors = MiuixTheme.colorScheme
-    val density = LocalDensity.current
-    val liftPx = with(density) { TeakSearchTransitionDefaults.ContentLift.toPx() }
     val pageAlpha = windowAlpha.coerceIn(0f, 1f)
-    val chromeAlpha = contentAlpha.coerceIn(0f, 1f)
     val mask = maskAlpha.coerceIn(0f, 1f)
-    val reveal = rise.coerceIn(0f, 1f)
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     // 搜索页自己的滚动/采样状态，不能写回页面外壳那一份（否则退出后顶栏进度会被归零）。
     val scrollState = rememberTeakPageScrollState()
@@ -79,10 +74,7 @@ internal fun LibrarySearchPage(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .graphicsLayer {
-                    alpha = chromeAlpha
-                    translationY = (1f - reveal) * liftPx
-                },
+                .teakSearchForeground({ rise }, { contentAlpha }),
         ) {
             CompositionLocalProvider(
                 LocalTeakBackdrop provides backdrop,

@@ -162,8 +162,6 @@ internal class AppContainer(
             optimizer = recommendationOptimizer,
             cache = context?.let { createHomeRecommendationCache(it, sessionController.state.value.user?.mid ?: 0L,
                 settings.recommendWeb, recommendationOptimizer) },
-            keepOldContent = { settings.keepRecommendOldContent },
-            undoEnabled = { settings.homeRefreshUndo },
             blockUser = { mid -> commentContentRepository.block(mid) },
             hideChargeOnly = { hideChargeOnlyAtStart }) // [本地修改] 充电过滤，合并时保留
         HomeSlot(job, view)

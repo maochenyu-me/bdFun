@@ -27,9 +27,6 @@ import com.aritxonly.bdfun.core.common.messageOr
 import com.aritxonly.bdfun.core.domain.DynamicTabPolicy
 import com.aritxonly.bdfun.core.model.feed.FeedItem
 import com.aritxonly.bdfun.core.model.video.VideoItem
-import com.aritxonly.bdfun.feature.home.presentation.HomeRefreshLocatorPill
-import com.aritxonly.bdfun.feature.home.presentation.PullRefreshSession
-import com.aritxonly.bdfun.feature.home.presentation.PullRefreshSettleEffect
 import com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -166,10 +163,10 @@ private fun FeedTabPage(
 ) {
     val scope = rememberFeedTaskScope(state)
     val context = LocalContext.current
-    val pullUi = rememberFeedPullUi(state, loggedIn)
     val emotes = LocalRichTextDependencies.current.emotes
     LaunchedEffect(Unit) { emotes.ensure() }
-    FeedRefreshEffect(state, loggedIn, refreshTick, pullUi.session)
+    val showRefresh = remember(state) { mutableStateOf(false) }
+    FeedRefreshEffect(state, loggedIn, refreshTick, showRefresh)
     val statusTop = rememberStatusBarTop()
     FeedPaginationEffects(state, loggedIn)
     // 省略号/长按共用一份页面级菜单锚点；宿主挂在主壳采样树外的 MainFeedChrome。
@@ -192,34 +189,11 @@ private fun FeedTabPage(
             )
         } else if (loggedIn) {
             // 底层列表 + UP 页两层的转场（退让 / 上移 / 淡入）都在 FeedUpTransition.kt。
-            FeedUpLayers(state, statusTop, pullUi, actions, media, ring, up, loggedIn)
+            FeedUpLayers(state, statusTop, actions, media, ring, up, loggedIn, showRefresh)
             FeedIndicators(state, statusTop)
-            FeedRefreshLocator(state, scope)
         }
         FeedReportHost(state, scope, context)
     }
-}
-
-/**
- * 动态页的定位胶囊：这里只负责「回到顶部」——动态刷新会整体换掉列表，
- * 没有「新内容分隔条」可跳；位置、计时、开关都与首页共用一套设置。
- */
-@Composable
-private fun FeedRefreshLocator(state: FeedState, scope: CoroutineScope) {
-    val settings = LocalSettingsBindings.current
-    var dismissedKey by remember { mutableIntStateOf(0) }
-    HomeRefreshLocatorPill(
-        refreshKey = state.refreshKey,
-        visible = settings.homeRefreshLocator &&
-            state.refreshKey > dismissedKey &&
-            state.items.isNotEmpty(),
-        x = settings.refreshLocatorX,
-        y = settings.refreshLocatorY,
-        durationSeconds = settings.refreshLocatorDurationSeconds,
-        onClick = { scope.launch { state.listState.animateScrollToItem(0) } },
-        onDismiss = { dismissedKey = state.refreshKey },
-        onPositionChanged = { x, y -> settings.setRefreshLocatorPosition(x, y) },
-    )
 }
 
 /** 长按锚点先组合一帧，再让形变面板从手指位置展开（和首页同一时序）。 */
@@ -261,45 +235,4 @@ private fun FeedReportHost(state: FeedState, scope: CoroutineScope, context: and
             }
         },
     )
-}
-
-internal class FeedPullUi(
-    val pull: FeedPullStateHolder,
-    val session: PullRefreshSession,
-    val connection: NestedScrollConnection,
-)
-
-/** 下拉刷新与首页三段共用同一个会话实现（阈值/阻尼/缓动完全一致）。 */
-@Composable
-private fun rememberFeedPullUi(state: FeedState, loggedIn: Boolean): FeedPullUi {
-    val density = LocalDensity.current
-    val pull = remember(state) { FeedPullStateHolder() }
-    val pullHaptic = com.aritxonly.bdfun.feature.home.presentation.rememberPullRefreshHaptic()
-    val session = PullRefreshSession(
-        thresholdPx = with(density) { FeedPullThreshold.toPx() },
-        maxPullPx = with(density) { FeedPullMax.toPx() },
-        density = density,
-        onThreshold = pullHaptic,
-        currentOffset = { pull.pull },
-        onPull = { px, dp, fraction ->
-            pull.pull = px
-            state.pullOffsetDp = dp
-            state.pullFraction = fraction
-        },
-        canScrollBackward = { state.listState.canScrollBackward },
-        isRefreshing = { state.refreshing },
-        onRefresh = {
-            state.pullFraction = 1f
-            state.refresh(loggedIn)
-        },
-        onCanceled = { state.pullFraction = 0f },
-    )
-    PullRefreshSettleEffect(
-        refreshing = state.refreshing,
-        currentOffset = { pull.pull },
-        onSettledStart = { state.pullFraction = 0f },
-        animatePull = { target, duration -> session.animatePullTo(target, duration) },
-    )
-    val connection = remember(state) { session.connection() }
-    return FeedPullUi(pull, session, connection)
 }

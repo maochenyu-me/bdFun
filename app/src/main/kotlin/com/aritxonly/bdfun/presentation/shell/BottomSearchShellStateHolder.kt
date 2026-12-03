@@ -14,6 +14,10 @@ internal class BottomSearchShellStateHolder(
 ) {
     var showBottomSearch by mutableStateOf(false)
     var bottomQuery by mutableStateOf("")
+    var searchReturnTarget by mutableStateOf<Pair<String, String>?>(null)
+    var searchHadResults by mutableStateOf(false)
+    var searchFocusRequested by mutableStateOf(false)
+    val searchEditTransition = com.aritxonly.bdfun.ui.SearchEditTransition()
     var bottomSubmitted by mutableStateOf<String?>(null)
     val bottomSearchProgress = Animatable(0f)
     // 反编译里透明度是几条独立的线性时间线，和几何弹簧并行：
@@ -34,6 +38,7 @@ internal class BottomSearchShellStateHolder(
     // 底栏单独一条弹簧（0.97 / 0.3），和内容那条（0.97 / 0.4）不是同一个时间线。
     val bottomTabBarProgress = Animatable(0f)
     fun close() {
+        searchReturnTarget = null
         // 输入/搜索结果在收起动画期间保持原样，避免动画中先闪出搜索首页。
         if (animationsEnabled()) {
             appScope.launch {
@@ -49,7 +54,7 @@ internal class BottomSearchShellStateHolder(
                 bottomBlurProgress.animateTo(0f, tween(TeakSearchTransitionDefaults.UnderlayBlurMs, easing = LinearEasing))
             }
             appScope.launch {
-                bottomContentAlpha.animateTo(0f, tween(TeakSearchTransitionDefaults.ChromeFadeMs, easing = LinearEasing))
+                bottomContentAlpha.animateTo(0f, TeakSearchTransitionDefaults.contentFadeSpec(entering = false))
             }
             appScope.launch {
                 bottomMaskAlpha.animateTo(
@@ -86,6 +91,9 @@ internal class BottomSearchShellStateHolder(
         }
     }
     fun open() {
+        searchReturnTarget = null
+        searchHadResults = false
+        searchFocusRequested = false
         resetChrome()
         showBottomSearch = true
         bottomQuery = ""
@@ -108,7 +116,7 @@ internal class BottomSearchShellStateHolder(
             appScope.launch {
                 bottomContentAlpha.animateTo(
                     1f,
-                    tween(TeakSearchTransitionDefaults.ChromeFadeMs, delayMillis = TeakSearchTransitionDefaults.ChromeFadeDelayMs, easing = LinearEasing),
+                    TeakSearchTransitionDefaults.contentFadeSpec(entering = true),
                 )
             }
             appScope.launch {

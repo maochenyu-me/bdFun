@@ -85,6 +85,7 @@ internal fun VideoBrowsingStack(
     visible: Boolean,
     session: VideoBrowsingState,
     largeCards: Boolean,
+    animateSelection: Boolean,
     onDismiss: () -> Unit,
     onRemove: (String) -> Unit,
     onSelect: (VideoItem, Rect?) -> Unit,
@@ -127,7 +128,7 @@ internal fun VideoBrowsingStack(
             exit = fadeOut(tween(160)),
         ) {
             CompositionLocalProvider(LocalTeakBackdrop provides null, LocalVideoCardMorphMenu provides null) {
-                VideoBrowsingCards(session, largeCards, spread, onRemove) { item, bounds ->
+                VideoBrowsingCards(session, largeCards, spread, animateSelection, onRemove) { item, bounds ->
                     if (visible) onSelect(item, bounds)
                 }
             }
@@ -140,12 +141,16 @@ private fun VideoBrowsingCards(
     session: VideoBrowsingState,
     largeCards: Boolean,
     spread: State<Float>,
+    animateSelection: Boolean,
     onRemove: (String) -> Unit,
     onSelect: (VideoItem, Rect?) -> Unit,
 ) {
-    val visits = session.visits
-    val currentIndex = visits.indexOfFirst { it.key == session.current?.key }.coerceAtLeast(0)
-    var focus by remember { mutableFloatStateOf(currentIndex.toFloat()) }
+    // 返回后当前页在记录中可能位于中间，展示时仍把它放在最前，历史卡从左侧露出。
+    val current = session.current
+    val visits = remember(session.visits, current) {
+        if (current == null) session.visits else session.visits.filterNot { it.key == current.key } + current
+    }
+    var focus by remember { mutableFloatStateOf(visits.lastIndex.coerceAtLeast(0).toFloat()) }
     val lastIndex = visits.lastIndex.coerceAtLeast(0)
     val visibleBase by remember { derivedStateOf { floor(focus).toInt() } }
     val scope = rememberCoroutineScope()
@@ -177,7 +182,9 @@ private fun VideoBrowsingCards(
                         .stackCardMotion({ index - focus }, cardWidth, spread)
                         .dismissStackCard(enabled = visit.key != session.current?.key && !selecting, onRemove = remove)
                     VideoBrowsingCard(visit, largeCards, motion, { titleAlpha(index - focus) }) { anchor ->
-                        if (!selecting) {
+                        if (!animateSelection) {
+                            latestSelect(visit.video, null)
+                        } else if (!selecting) {
                             selecting = true
                             scope.launch {
                                 try {

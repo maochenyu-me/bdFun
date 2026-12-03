@@ -56,7 +56,7 @@ internal fun VideoDanmakuControl(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier.fillMaxHeight()
-                    .clickable(role = Role.Button, onClick = onOpenInput)
+                    .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onOpenInput)
                     .padding(start = if (compact) 12.dp else 14.dp, end = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {

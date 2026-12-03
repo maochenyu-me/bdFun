@@ -17,7 +17,7 @@ class VideoDetailPlayerActionBindings(
     private var fullscreen by ui.fullscreenIntent
     fun create(
         onAuthor: () -> Unit = {},
-        onRelated: (com.aritxonly.bdfun.core.model.video.VideoItem) -> Unit = {},
+        onRelated: (com.aritxonly.bdfun.core.model.video.VideoItem) -> Boolean,
     ): VideoPlayerActions = VideoPlayerActions(
     transport = VideoTransportActions(
         onPlayStateChanged = { playing = it },

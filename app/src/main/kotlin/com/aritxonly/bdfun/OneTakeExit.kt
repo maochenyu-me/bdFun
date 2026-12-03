@@ -143,6 +143,18 @@ object OneTakeExit {
      */
     fun begin(activity: Activity, onReady: () -> Unit): Boolean {
         val request = readRequest(activity) ?: return false
+        return begin(activity, request) { onReady() }
+    }
+
+    internal fun beginBrowsingReturn(activity: Activity, anchor: Rect, onReady: (Boolean) -> Unit): Boolean {
+        val decor = activity.window?.decorView ?: return false
+        val radius = com.aritxonly.bdfun.ui.viewCornerRadiusPx(decor).toFloat()
+        return begin(activity, ExitRequest(anchor, radius, activity.javaClass.name), drawInPlace = true, onReady = onReady)
+    }
+
+    private fun begin(
+        activity: Activity, request: ExitRequest, drawInPlace: Boolean = false, onReady: (Boolean) -> Unit,
+    ): Boolean {
         val animatorScale = ValueAnimatorScale.current()
         val transitionScale = transitionAnimationScale(activity)
         // 系统关掉过渡动画时保持原来的瞬间关闭，别硬塞一个动画。
@@ -161,12 +173,17 @@ object OneTakeExit {
             if (finished) return
             finished = true
             if (frame != null) {
-                pending = frame
-                suppressWindowTransition(activity)
+                val target = activity.window?.decorView as? ViewGroup
+                if (drawInPlace && target != null) {
+                    play(activity, target, frame)
+                } else {
+                    pending = frame
+                    suppressWindowTransition(activity)
+                }
             } else {
                 bitmap.recycle()
             }
-            onReady()
+            onReady(frame != null)
         }
 
         val frame = Pending(

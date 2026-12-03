@@ -71,8 +71,7 @@ internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.videoResultRows
     onLongPressVideo: ((com.aritxonly.bdfun.data.VideoItem) -> Unit)? = null,
     /** 长按/省略号统一传入窗口坐标，菜单锚定在卡片上。 */
     onVideoMenu: ((com.aritxonly.bdfun.data.VideoItem, androidx.compose.ui.geometry.Rect) -> Unit)? = null,
-    showSelection: Boolean = false,
-    selectedIds: Set<String> = emptySet(),
+    selectedIds: Set<String>? = null,
     enableOneTake: Boolean = true,
     /**
      * 点击后、跳转前执行的准备动作（例如把当前列表塞进播放队列）。
@@ -87,6 +86,7 @@ internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.videoResultRows
     onVideoMorph: ((com.aritxonly.bdfun.data.VideoItem, com.aritxonly.teak.common.navigation.TeakMorphMenuState, androidx.compose.ui.geometry.Offset?) -> Unit)? = null,
     /** 删除爆炸的宿主；非空时这一行会登记自己的位置，被删掉时在卡片原位置炸粒子。 */
     particleState: com.aritxonly.teak.common.motion.TeakParticleBurstState? = null,
+    historyProgress: Map<Pair<String, Long>, com.aritxonly.bdfun.feature.library.application.HistoryProgress> = emptyMap(),
 ) {
     // 搜索/热门接口会返回重复 bvid（同一稿件多个入口），只用 bvid 当 key 会直接崩 LazyGrid。
     // 但不能把 index 写进 key：删掉一项后后面所有 key 都会变，懒网格会当成整页换数据，
@@ -149,11 +149,10 @@ internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.videoResultRows
                 .then(itemModifier)
                 .then(animateRemoval)
                 .then(particleAnchor),
-            onCoverColor = if (particleState != null) {
-                { color -> coverColor.value = color }
-            } else {
-                null
-            },
+            coverOptions = SearchCoverOptions(
+                onColor = if (particleState != null) ({ color -> coverColor.value = color }) else null,
+                history = historyProgress[video.bvid to video.cid],
+            ),
             onLongClick = onLongPressVideo?.let { longPress -> { longPress(video) } },
             onLongPressRect = if (morph != null && pointMenuState != null) {
                 { rect -> morph(video, pointMenuState, androidx.compose.ui.geometry.Offset(rect.left, rect.top)) }
@@ -163,7 +162,7 @@ internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.videoResultRows
             onMorphOpen = if (morphState != null && morph != null) {
                 { morph(video, morphState, null) }
             } else null,
-            selection = if (showSelection) video.bvid in selectedIds else null,
+            selection = selectedIds?.let { video.bvid in it },
         )
     }
 }

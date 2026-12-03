@@ -30,8 +30,7 @@ import kotlin.math.roundToInt
 
 @Composable
 internal fun FeedGrid(
-    state: FeedState, statusTop: Dp, pull: FeedPullStateHolder,
-    connection: NestedScrollConnection, actions: FeedActions, media: FeedMedia,
+    state: FeedState, statusTop: Dp, actions: FeedActions, media: FeedMedia,
     ring: FeedAvatarRingState,
     onSelectUp: (Long) -> Unit,
     onExitUp: () -> Unit,
@@ -78,9 +77,7 @@ internal fun FeedGrid(
                 ),
                 modifier = Modifier
                     .fillMaxSize()
-                    .weight(1f)
-                    .graphicsLayer { translationY = pull.pull.roundToInt().toFloat() }
-                    .nestedScroll(connection),
+                    .weight(1f),
                 showSkeleton = state.items.isEmpty() && state.loading,
                 showFooter = true,
             ) {

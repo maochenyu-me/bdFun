@@ -8,7 +8,6 @@ import com.aritxonly.bdfun.feature.home.presentation.HomeFeedState
 import com.aritxonly.bdfun.feature.home.presentation.HomeHeroOptions
 import com.aritxonly.bdfun.feature.home.presentation.HomeLargeCardAutoPlay
 import com.aritxonly.bdfun.feature.home.presentation.HomePresentationHost
-import com.aritxonly.bdfun.feature.home.presentation.HomeRefreshOptions
 import com.aritxonly.bdfun.feature.home.presentation.HomeScreen
 import com.aritxonly.bdfun.ui.*
 
@@ -22,8 +21,6 @@ internal fun HomeScreenRoute(
     topBarHeight: androidx.compose.ui.unit.Dp = HomeTopBarHeight,
     autoPlay: HomeLargeCardAutoPlay = HomeLargeCardAutoPlay(),
     hero: HomeHeroOptions = HomeHeroOptions(),
-    refresh: HomeRefreshOptions = HomeRefreshOptions(),
-    onRefreshLocatorPosition: (Float, Float) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
     val host = remember(context, topBarHeight) {
@@ -40,5 +37,5 @@ internal fun HomeScreenRoute(
             heroPreview = { video, modifier -> HomeHeroPreview(video, modifier) },
         )
     }
-HomeScreen(state, onOpenVideo, cardStyle, autoPlay, host, interactive, hero, refresh, onRefreshLocatorPosition)
+HomeScreen(state, onOpenVideo, cardStyle, autoPlay, host, interactive, hero)
 }

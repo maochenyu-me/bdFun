@@ -4,6 +4,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.ui.Modifier
 import com.aritxonly.bdfun.data.VideoItem
 import com.aritxonly.bdfun.feature.library.application.HistoryCategory
+import com.aritxonly.bdfun.feature.library.application.historyProgress
 
 /**
  * 收藏/历史/稍后再看的列表项：首屏骨架、视频行、空态和分页尾巴。
@@ -23,6 +24,7 @@ internal fun LazyGridScope.libraryModeGridItems(
     }
     videoResultRows(
         videos = rows,
+        historyProgress = if (layout.mode == 1) content.historyEntries.associate { (it.bvid to it.cid) to it.historyProgress() } else emptyMap(),
         keyPrefix = "library-${layout.mode}-",
         // 队列必须在点击时、跳转前就准备好：一镜到底会由系统动画自己起 VideoActivity，
         // onOpenVideo 只是动画失败时的兜底，正常路径根本不执行，写在那里等于没准备。
@@ -45,8 +47,7 @@ internal fun LazyGridScope.libraryModeGridItems(
             }
         },
         onVideoMenu = if (content.batchMode) null else actions.onVideoMenu,
-        showSelection = content.batchMode,
-        selectedIds = content.selected,
+        selectedIds = if (content.batchMode) content.selected else null,
         // 批量勾选时不要一镜到底放大动画。
         enableOneTake = !content.batchMode,
         itemModifier = itemModifier,

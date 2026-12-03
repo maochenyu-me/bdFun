@@ -78,10 +78,12 @@ internal fun ClassicTabBar(
                             tint = if (selected) selectedContentColor else colors.onBackgroundVariant,
                             modifier = Modifier.size(24.dp),
                         )
-                        com.aritxonly.teak.common.navigation.AnimatedFloatingTabBadge(
-                            item.badge,
-                            Modifier.align(Alignment.TopEnd).offset(x = 5.dp, y = (-3).dp),
-                        )
+                        Box(Modifier.matchParentSize()) {
+                            com.aritxonly.teak.common.navigation.AnimatedFloatingTabBadge(
+                                item.badge,
+                                Modifier.align(Alignment.TopEnd).offset(x = 5.dp, y = (-3).dp),
+                            )
+                        }
                     }
                     androidx.compose.foundation.layout.Spacer(Modifier.height(2.dp))
                     Text(

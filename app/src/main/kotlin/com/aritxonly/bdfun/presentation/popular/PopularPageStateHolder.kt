@@ -2,7 +2,6 @@ package com.aritxonly.bdfun.presentation.popular
 
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -15,8 +14,7 @@ import com.aritxonly.bdfun.presentation.common.discover.readable
 /**
  * 首页「热门」段的状态：单列表分页。
  *
- * 和推荐 / 直播 / 番剧共用同一套下拉刷新：页面持有 PullRefreshSession，
- * 这里只负责 px / dp / 进度回写、刷新中标记，以及「再次点底栏首页」的刷新请求。
+ * 刷新状态与再次点击底栏的请求由页面绑定到原生下拉组件。
  */
 internal class PopularPageStateHolder(
     private val repository: PopularRepository,
@@ -41,9 +39,7 @@ internal class PopularPageStateHolder(
         private set
     var refreshRequest by mutableIntStateOf(0)
         private set
-    /** 下拉位移，供 App 层的小电视读取；与推荐页同一份字段。 */
-    var pullOffsetDp by mutableFloatStateOf(0f)
-    var pullFraction by mutableFloatStateOf(0f)
+    /** 下拉位移，供 App 层的下拉指示器读取；与推荐页同一份字段。 */
 
     private var page = 0
     private var token = 0

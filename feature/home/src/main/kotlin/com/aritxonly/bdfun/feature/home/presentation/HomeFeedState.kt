@@ -55,11 +55,7 @@ class HomeFeedState internal constructor(private val controller: HomeFeedStateHo
     private var errorState by mutableStateOf(controller.state.value.error)
     private var loadMoreErrorState by mutableStateOf(controller.state.value.loadMoreError)
     private var filteredPageState by mutableStateOf(controller.state.value.filteredPage)
-    /** 本轮刷新的身份（定位胶囊、新内容提示、撤销刷新）：单独一个状态，翻页不影响它。 */
-    private var rollState by mutableStateOf(controller.state.value.roll)
     private var previousState = controller.state.value
-    var pullFraction by mutableFloatStateOf(0f)
-    var pullOffsetDp by mutableFloatStateOf(0f)
     val videos get() = videosState
     val loading get() = loadingState
     val refreshing get() = refreshingState
@@ -70,12 +66,6 @@ class HomeFeedState internal constructor(private val controller: HomeFeedStateHo
         ?: if (videosState.isEmpty() && !loadingState) "推荐流为空" else null
     val loadMoreError get() = loadMoreErrorState?.messageOr("加载失败")
         ?: if (filteredPageState) "本页内容已过滤，点击继续加载" else null
-    /** 本轮刷新的身份：定位胶囊的计时与分隔条都以它为准。 */
-    val refreshKey get() = rollState.key
-    val newItemCount get() = rollState.newItemCount
-    val newItemsTipVisible get() = rollState.newItemsTipVisible
-    val oldContentStartIndex get() = rollState.oldContentStartIndex
-    val undoAvailable get() = rollState.undoAvailable
     init {
         optimizer?.let { optimization -> scope.launch {
             var previous = optimization.state.value.generation
@@ -102,7 +92,6 @@ class HomeFeedState internal constructor(private val controller: HomeFeedStateHo
                 errorState = next.error
                 loadMoreErrorState = next.loadMoreError
                 filteredPageState = next.filteredPage
-                rollState = next.roll
                 if (scroll || (firstCardChanged && atTop)) gridState.requestScrollToItem(0)
             }
         }
@@ -147,9 +136,6 @@ class HomeFeedState internal constructor(private val controller: HomeFeedStateHo
     suspend fun ensureLoaded() = controller.ensureLoaded()
     suspend fun refresh() = controller.refresh()
     suspend fun loadMore() = controller.loadMore()
-    fun undoRefresh() = controller.undoRefresh()
-    fun dismissUndo() = controller.dismissUndo()
-    fun dismissNewItemsTip() = controller.dismissNewItemsTip()
 }
 
 /** app提供仓储与原页面作用域；模块内部组装状态，避免壳访问internal实现。 */
@@ -160,14 +146,11 @@ fun createHomeFeedState(
     scope: CoroutineScope,
     optimizer: com.aritxonly.bdfun.core.application.RecommendationOptimizer? = null,
     cache: com.aritxonly.bdfun.core.domain.HomeFeedCache? = null,
-    keepOldContent: () -> Boolean = { true },
-    undoEnabled: () -> Boolean = { true },
     blockUser: (suspend (Long) -> com.aritxonly.bdfun.core.common.Outcome<Unit>)? = null,
     // [本地修改] 隐藏充电专属视频的开关；上游合并时保留本段。
     hideChargeOnly: () -> Boolean = { false },
 ): HomeFeedState {
-    val controller = HomeFeedStateHolder(feed, videos, optimizer, cache, keepOldContent = keepOldContent,
-        undoEnabled = undoEnabled, hideChargeOnly = hideChargeOnly)
+    val controller = HomeFeedStateHolder(feed, videos, optimizer, cache, hideChargeOnly = hideChargeOnly)
     val feedback = HomeActionsStateHolder(videos, actions, controller, blockUser)
     return HomeFeedState(controller, feedback, scope, optimizer)
 }

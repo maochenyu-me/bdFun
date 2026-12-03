@@ -11,13 +11,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.core.domain.homeLargeCardColumns
-import com.aritxonly.bdfun.core.domain.resolveHomeHeroItemLimit
 import com.aritxonly.bdfun.core.model.video.VideoItem
 import com.aritxonly.teak.common.theme.TeakStyle
 import com.aritxonly.teak.common.theme.TeakUiStyle
@@ -25,32 +22,17 @@ import com.aritxonly.teak.common.theme.TeakUiStyle
 @Composable
 internal fun HomeVideoGrid(
     state: HomeFeedState, largeCards: Boolean, autoPlay: HomeLargeCardAutoPlay,
-    geometry: HomeGridGeometry,
-    ui: HomePresentationStateHolder, refreshConnection: NestedScrollConnection,
+    width: Dp, height: Dp, statusBarTop: Dp,
+    ui: HomePresentationStateHolder,
     scope: kotlinx.coroutines.CoroutineScope, onOpenVideo: (VideoItem) -> Unit, host: HomePresentationHost,
     heroOptions: HomeHeroOptions,
-    refreshOptions: HomeRefreshOptions = HomeRefreshOptions(),
-    onDividerClick: () -> Unit = {},
 ) {
-    val width = geometry.width
-    val height = geometry.height
-    val statusBarTop = geometry.statusBarTop
     // 哔哩哔哩布局的分段 Tab 和首行卡片之间再多留 5dp，和原版间距对齐。
     val sectionGap = if (TeakUiStyle.current == TeakStyle.Official) 5.dp else 0.dp
-// 轮播挑走的条目会从网格里排除，刷新后必须给新增内容留够网格位，否则一刷新就只剩两三张新卡。
-    val heroLimit = resolveHomeHeroItemLimit(state.oldContentStartIndex, HomeHeroMaxItems)
-    val hero = remember(state.videos, heroOptions.enabled, heroLimit) {
-        if (heroOptions.enabled && heroLimit > 0) {
-            selectHomeHeroVideos(state.videos).take(heroLimit)
-        } else {
-            emptyList()
-        }
+    val hero = remember(state.videos, heroOptions.enabled) {
+        if (heroOptions.enabled) selectHomeHeroVideos(state.videos).take(HomeHeroMaxItems) else emptyList()
     }
     val displayed = remember(state.videos, hero) { excludeHomeHeroVideos(state.videos, hero) }
-    val dividerIndex = resolveHomeRefreshDividerIndex(state, displayed, refreshOptions)
-    // 定位胶囊要能滚到这里：网格 item 下标 = 前置的轮播项 + 分隔条之前的条目数。
-    val dividerItemIndex = if (dividerIndex < 0) -1 else dividerIndex + if (hero.isEmpty()) 0 else 1
-    androidx.compose.runtime.SideEffect { ui.refreshDividerIndex = dividerItemIndex }
     val smallestWidthDp = LocalConfiguration.current.smallestScreenWidthDp
     // 列定义与内边距只在宽度/样式变化时重建，避免每次重组都让整张网格重新测量。
     val columns = remember(width, height, largeCards, smallestWidthDp, host) {
@@ -75,11 +57,7 @@ internal fun HomeVideoGrid(
     LazyVerticalGrid(
         columns = columns,
         state = state.gridState,
-        modifier = Modifier
-            .fillMaxSize()
-            // 下拉位移只改绘制层：用 offset{} 会让整张 LazyGrid 每帧重新测量/摆放。
-            .graphicsLayer { translationY = ui.pullOffset }
-            .nestedScroll(refreshConnection),
+        modifier = Modifier.fillMaxSize(),
         contentPadding = contentPadding,
         horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -91,7 +69,6 @@ internal fun HomeVideoGrid(
                 ui = ui, host = host,
                 layout = HomeGridLayout(
                     statusBarTop = statusBarTop, sectionGap = sectionGap,
-                    dividerIndex = dividerIndex, onDividerClick = onDividerClick,
                     scope = scope, onOpenVideo = onOpenVideo,
                 ),
             ),
@@ -116,14 +93,11 @@ private data class HomeGridItems(
 /**
  * 网格自身的排布参数。
  *
- * [dividerIndex] 与 [onDividerClick] 永远一起用（有分隔条才有它的点击动作），
- * [sectionGap] 又只喂给骨架与内边距，所以并在一组，不各占一个参数位。
+ * [sectionGap] 只喂给骨架与内边距，和网格尺寸一起并入，不各占一个参数位。
  */
 private data class HomeGridLayout(
     val statusBarTop: Dp,
     val sectionGap: Dp,
-    val dividerIndex: Int,
-    val onDividerClick: () -> Unit,
     val scope: kotlinx.coroutines.CoroutineScope,
     val onOpenVideo: (VideoItem) -> Unit,
 )
@@ -166,7 +140,6 @@ private fun androidx.compose.foundation.lazy.grid.LazyGridScope.homeGridItems(it
         // 自动播放只作用于筛选后的网格条目：轮播挑走的视频不在网格里，不会参与选中心卡片。
         homeVideoItems(
             state, displayed, largeCards, autoPlay, ui, layout.onOpenVideo, host,
-            layout.dividerIndex, layout.onDividerClick,
         )
         if (state.videos.isNotEmpty()) {
             item(key = "footer", span = { GridItemSpan(maxLineSpan) }) {

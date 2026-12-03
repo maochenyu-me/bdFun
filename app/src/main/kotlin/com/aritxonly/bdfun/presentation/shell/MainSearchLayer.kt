@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.aritxonly.teak.common.material.LocalTeakBackdrop
 import com.aritxonly.bdfun.feature.settings.presentation.SettingsBindings
+import com.aritxonly.bdfun.ui.SearchLandingEntry
 import com.aritxonly.bdfun.ui.SearchOverlay
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 
@@ -36,7 +37,10 @@ internal fun MainSearchLayer(settings: SettingsBindings, shell: MainShellState, 
     }
     var openTick by remember { mutableIntStateOf(0) }
     LaunchedEffect(input.active) {
-        if (input.active) openTick++
+        if (input.active) openTick++ else {
+            val transition = if (bottomSearch) shell.bottom.searchEditTransition else shell.ui.searchEditTransition
+            transition.move(shell.navigation.scope, false, false)
+        }
     }
     // 搜索页：搜索框保持不动，下面整块换成纯白页（搜索记录 + 热搜 / 结果）
     if (input.active || searchReveal > 0.01f) {
@@ -51,6 +55,8 @@ internal fun MainSearchLayer(settings: SettingsBindings, shell: MainShellState, 
                 LocalTeakBackdrop provides searchBackdrop,
                 LocalTeakPageScrollState provides searchChrome,
                 com.aritxonly.teak.common.chrome.LocalTopBarScrollProgress provides searchChrome.materialProgress,
+                com.aritxonly.bdfun.ui.LocalSearchEditTransition provides
+                    if (bottomSearch) shell.bottom.searchEditTransition else shell.ui.searchEditTransition,
             ) {
                 SearchOverlay(
                     settings = settings,
@@ -64,7 +70,10 @@ internal fun MainSearchLayer(settings: SettingsBindings, shell: MainShellState, 
                     onPickKeyword = pickKeyword,
                     onOpenVideo = { navigateToVideo(context, it) },
                     onOpenUser = { navigateToSpace(context, it.mid) },
-                    landingResetKey = openTick,
+                    landingEntry = SearchLandingEntry(
+                        resetKey = openTick,
+                        retainedSubmitted = input.returnTarget?.second,
+                    ),
                     modifier = Modifier.fillMaxSize(),
                 )
             }

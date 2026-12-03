@@ -38,16 +38,11 @@ internal fun SpaceSearchOverlay(runtime: SpaceScreenRuntime, chrome: SpaceChrome
     val ui = chrome.tools
     val controller = runtime.controller.tools
     val state by controller.state.collectAsState()
-    val keyboard = LocalSoftwareKeyboardController.current
-    val focus = LocalFocusManager.current
-    val submit = {
-        ui.submitted = true
-        focus.clearFocus(); keyboard?.hide()
-        if (!ui.dynamic) runtime.scope.launch { controller.search() }
-        Unit
-    }
-    BackHandler(enabled = ui.search) { ui.search = false }
-    DismissOnBlank(ui.search) { ui.search = false }
+    val focusRequested = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val returnQuery = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    val (submit, goBack) = spaceSearchActions(runtime, chrome, returnQuery, focusRequested)
+    BackHandler(enabled = ui.search) { goBack() }
+    DismissOnBlank(ui.search) { goBack() }
     AnimatedVisibility(
         visible = ui.search,
         modifier = Modifier.fillMaxSize(),
@@ -81,12 +76,13 @@ internal fun SpaceSearchOverlay(runtime: SpaceScreenRuntime, chrome: SpaceChrome
             ) {
                 HomeTopBar(HomeTopBarContent(null),
                     HomeTopBarSearch(active = true, query = state.query, reveal = 1f,
-                        resultsVisible = ui.submitted, placeholder = "搜索此空间的视频、动态"),
+                        resultsVisible = ui.submitted, focusRequested = focusRequested.value, placeholder = "搜索此空间的视频、动态"),
                     HomeTopBarActions(onSearch = {}, onOpenMessages = {}, onOpenProfile = {},
                         onQueryChange = controller::query, onSubmitSearch = submit,
-                        onCancelSearch = { ui.search = false },
+                        onCancelSearch = goBack,
                         onClearQuery = { controller.query(""); ui.submitted = false },
-                        onOpenSearchPage = { ui.submitted = false }))
+                        onFocusRequestConsumed = { focusRequested.value = false },
+                        onOpenSearchPage = { returnQuery.value = state.query; focusRequested.value = true; ui.submitted = false }))
                 Box(Modifier.fillMaxWidth().height(48.dp), contentAlignment = Alignment.Center) {
                     TeakPagerTabs(options = listOf("视频", "动态"), selected = if (ui.dynamic) 1 else 0,
                         onSelect = { ui.dynamic = it == 1 }, itemWidth = 72.dp)
@@ -100,4 +96,40 @@ internal fun SpaceSearchOverlay(runtime: SpaceScreenRuntime, chrome: SpaceChrome
             }
         }
     }
+}
+
+@Composable
+private fun spaceSearchActions(
+    runtime: SpaceScreenRuntime,
+    chrome: SpaceChromeState,
+    returnQuery: MutableState<String?>,
+    focusRequested: MutableState<Boolean>,
+): Pair<() -> Unit, () -> Unit> {
+    val ui = chrome.tools
+    val controller = runtime.controller.tools
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focus = LocalFocusManager.current
+    val submit = {
+        returnQuery.value = null
+        ui.submitted = true
+        focus.clearFocus(); keyboard?.hide()
+        if (!ui.dynamic) runtime.scope.launch { controller.search() }
+        Unit
+    }
+    val goBack = {
+        val previous = returnQuery.value
+        if (previous != null && !ui.submitted) {
+            returnQuery.value = null
+            focusRequested.value = false
+            controller.query(previous)
+            ui.submitted = true
+            focus.clearFocus()
+            keyboard?.hide()
+            if (!ui.dynamic) runtime.scope.launch { controller.search() }
+        } else {
+            returnQuery.value = null
+            ui.search = false
+        }
+    }
+    return submit to goBack
 }

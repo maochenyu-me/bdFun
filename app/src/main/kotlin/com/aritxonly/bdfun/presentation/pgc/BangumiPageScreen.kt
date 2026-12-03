@@ -5,43 +5,35 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.AppGraph
 import com.aritxonly.bdfun.feature.pgc.application.BangumiRankSection
 import com.aritxonly.bdfun.feature.pgc.application.BangumiRankStateHolder
 import com.aritxonly.bdfun.presentation.pgc.BangumiPageStateHolder
-import com.aritxonly.bdfun.presentation.common.discover.DiscoverSectionTitle
 import com.aritxonly.bdfun.ui.HomeTopBarHeight
-import com.aritxonly.bdfun.presentation.common.discover.DiscoverPullUi
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
 /**
  * 首页第三段「番剧」/ 第五段「影视」共用的页面实现。
  *
- * 外壳与推荐页一致（顶栏渐进模糊 + 下滑玻璃 + App 层下拉小电视），
+ * 外壳与推荐页一致（顶栏渐进模糊和原生下拉刷新），
  * 内容为追番/追剧横排 + 竖长封面推荐网格。两段只换数据源和两处文案。
  */
 @Composable
@@ -55,10 +47,8 @@ internal fun BangumiPage(
     val scope = rememberCoroutineScope()
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val gridState = state.gridState
-    val pullUi = remember { DiscoverPullUi() }
     // 排行榜内嵌在追番下面；数据在 AppContainer，页面只做投影。
     val rankUi by rankState.state.collectAsState()
-    val pull = rememberBangumiPullSession(state, pullUi)
     LaunchedEffect(rankState) { rankState.ensureLoaded() }
     // 不在页面里自动 scrollToItem(0)：网格状态是单例，保留离开时的位置；
     // 首屏/榜单/追番晚到都不再抢用户的滚动位置。
@@ -67,7 +57,7 @@ internal fun BangumiPage(
         bangumiBannerItems(state, rankUi.sections)
     }
     LaunchedEffect(state.timeline) { state.ensureTimelineIntros() }
-    BangumiPageEffects(state, pull, pullUi)
+    BangumiPageEffects(state)
 
     val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
         android.content.res.Configuration.ORIENTATION_LANDSCAPE
@@ -81,49 +71,53 @@ internal fun BangumiPage(
             GridCells.Fixed(3)
         }
     }
-    LazyVerticalGrid(
-        // 横屏用 Adaptive：卡片约 120dp，并把剩余宽度摊到每一列，整行从屏幕最左铺到最右，
-        // 不会因为固定 120dp 上限而在左右留下空白。
-        columns = columns,
-        state = gridState,
-        modifier = Modifier
-            .fillMaxSize()
-            .offset { IntOffset(0, pullUi.offset.roundToInt()) }
-            .nestedScroll(pull.connection()),
-        contentPadding = PaddingValues(
-            start = startPadding,
-            end = endPadding,
-            top = topBarHeight + statusBarTop + 6.dp,
-            bottom = 104.dp,
-        ),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.Start),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+    com.aritxonly.bdfun.feature.home.presentation.AppPullToRefresh(
+        isRefreshing = state.refreshing,
+        onRefresh = { scope.launch { state.refresh() } },
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(top = statusBarTop + topBarHeight),
     ) {
-        item(key = "pgc-banner", span = { GridItemSpan(maxLineSpan) }) {
-            BangumiBanner(bannerItems) { seasonId -> openBangumi(context, seasonId) }
-        }
-        bangumiFollowSection(state, context, startPadding, followingSectionTitle)
-        bangumiRankSections(
-            sections = rankUi.sections,
-            holder = rankState,
-            onOpenSeason = { seasonId -> openBangumi(context, seasonId) },
-            onOpenBoard = { section ->
-                section.tabs.firstOrNull()?.let { tab ->
-                    com.aritxonly.bdfun.BangumiRankBoardActivity.open(context, tab, section.title)
-                }
-            },
-            sidePadding = startPadding,
-            endPadding = endPadding,
-        )
-        if (state.cards.isNotEmpty()) {
-            item(key = "pgc-recommend-title", span = { GridItemSpan(maxLineSpan) }) {
-                BangumiSectionTitle("推荐")
+        LazyVerticalGrid(
+            // 横屏用 Adaptive：卡片约 120dp，并把剩余宽度摊到每一列，整行从屏幕最左铺到最右，
+            // 不会因为固定 120dp 上限而在左右留下空白。
+            columns = columns,
+            state = gridState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = startPadding,
+                end = endPadding,
+                top = topBarHeight + statusBarTop + 6.dp,
+                bottom = 104.dp,
+            ),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.Start),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            item(key = "pgc-banner", span = { GridItemSpan(maxLineSpan) }) {
+                BangumiBanner(bannerItems) { seasonId -> openBangumi(context, seasonId) }
             }
+            bangumiFollowSection(state, context, startPadding, followingSectionTitle)
+            bangumiRankSections(
+                sections = rankUi.sections,
+                holder = rankState,
+                onOpenSeason = { seasonId -> openBangumi(context, seasonId) },
+                onOpenBoard = { section ->
+                    section.tabs.firstOrNull()?.let { tab ->
+                        com.aritxonly.bdfun.BangumiRankBoardActivity.open(context, tab, section.title)
+                    }
+                },
+                sidePadding = startPadding,
+                endPadding = endPadding,
+            )
+            if (state.cards.isNotEmpty()) {
+                item(key = "pgc-recommend-title", span = { GridItemSpan(maxLineSpan) }) {
+                    BangumiSectionTitle("推荐")
+                }
+            }
+            items(state.cards, key = { it.seasonId }) { item ->
+                BangumiCardItem(item) { openBangumi(context, item.seasonId) }
+            }
+            bangumiPageStateItems(state, scope)
         }
-        items(state.cards, key = { it.seasonId }) { item ->
-            BangumiCardItem(item) { openBangumi(context, item.seasonId) }
-        }
-        bangumiPageStateItems(state, scope)
     }
 }
 
@@ -164,61 +158,13 @@ private fun bangumiBannerItems(
 }
 
 @Composable
-private fun rememberBangumiPullSession(
-    state: BangumiPageStateHolder,
-    ui: DiscoverPullUi,
-): com.aritxonly.bdfun.feature.home.presentation.PullRefreshSession {
-    val density = LocalDensity.current
-    val threshold = with(density) { 88.dp.toPx() }
-    val pullHaptic = com.aritxonly.bdfun.feature.home.presentation.rememberPullRefreshHaptic()
-    return remember(state, pullHaptic) {
-        com.aritxonly.bdfun.feature.home.presentation.PullRefreshSession(
-            thresholdPx = threshold,
-            maxPullPx = with(density) { 260.dp.toPx() },
-            density = density,
-            onThreshold = pullHaptic,
-            currentOffset = { ui.offset },
-            onPull = { px, dp, fraction ->
-                ui.offset = px
-                state.pullOffsetDp = dp
-                state.pullFraction = fraction
-            },
-            // 与直播/推荐页一致：传原始 canScrollBackward，别在调用处再取反。
-            canScrollBackward = { state.gridState.canScrollBackward },
-            isRefreshing = { state.refreshing || state.loading },
-            onRefresh = {
-                // 与推荐页一致：松手立即把指示器顶到阈值，再开始刷新。
-                state.pullFraction = 1f
-                state.refresh()
-            },
-            onCanceled = { state.pullFraction = 0f },
-        )
-    }
-}
-
-@Composable
-private fun BangumiPageEffects(state: BangumiPageStateHolder, pull: com.aritxonly.bdfun.feature.home.presentation.PullRefreshSession, ui: DiscoverPullUi) {
+private fun BangumiPageEffects(state: BangumiPageStateHolder) {
     LaunchedEffect(state) { state.ensureLoaded() }
-    // 与推荐/直播/动态共用同一份「回顶 + 下拉 + 刷新」编排。
-    com.aritxonly.bdfun.feature.home.presentation.RefreshToTopEffect(
+    com.aritxonly.bdfun.feature.home.presentation.NativeRefreshToTopEffect(
         request = state.refreshRequest,
-        pullThresholdPx = pull.thresholdPx,
-        animatePull = { target, duration -> pull.animatePullTo(target, duration) },
         isBusy = { state.refreshing || state.loading },
-        onPulling = { state.pullFraction = it },
-        isAtTop = {
-            state.gridState.firstVisibleItemIndex == 0 &&
-                state.gridState.firstVisibleItemScrollOffset == 0
-        },
         scrollToTop = { state.gridState.animateScrollToItem(0) },
         refresh = { state.refresh() },
-    )
-    // 刷新结束：先收小电视，再让内容平滑回顶（四个页面共用同一条收尾时序）。
-    com.aritxonly.bdfun.feature.home.presentation.PullRefreshSettleEffect(
-        refreshing = state.refreshing,
-        currentOffset = { ui.offset },
-        onSettledStart = { state.pullFraction = 0f },
-        animatePull = { target, duration -> pull.animatePullTo(target, duration) },
     )
     // 与推荐页同一套：首次布局会重发一次当前索引（进入页面/从别的页回来），
     // 不能当成用户滑到底，所以 drop(1)；比较对象是卡片数而不是 totalItemsCount

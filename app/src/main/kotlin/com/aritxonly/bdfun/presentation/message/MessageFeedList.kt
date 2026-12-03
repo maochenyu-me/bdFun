@@ -52,7 +52,7 @@ internal fun MessageFeedList(
     }
     val barHeight = if (isWideFoldTopBar()) TopAppBarDefaults.CollapsedHeight else TeakChromeDefaults.TopOverlayHeight
     val topInset = rememberStatusBarTop() + barHeight
-    // 小电视只在手动下拉时出现；tab 切换/返回本页的自动加载不弹。
+    // 下拉指示器只在手动刷新时出现；tab 切换/返回本页的自动加载不弹。
     var manualRefresh by remember { mutableStateOf(false) }
     LaunchedEffect(loadingByTab[key]) { if (loadingByTab[key] != true) manualRefresh = false }
     val refreshing = manualRefresh && loadingByTab[key] == true
@@ -60,8 +60,6 @@ internal fun MessageFeedList(
     HomePullRefreshBox(
         refreshing = refreshing,
         topPadding = barHeight - 8.dp,
-        canScrollBackward = { listState.canScrollBackward },
-        isAtTop = { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 },
         scrollToTop = { listState.animateScrollToItem(0) },
         onRefresh = { if (!snapshot.busy) { manualRefresh = true; actions.load(ui.tab) } },
         modifier = Modifier.fillMaxSize(),

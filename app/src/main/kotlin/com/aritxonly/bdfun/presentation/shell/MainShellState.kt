@@ -10,6 +10,10 @@ import com.aritxonly.teak.common.navigation.TeakFloatingTabItem
 internal class MainShellUiStateHolder {
     var showSearch by mutableStateOf(false)
     var searchQuery by mutableStateOf("")
+    var searchReturnTarget by mutableStateOf<Pair<String, String>?>(null)
+    var searchHadResults by mutableStateOf(false)
+    var searchFocusRequested by mutableStateOf(false)
+    val searchEditTransition = com.aritxonly.bdfun.ui.SearchEditTransition()
     var searchSubmitted by mutableStateOf<String?>(null)
     var dynamicTabRequested by mutableStateOf(false)
     var dynamicRefreshTick by mutableIntStateOf(0)
@@ -37,7 +41,7 @@ internal class MainShellUiStateHolder {
      * 只关页面，不立即清空输入/结果状态：收起动画期间查询内容还要继续绘制，
      * 否则会先闪一下空白的搜索页再退出。下次打开时入口会主动重置。
      */
-    fun closeSearch() { showSearch = false }
+    fun closeSearch() { showSearch = false; searchReturnTarget = null; searchHadResults = false; searchFocusRequested = false }
 }
 internal data class MainShellNavigation(
     val pager: androidx.compose.foundation.pager.PagerState, val destinations: List<Destination>,

@@ -274,14 +274,15 @@ private fun rememberFeedUpControl(
 internal fun FeedUpLayers(
     state: FeedState,
     statusTop: Dp,
-    pullUi: FeedPullUi,
     actions: FeedActions,
     media: FeedMedia,
     ring: FeedAvatarRingState,
     up: FeedUpVisual,
     loggedIn: Boolean,
+    showRefresh: androidx.compose.runtime.MutableState<Boolean>,
 ) {
     // alpha 一律是 1 - p：进场从 1 淡到 0，退场从 0 回到 1。
+    val scope = rememberCoroutineScope()
     val showUnderlay by remember(up.underlayProgress) {
         derivedStateOf { up.underlayProgress() < 0.999f }
     }
@@ -296,13 +297,27 @@ internal fun FeedUpLayers(
                 .blockTouches(up.upPageVisible)
                 .teakSearchUnderlay(up.underlayProgress, alpha = { 1f - up.underlayProgress() }),
         ) {
-            FeedContent(
-                state, statusTop, pullUi.pull, pullUi.connection, actions, underlayMedia,
-                up.cardRing,
-                up.enterUp, up.exitUp,
-                items = if (up.upPageVisible) up.underlayItems else state.items,
-                listState = if (up.upPageVisible) up.underlayList else state.listState,
-            )
+            val content: @Composable () -> Unit = {
+                FeedContent(state, statusTop, actions, underlayMedia, up.cardRing, up.enterUp, up.exitUp,
+                    items = if (up.upPageVisible) up.underlayItems else state.items,
+                    listState = if (up.upPageVisible) up.underlayList else state.listState)
+            }
+            if (up.upFocus || up.upPageVisible) {
+                content()
+            } else {
+                com.aritxonly.bdfun.feature.home.presentation.AppPullToRefresh(
+                    isRefreshing = showRefresh.value && state.refreshing,
+                    onRefresh = {
+                        scope.launch {
+                            showRefresh.value = true
+                            try { state.refresh(loggedIn) } finally { showRefresh.value = false }
+                        }
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(top = statusTop + FeedTopBarHeight),
+                    content = content,
+                )
+            }
         }
     }
     // 退场时（upFocus 已为假、进度还没归零）继续留着这一页把它淡出去。

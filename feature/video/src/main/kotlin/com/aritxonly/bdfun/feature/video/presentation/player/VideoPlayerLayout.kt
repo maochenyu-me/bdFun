@@ -33,10 +33,10 @@ fun VideoPlayerLayout(
     val danmaku = media.danmaku
     val onToggleFullscreen = actions.navigation.onToggleFullscreen
     val playing by observed.playing
-    val ended by observed.ended
     val positionMs by observed.positionMs
     val durationMs by observed.durationMs
     val bufferedMs by observed.bufferedMs
+    BindRelatedWait(ui, actions.navigation)
     // 听视频整页有自己的手势（横滑切页、拖音量），播放器那套点击/滑动会让横滑失效。
     val audioOnly by ui.fsAudioOnly
     val interaction = if (audioOnly) Modifier else
@@ -63,18 +63,7 @@ fun VideoPlayerLayout(
         BindPlayerOverlayBackHandling(ui, fullscreen)
 
         val fsActions = ports.fullscreenActions
-        if (ended && !presentation.pictureInPicture && !ui.fsLocked.value && !ui.fsAudioOnly.value) {
-            PlayerEndedOverlay(presentation, actions.navigation, ui, ports) {
-                playback.seekTo(0)
-                playback.play()
-            }
-            if (ui.fsPanel.value != FullscreenPanel.None) {
-                PlayerFullscreenOverlay(media, presentation, ui, fsActions, playing,
-                    positionMs, durationMs, bufferedMs, ports)
-            }
-            ports.inlineMore()
-            return@Box
-        }
+        if (PlayerEndState(playback, observed, media, presentation, actions.navigation, ui, ports)) return@Box
 
         PlayerPrimaryOverlays(ui, fullscreen, media, presentation, fsActions, playing,
             positionMs, durationMs, bufferedMs, ports)

@@ -149,7 +149,7 @@ private fun FullscreenRecommendationDrawer(
                 .drawBehind { drawRect(Color.Black, alpha = RecommendationScrimOpacity * motion.fraction) }
                 .clickable(interactionSource = null, indication = null, onClick = close))
             FullscreenRecommendationRow(
-                related, ports.feedback.endedRecommendations, navigation.onRelatedClick,
+                related, ports.feedback.endedRecommendations, { navigation.onRelatedClick(it) },
                 Modifier.align(Alignment.BottomCenter).padding(bottom = 34.dp).graphicsLayer {
                     translationX = (1f - motion.fraction) * size.width
                     alpha = motion.fraction

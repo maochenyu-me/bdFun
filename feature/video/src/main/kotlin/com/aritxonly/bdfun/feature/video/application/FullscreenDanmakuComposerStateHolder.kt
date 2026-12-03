@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class FullscreenDanmakuComposerState(
-    val text: String = "", val sending: Boolean = false,
+    val text: String = "", val sending: Boolean = false, val failed: Boolean = false,
     val mode: Int = 1, val fontSize: Int = 25, val color: Int = 0xFFFFFF,
     val appearance: com.aritxonly.bdfun.core.domain.DanmakuSendAppearance = com.aritxonly.bdfun.core.domain.DanmakuSendAppearance(),
 )
@@ -48,23 +48,24 @@ class FullscreenDanmakuComposerStateHolder {
     fun submitStyled(
         sender: (suspend (String, Int, Int, Int, com.aritxonly.bdfun.core.domain.DanmakuSendAppearance) -> Boolean)?,
         scope: CoroutineScope, onMissingSender: () -> Unit, afterSend: () -> Unit,
+        keepOnFailure: Boolean = false,
     ) {
         val value = state.value.text.trim()
         if (closed || value.isEmpty() || state.value.sending) return
-        if (sender == null) { onMissingSender(); return }
-        change { it.copy(sending = true) }
+        if (sender == null) { if (keepOnFailure) change { it.copy(failed = true) } else onMissingSender(); return }
+        change { it.copy(sending = true, failed = false) }
         val request = Any().also { active = it }
         scope.launch {
             try {
                 if (closed) return@launch
                 // 文本在点击时读取；样式仍在协程开始时读取，不能合并成同一快照。
                 val style = state.value
-                try { sender(value, style.mode, style.fontSize, style.color, style.appearance) }
+                val ok = try { sender(value, style.mode, style.fontSize, style.color, style.appearance) }
                 catch (cancel: CancellationException) { throw cancel }
-                catch (_: Exception) { /* 原输入窗失败后同样收起。 */ }
+                catch (_: Exception) { false }
                 currentCoroutineContext().ensureActive()
-                change { it.copy(sending = false) }
-                if (!closed) afterSend()
+                change { it.copy(sending = false, failed = !ok && keepOnFailure) }
+                if (!closed && (ok || !keepOnFailure)) afterSend()
             } finally {
                 finish(request)
             }

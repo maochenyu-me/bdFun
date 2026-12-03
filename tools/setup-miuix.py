@@ -34,6 +34,31 @@ def apply_overrides(target: Path) -> None:
         if not source.is_file() or not destination.is_file():
             raise SystemExit(f'override missing: {name} -> {relative}')
         shutil.copyfile(source, destination)
+    patch_pull_to_refresh(target)
+
+
+def patch_pull_to_refresh(target: Path) -> None:
+    """对齐无限进度环的描边与几何；保留原生下拉和动画。"""
+    source = target / 'miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/basic/PullToRefresh.kt'
+    content = source.read_text(encoding='utf-8')
+    replacements = {
+        'val ringStrokeWidthPx = circleSize.toPx() / 11':
+            'val ringStrokeWidthPx = ProgressIndicatorDefaults.DefaultInfiniteProgressIndicatorStrokeWidth.toPx() * circleSize.value / ProgressIndicatorDefaults.DefaultInfiniteProgressIndicatorSize.value',
+        'val indicatorRadiusPx = max(size.minDimension / 2, circleSize.toPx() / 3.5f)':
+            'val indicatorRadiusPx = (size.minDimension - ringStrokeWidthPx) / 2f\n'
+            '            if (indicatorRadiusPx <= 0f) return@Canvas',
+        'val center = Offset(circleSize.toPx() / 2, circleSize.toPx() / 1.8f)':
+            'val center = Offset(size.width / 2f, size.height / 2f)',
+        'val orbitRadius = radius - 2 * strokeWidth':
+            'val orbitRadius = (radius - 2 * strokeWidth).coerceAtLeast(0f)',
+    }
+    for old, new in replacements.items():
+        if content.count(new) == 1:
+            continue
+        if content.count(old) != 1:
+            raise SystemExit(f'PullToRefresh patch does not match pinned source: {old}')
+        content = content.replace(old, new, 1)
+    source.write_text(content, encoding='utf-8')
 
 
 def write_sdk_location(target: Path) -> None:
