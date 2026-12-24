@@ -100,9 +100,9 @@ if (-not (Test-Path $apkPath)) {
 }
 $outDir = Join-Path $root '.local\artifacts\local'
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
-$target = Join-Path $outDir ("bdFun-{0}-{1}-arm64-v8a.apk" -f $element.versionName, $Target)
-Copy-Item $apkPath $target -Force
+$outputApk = Join-Path $outDir ("bdFun-{0}-{1}-arm64-v8a.apk" -f $element.versionName, $Target)
+Copy-Item $apkPath $outputApk -Force
 
 Write-Host ''
-Write-Host "构建完成：$target"
+Write-Host "构建完成：$outputApk"
 Write-Host ("包名：{0}  版本：{1} (versionCode {2})" -f $meta.applicationId, $element.versionName, $element.versionCode)
