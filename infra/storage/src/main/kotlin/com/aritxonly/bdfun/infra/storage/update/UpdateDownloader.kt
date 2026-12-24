@@ -12,7 +12,8 @@ class UpdateDownloader(private val context: Context) {
     private val mutable = MutableStateFlow("")
     val state = mutable.asStateFlow()
     fun start(version: String, url: String?) {
-        if (url == null || !url.startsWith("https://github.com/QxTeak/bdFun/releases/download/")) return
+        // 二改新增：下载地址只认 fork 仓库的 Release
+        if (url == null || !url.startsWith("https://github.com/maochenyu-me/bdFun/releases/download/")) return
         try {
             val manager = context.getSystemService(DownloadManager::class.java)
             val preferences = context.getSharedPreferences("app_updates", Context.MODE_PRIVATE)

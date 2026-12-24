@@ -1,0 +1,157 @@
+name: 自定义构建 (arm64-v8a)
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: '构建类型'
+        required: true
+        type: choice
+        options:
+          - debug
+          - release
+        default: debug
+      version:
+        description: '正式包版本号（x.y.z 或 preview-y.z，仅 release 使用）'
+        required: false
+        default: '0.0.1'
+      publish_release:
+        description: '正式包构建成功后发布到 GitHub Releases（仅 release 生效）'
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-build-${{ inputs.build_type }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: 构建 arm64-v8a APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: 检出项目代码
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: 配置 JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: 配置 Android 开发环境
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - name: 安装 Android SDK
+        run: sdkmanager 'platforms;android-37.2' 'build-tools;37.0.0'
+      - name: 准备固定 UI 组件源码
+        run: |
+          python3 tools/setup-adaptive-teakui.py
+          python3 tools/setup-miuix.py
+      - name: 配置 Gradle 和构建缓存
+        uses: gradle/actions/setup-gradle@v4
+      - name: 恢复正式包签名密钥
+        if: inputs.build_type == 'release'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEMIAOMORETTI_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEMIAOMORETTI_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEMIAOMORETTI_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEMIAOMORETTI_KEY_PASSWORD }}
+        run: |
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::缺少签名密钥配置：$name（请配置 KEMIAOMORETTI_* secrets）"
+              exit 1
+            fi
+          done
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/kemiaomoretti.jks"
+      - name: 构建 debug 包
+        if: inputs.build_type == 'debug'
+        run: bash ./gradlew :app:assembleDebug --stacktrace
+      - name: 构建正式包
+        if: inputs.build_type == 'release'
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/kemiaomoretti.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEMIAOMORETTI_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEMIAOMORETTI_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEMIAOMORETTI_KEY_PASSWORD }}
+        run: bash ./gradlew :app:assembleRelease "-PreleaseVersion=$RELEASE_VERSION" --stacktrace
+      - name: 校验并整理 APK
+        env:
+          BUILD_TYPE: ${{ inputs.build_type }}
+        run: |
+          dir="app/build/outputs/apk/${BUILD_TYPE}"
+          meta="$dir/output-metadata.json"
+          apk_name=$(python3 -c "import json;print(json.load(open('$meta'))['elements'][0]['outputFile'])")
+          apk="$dir/$apk_name"
+          version_name=$(python3 -c "import json;print(json.load(open('$meta'))['elements'][0]['versionName'])")
+          pkg=$(python3 -c "import json;print(json.load(open('$meta'))['applicationId'])")
+          expected="com.aritxonly.bdfun.${BUILD_TYPE}"
+          if [[ "$pkg" != "$expected" ]]; then
+            echo "::error::包名不符合预期：$pkg（期望 $expected）"
+            exit 1
+          fi
+          if [[ "$BUILD_TYPE" == 'release' ]]; then
+            "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose "$apk"
+          fi
+          mkdir -p out
+          target="out/bdFun-${version_name}-${BUILD_TYPE}-arm64-v8a.apk"
+          cp "$apk" "$target"
+          (cd out && sha256sum "$(basename "$target")" > SHA256SUMS.txt)
+          echo "APK_PATH=$target" >> "$GITHUB_ENV"
+      - name: 上传 APK 与校验文件
+        uses: actions/upload-artifact@v7
+        with:
+          name: bdFun-${{ inputs.build_type }}-arm64-v8a
+          path: |
+            out/*.apk
+            out/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
+      - name: 清理签名密钥
+        if: always()
+        run: rm -f -- "$RUNNER_TEMP/kemiaomoretti.jks"
+
+  publish:
+    name: 发布 GitHub Release
+    if: inputs.build_type == 'release' && inputs.publish_release
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: 下载构建产物
+        uses: actions/download-artifact@v8
+        with:
+          name: bdFun-release-arm64-v8a
+          path: out
+      - name: 核对校验值
+        run: |
+          cd out
+          sha256sum --check SHA256SUMS.txt
+      - name: 创建 GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          GH_SHA: ${{ github.sha }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          tag="v${VERSION}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "::error::标签 $tag 已存在，请换一个版本号后重试"
+            exit 1
+          fi
+          extra=()
+          if [[ "$tag" == vpreview-* ]]; then extra+=(--prerelease); fi
+          apk=$(ls out/*.apk | head -n 1)
+          gh release create "$tag" "$apk" out/SHA256SUMS.txt \
+            --target "$GH_SHA" --title "bdFun ${tag}" --generate-notes "${extra[@]}"

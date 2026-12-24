@@ -12,8 +12,9 @@ internal fun githubRelease(item: JSONObject): UpdateRelease? {
     val assets = item.optJSONArray("assets") ?: JSONArray()
     val apks = (0 until assets.length()).map { assets.getJSONObject(it) }
         .filter { it.optString("name").endsWith(".apk") && !it.optString("name").contains("debug", true) }
+    // 二改新增：只接受 fork 仓库的 Release 附件
     val apk = apks.singleOrNull()?.optString("browser_download_url")?.takeIf {
-        it.startsWith("https://github.com/QxTeak/bdFun/releases/download/")
+        it.startsWith("https://github.com/maochenyu-me/bdFun/releases/download/")
     }
     return UpdateRelease(version, item.optString("body"), item.getString("html_url"), apk,
         item.optBoolean("prerelease") || version.name.startsWith("preview-"))

@@ -43,7 +43,7 @@ val keystoreProps = Properties().apply {
 
 val releaseStoreFile = providers.environmentVariable("ANDROID_KEYSTORE_PATH").orNull
 
-val releaseVersion = providers.gradleProperty("releaseVersion").orElse("1.2.6").get()
+val releaseVersion = providers.gradleProperty("releaseVersion").orElse("0.0.1").get() // 二改新增：断开上游版本号，正式包从 0.0.1 起
 val versionMatch = Regex("(?:preview-(0|[1-9][0-9]?)\\.(0|[1-9][0-9]?)|(0|[1-9][0-9]{0,2})\\.(0|[1-9][0-9]?)\\.(0|[1-9][0-9]?))").matchEntire(releaseVersion)
     ?: error("版本号必须为 preview-y.z 或 x.y.z，y/z 为 0..99")
 val versionParts = if (releaseVersion.startsWith("preview-")) listOf(0, versionMatch.groupValues[1].toInt(), versionMatch.groupValues[2].toInt())
@@ -80,6 +80,10 @@ android {
             providers.gradleProperty("remoteSettingsGiteeUrl").orElse("").get(),
         ))
         vectorDrawables.useSupportLibrary = true
+        // 二改新增：只保留 arm64-v8a
+        ndk {
+            abiFilters.add("arm64-v8a")
+        }
     }
 
     compileOptions {
@@ -127,6 +131,8 @@ android {
             } else {
                 signingConfigs.getByName("debug")
             }
+            // 二改新增：正式包加 .release 包名后缀
+            if (pkgOverride == null) applicationIdSuffix = ".release"
             isDebuggable = false
             isMinifyEnabled = true
             isShrinkResources = true
