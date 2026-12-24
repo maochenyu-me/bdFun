@@ -43,12 +43,14 @@ private fun SettingsDestinationAction(entry: Setting, runtime: SettingsPageRunti
         "project" -> SettingsDestination.Project
         "live_preview" -> SettingsDestination.LivePreview
         "logs" -> SettingsDestination.Logs
+        "backup" -> SettingsDestination.Backup
         else -> return
     }
     TeakSettingsActionRow(entry.title, trailing = when (entry.prefName) {
         "discussion" -> "Telegram 群"
         "qq_group" -> "QQ 群"
         "live_preview", "logs" -> "调试"
+        "backup" -> "JSON"
         else -> ""
     }) { runtime.navigation.onAbout(destination) }
 }

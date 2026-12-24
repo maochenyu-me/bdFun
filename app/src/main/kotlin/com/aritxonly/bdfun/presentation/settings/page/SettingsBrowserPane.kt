@@ -79,7 +79,7 @@ internal fun SettingsBrowserPane(session: SettingsBrowserSession, values: Map<St
                 else navigation.onAbout(destination)
             }, navigation.onDeveloper, navigation.onNotify)
             val localRuntime = SettingsPageRuntime(runtime.settings, runtime.cdn, runtime.cdnState, embedded, runtime.scope,
-                runtime.onPickWallpaper, runtime.mineLayout, runtime.extensions)
+                runtime.onPickWallpaper, runtime.mineLayout, runtime.backup, runtime.extensions)
             SettingsPaneScaffold(runtime, pane, title, back, detail != null,
                 fullWidth = session.selected?.layout == "about",
                 search = if (!session.wide && detail == null && !categories && !searching && session.selected != null) ({ session.browser.search(session.selected.route) }) else null,
@@ -96,7 +96,7 @@ internal fun SettingsBrowserPane(session: SettingsBrowserSession, values: Map<St
                 if (detail != null) {
                     // 宽屏右栏可能远宽于 680dp；详情页仍按阅读宽度居中，和独立 Activity 保持一致。
                     Box(Modifier.fillMaxSize().centeredListWidth(maxWidth = 680.dp)) {
-                        SettingsDetailContent(detail, back)
+                        SettingsDetailContent(detail, back, runtime.backup)
                     }
                 } else SettingsPaneBody(local, values, localRuntime, controller, categories, search)
                 if (categories) SettingsLogoutDialog(session.browser, runtime.navigation.onLogout)

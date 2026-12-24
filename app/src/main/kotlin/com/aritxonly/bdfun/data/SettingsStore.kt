@@ -20,6 +20,10 @@ class SettingsStore private constructor(
     internal val indexed = com.aritxonly.bdfun.feature.settings.application.IndexedSettingsStateHolder(
         index, this, state, scope, loadSettingsSeperation(context, index), exposure,
     )
+    // 二改新增：设置页导出/导入的状态持有者，JSON 编解码在 infra:storage。
+    internal val backup = com.aritxonly.bdfun.feature.settings.application.SettingsBackupStateHolder(
+        indexed, com.aritxonly.bdfun.infra.storage.JsonSettingsBackupCodec(),
+    )
 
     constructor(context: Context) : this(context, null)
 

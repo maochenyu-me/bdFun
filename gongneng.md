@@ -26,3 +26,16 @@
   - `app/src/debug/res/drawable/ic_launcher_adaptive_background.xml`、`ic_launcher_adaptive_foreground.xml`（debug 反色：浅粉底深玫紫字）
   - `app/src/main/res/mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher.png`（由 docs/icon.svg 重新光栅）
 - 删除：`app/src/main/res/drawable-nodpi/ic_launcher_adaptive_{background,foreground}.png`、`tools/generate-adaptive-icon.sh`、`tools/generate-icon-background.sh`、`tools/render-adaptive-icon-preview.sh`
+
+## 设置备份与恢复（2026-12-24）
+- 入口：设置 → 关于页新增「备份与恢复」组 → 动作行「导出或导入设置」（内嵌右栏/窄屏内嵌栈 + 独立 `BackupActivity` 兜底），页面提供导出设置 / 导入设置（JSON）
+- 备份范围：设置索引中 `storage="settings"` 的配置选项（约 72 项）；格式 JSON `format=1`，未知键忽略，类型/选项不符整份拒绝；导入确认后经原控制器写入并立即生效
+- 新增：
+  - `core/domain/src/main/kotlin/com/aritxonly/bdfun/core/domain/SettingsBackup.kt`
+  - `infra/storage/src/main/kotlin/com/aritxonly/bdfun/infra/storage/JsonSettingsBackupCodec.kt`
+  - `infra/storage/src/test/kotlin/com/aritxonly/bdfun/infra/storage/JsonSettingsBackupCodecTest.kt`
+  - `app/src/main/kotlin/com/aritxonly/bdfun/feature/settings/application/SettingsBackupStateHolder.kt`
+  - `app/src/main/kotlin/com/aritxonly/bdfun/presentation/settings/backup/SettingsBackupScreen.kt`
+  - `app/src/main/kotlin/com/aritxonly/bdfun/BackupActivity.kt`
+  - `docs/SETTINGS_BACKUP.md`
+- 修改：`IndexedSettingsStateHolder.kt`（exportSettings/importSettings）、`SettingsStore.kt`（backup 持有者）、`SettingsPageContracts.kt`、`SettingsScreen.kt`、`SettingsScreenRoute.kt`、`SettingsDetailContent.kt`、`SettingsBrowserPane.kt`、`SettingsBrowser.kt`、`IndexedSettingsActions.kt`、`app/src/main/AndroidManifest.xml`、`app/src/main/assets/settings-index.json`、`docs/settings-organizer/catalog.js`、`app/src/test/.../IndexedSettingsStateHolderTest.kt`

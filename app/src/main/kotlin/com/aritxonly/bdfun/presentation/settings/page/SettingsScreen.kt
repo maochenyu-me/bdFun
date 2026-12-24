@@ -13,6 +13,7 @@ import androidx.compose.runtime.collectAsState
 
 @Composable
 internal fun SettingsScreen(settings: SettingsBindings, navigation: SettingsNavigation, dependencies: SettingsDependencies, loggedIn: Boolean, indexed: com.aritxonly.bdfun.feature.settings.application.IndexedSettingsStateHolder,
+    backup: com.aritxonly.bdfun.feature.settings.application.SettingsBackupStateHolder,
     extensions: Map<String, @Composable (com.aritxonly.bdfun.core.model.settings.Setting) -> Unit> = emptyMap()) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val cdn = remember(dependencies) { dependencies.createCdn() }
@@ -20,7 +21,7 @@ internal fun SettingsScreen(settings: SettingsBindings, navigation: SettingsNavi
     androidx.compose.runtime.DisposableEffect(cdn) { onDispose { cdn.close() } }
     LaunchedEffect(cdn) { cdn.load() }
     val pickWallpaper = rememberSettingsWallpaperPicker(settings)
-    val runtime = SettingsPageRuntime(settings, cdn, cdnState, navigation, scope, pickWallpaper, dependencies.mineLayout, extensions)
+    val runtime = SettingsPageRuntime(settings, cdn, cdnState, navigation, scope, pickWallpaper, dependencies.mineLayout, backup, extensions)
     val browser = rememberSettingsBrowser()
     SettingsBrowser(indexed, runtime, loggedIn, browser)
 }

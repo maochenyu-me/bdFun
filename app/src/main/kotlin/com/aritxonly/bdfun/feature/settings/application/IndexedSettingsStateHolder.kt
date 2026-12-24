@@ -62,6 +62,22 @@ internal class IndexedSettingsStateHolder(
         return update(prefName, available.default)
     }
 
+    /** 二改新增：导出设置页全部 storage=settings 选项的当前值。 */
+    fun exportSettings(): Map<String, SettingValue> = stored.keys.associateWith { bindings.getValue(it).read() }
+
+    /** 二改新增：导入（已由索引校验）的设置值，直接走原控制器以刷新内存缓存；返回实际写入项数。 */
+    fun importSettings(values: Map<String, SettingValue>): Int {
+        var applied = 0
+        values.forEach { (key, value) ->
+            val setting = stored[key] ?: return@forEach
+            if (!index.accepts(setting, value)) return@forEach
+            bindings.getValue(key).write(value)
+            applied++
+        }
+        refresh()
+        return applied
+    }
+
     private fun refresh() {
         val snapshot = stored.keys.associateWith { bindings.getValue(it).read() }
         val exposure = exposure()

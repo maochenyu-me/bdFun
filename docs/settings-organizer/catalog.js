@@ -1117,6 +1117,18 @@ window.SETTINGS_CATALOG = [
         ]
       },
       {
+        "title": "备份与恢复",
+        "settings": [
+          {
+            "pref_name": "backup",
+            "type": "action",
+            "title": "导出或导入设置",
+            "storage": "none",
+            "default": ""
+          }
+        ]
+      },
+      {
         "title": "调试",
         "settings": [
           {

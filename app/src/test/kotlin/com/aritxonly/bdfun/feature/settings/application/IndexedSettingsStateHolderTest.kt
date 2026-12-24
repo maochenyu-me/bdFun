@@ -100,6 +100,34 @@ class IndexedSettingsStateHolderTest {
         } finally { scope.cancel() }
     }
 
+    @Test fun exportsAndImportsValuesThroughOriginalControllers() {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val prefs = MemorySettingsPreferences(mutableMapOf("background_play" to false, "dark_mode" to 1))
+            val original = SettingsStateHolder.create(prefs, TestHistoryCodec, scope)
+            val settings = listOf(
+                Setting("background_play", "switch", "后台播放", null, SettingValue.Flag(true)),
+                Setting("dark_mode", "dropdown", "主题", null, SettingValue.Number(1),
+                    listOf(SettingOption("浅色", SettingValue.Number(1)), SettingOption("深色", SettingValue.Number(2)))),
+            )
+            val index = SettingsIndex(listOf(SettingsCategory("播放", "settings/player", null,
+                listOf(SettingsGroup("播放", settings)))))
+            val controller = IndexedSettingsStateHolder(index, original, original.state, scope)
+            assertEquals(mapOf("background_play" to SettingValue.Flag(false), "dark_mode" to SettingValue.Number(1)),
+                controller.exportSettings())
+            assertEquals(2, controller.importSettings(mapOf(
+                "background_play" to SettingValue.Flag(true),
+                "dark_mode" to SettingValue.Number(2),
+                "unknown" to SettingValue.Flag(true),
+            )))
+            assertTrue(original.backgroundPlay)
+            assertEquals(2, original.darkMode)
+            assertTrue(prefs.values["background_play"] == true)
+            assertEquals(2, prefs.values["dark_mode"])
+            assertEquals(SettingValue.Flag(true), controller.state.value.values["background_play"])
+        } finally { scope.cancel() }
+    }
+
     @Test fun invalidValueOrUnknownKeyNeverWritesPreferences() {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         try {

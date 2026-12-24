@@ -27,7 +27,7 @@ internal fun SettingsScreenRoute(activity: ComponentActivity) {
         SettingsNavigation({ activity.finish() }, { AppGraph.logout(); activity.finish() },
             { destination -> openSettingsDestination(activity, destination) },
             { url -> openSettingsWebLink(activity, url) }, { activity.showToast(it) }),
-        dependencies, AppGraph.api.isLoggedIn, AppGraph.settings.indexed,
+        dependencies, AppGraph.api.isLoggedIn, AppGraph.settings.indexed, AppGraph.settings.backup,
         extensions = recommendationSettingsExtensions(dependencies.recommendation) { activity.showToast(it) },
     )
 }
@@ -45,6 +45,7 @@ private fun openSettingsDestination(context: ComponentActivity, destination: Set
         SettingsDestination.Project -> openSettingsWebLink(context, "https://github.com/QxTeak/bdFun")
         SettingsDestination.Logs -> openLogs(context)
         SettingsDestination.LivePreview -> navigateToLiveRoom(context)
+        SettingsDestination.Backup -> context.startActivity(Intent(context, BackupActivity::class.java))
     }
 }
 
