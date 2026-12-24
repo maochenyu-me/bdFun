@@ -16,7 +16,7 @@
 | `app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml` | 已接入 background / foreground / monochrome 三层 |
 | `app/src/main/res/mipmap-*/ic_launcher.png` | 由 `docs/icon.svg` 光栅更新（mdpi…xxxhdpi） |
 
-引导页仍用 `drawable-nodpi/ic_launcher_foreground.png`，开屏/关于页仍用 `bdfun_splash.png`、`bdfun_about.png`，它们是旧品牌插画，不属于桌面图标范围。
+引导页（`BdFunMark`）用的 `drawable-nodpi/ic_launcher_foreground.png` 已按 `docs/icon.svg` 重新光栅化：432 画布、66 透明留白、中间 300 为新图标（与旧图完全同一留白，BdFunMark 的 1.42 倍放大正好落 100dp）。开屏/关于页仍用 `bdfun_splash.png`、`bdfun_about.png` 旧品牌插画，不属于桌面图标范围。
 
 ## 预览
 

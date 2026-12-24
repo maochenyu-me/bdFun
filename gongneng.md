@@ -26,6 +26,7 @@
   - `app/src/debug/res/drawable/ic_launcher_adaptive_background.xml`、`ic_launcher_adaptive_foreground.xml`（debug 反色：浅粉底深玫紫字）
   - `app/src/main/res/mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher.png`（由 docs/icon.svg 重新光栅）
 - 删除：`app/src/main/res/drawable-nodpi/ic_launcher_adaptive_{background,foreground}.png`、`tools/generate-adaptive-icon.sh`、`tools/generate-icon-background.sh`、`tools/render-adaptive-icon-preview.sh`
+- 引导页/初始化页图标同步：`app/src/main/res/drawable-nodpi/ic_launcher_foreground.png` 由旧品牌插画重新光栅为 `docs/icon.svg` 新图标（432 画布、中间 300、四周 66 透明留白，BdFunMark 尺寸不变）
 
 ## 设置备份与恢复（2026-12-24）
 - 入口：设置 → 关于页新增「备份与恢复」组 → 动作行「导出或导入设置」（内嵌右栏/窄屏内嵌栈 + 独立 `BackupActivity` 兜底），页面提供导出设置 / 导入设置（JSON）
