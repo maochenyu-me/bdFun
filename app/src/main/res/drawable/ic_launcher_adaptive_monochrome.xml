@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  主题图标层（二改新增）：系统按壁纸整体染色，只有 alpha 有意义。
+  几何与 foreground 完全相同（同组 0.75 缩放、同 pathData），只换成纯黑实心填充；
+  evenOdd 让播放三角自动成为透明镂空，染色时不会丢洞。颜色由系统覆盖。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.75"
+        android:scaleY="0.75">
+        <path
+            android:fillColor="#000000"
+            android:fillType="evenOdd"
+            android:pathData="M40,38 H68 A14,14 0 0 1 82,52 V70 A14,14 0 0 1 68,84 H40 A14,14 0 0 1 26,70 V52 A14,14 0 0 1 40,38 Z M44.5,53.3 Q44.5,49.5 47.9,51.2 L64.1,59.3 Q67.5,61 64.1,62.7 L47.9,70.8 Q44.5,72.5 44.5,68.7 Z" />
+
+        <path
+            android:strokeColor="#000000"
+            android:strokeWidth="7.2"
+            android:strokeLineCap="round"
+            android:pathData="M44.5,42 C42.5,37 39.5,32 36.5,27" />
+
+        <path
+            android:strokeColor="#000000"
+            android:strokeWidth="7.2"
+            android:strokeLineCap="round"
+            android:pathData="M63.5,42 C65.5,37 68.5,32 71.5,27" />
+    </group>
+</vector>

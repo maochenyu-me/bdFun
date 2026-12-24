@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108">
+  <!--
+    bdFun 图标源文件。路径与 app/src/main/res/drawable/ic_launcher_adaptive_foreground.xml 保持一致，
+    改路径时两处都要改。与 Android 前景层有意不同的两处：
+
+    - 这里自带圆角底（rx=24，品牌粉 #FB7299）。桌面上的圆角由 launcher 遮罩决定，应用不指定。
+    - 内容不套前景层那层 0.75 缩放。光栅出的 docs/icon.png 与 legacy mipmap 用整幅图形对齐，
+      启动器里缩小是为了和同屏图标对齐视觉重量。
+
+    几何：白色小电视 = 圆角机身 56×46（x26..82, y38..84, r14）+ 两根圆头天线 + evenOdd 挖出
+    的圆角播放三角（留白透出底色）。参考 bilby 图标的单色剪影 + 品牌色圆角方底思路。
+  -->
+  <rect width="108" height="108" rx="24" fill="#FB7299"/>
+  <path fill="#FFFFFF" fill-rule="evenodd"
+        d="M40,38 H68 A14,14 0 0 1 82,52 V70 A14,14 0 0 1 68,84 H40 A14,14 0 0 1 26,70 V52 A14,14 0 0 1 40,38 Z M44.5,53.3 Q44.5,49.5 47.9,51.2 L64.1,59.3 Q67.5,61 64.1,62.7 L47.9,70.8 Q44.5,72.5 44.5,68.7 Z"/>
+  <g stroke="#FFFFFF" stroke-width="7.2" stroke-linecap="round" fill="none">
+    <path d="M44.5,42 C42.5,37 39.5,32 36.5,27"/>
+    <path d="M63.5,42 C65.5,37 68.5,32 71.5,27"/>
+  </g>
+</svg>

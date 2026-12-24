@@ -14,3 +14,15 @@
   - `infra/bili/src/main/kotlin/com/aritxonly/bdfun/infra/bili/update/GithubReleaseMapper.kt`
   - `infra/storage/src/main/kotlin/com/aritxonly/bdfun/infra/storage/update/UpdateDownloader.kt`
   - `infra/bili/src/test/resources/update/github-releases.json`（测试样本下载地址同步为 fork）
+
+## 应用图标重设计（2026-12-24）
+- 参考 bilby 图标风格重新设计：品牌粉 `#FB7299` 圆角方底 + 白色小电视剪影（天线 + evenOdd 镂空圆角播放三角）
+- 新增/更新：
+  - `docs/icon.svg`、`docs/icon.png`、`docs/adaptive-icon-preview.png`、`docs/ADAPTIVE_ICON.md`
+  - `app/src/main/res/drawable/ic_launcher_adaptive_background.xml`（品牌粉渐变）
+  - `app/src/main/res/drawable/ic_launcher_adaptive_foreground.xml`（白色小电视，0.75 缩放）
+  - `app/src/main/res/drawable/ic_launcher_adaptive_monochrome.xml`（主题图标单色层）
+  - `app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml`（接入 monochrome）
+  - `app/src/debug/res/drawable/ic_launcher_adaptive_background.xml`、`ic_launcher_adaptive_foreground.xml`（debug 反色：浅粉底深玫紫字）
+  - `app/src/main/res/mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher.png`（由 docs/icon.svg 重新光栅）
+- 删除：`app/src/main/res/drawable-nodpi/ic_launcher_adaptive_{background,foreground}.png`、`tools/generate-adaptive-icon.sh`、`tools/generate-icon-background.sh`、`tools/render-adaptive-icon-preview.sh`

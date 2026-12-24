@@ -1,13 +1,28 @@
 # Android 分层启动图标
 
-启动入口与 roundIcon 共用 mipmap/ic_launcher；API 26+ 使用 adaptive-icon，背景为无圆角、完全不透明的粉色位图，前景为透明 PNG。形状裁切和图层运动由桌面实现。
+启动入口与 roundIcon 共用 `mipmap/ic_launcher`：API 26+ 走 `mipmap-anydpi-v26/ic_launcher.xml` 的 adaptive-icon，形状裁切和图层运动由桌面实现。minSdk 33，所有设备都使用分层图标；`mipmap-*/ic_launcher.png` 保留为旧密度回退与预览素材。
 
-背景通过 `bash tools/generate-icon-background.sh` 从原 `mipmap-xxxhdpi/ic_launcher.png` 的 12 个无遮挡位置采样并插值重建，沿用原图标的粉色和明暗分布，替代初版手动指定的双色渐变。原图并非分层文件，被标志覆盖的底图与细微纹理无法逐像素恢复。
+2026-12-24 重新设计（参考 bilby 图标：品牌色圆角方底 + 单色白色剪影 + 一处镂空视觉点）。bdFun 采用品牌粉 `#FB7299` + 白色小电视剪影：圆角机身 56×46（r14）、两根圆头天线、用 evenOdd 镂空出圆角播放三角。几何唯一来源是 `docs/icon.svg`，各层必须与它保持一致。
 
-前景从 docs/icon.png 原始像素分离，未使用生成式重绘结果。文字、电视、星环、星光、球体与玻璃片保留原位置关系；粉色底色通过色差估算透明度并去除底色污染。由于原图是已合成位图，玻璃原始 alpha 无法精确恢复，透明边缘与极淡光晕属于估算值。
+## 资源
 
-1080px 方形前景对应 108dp，主体宽 682px（68.2dp，相对初版放大至 110%），居中留出系统裁切与运动空间；外侧装饰进入 66dp 保守安全区外，极端遮罩或运动时可能裁切。不预制圆角或阴影，不影响引导页使用的旧 drawable/ic_launcher_foreground。旧密度图标保留作为资源回退。
+| 文件 | 内容 |
+| --- | --- |
+| `docs/icon.svg` / `docs/icon.png` | 完整圆角方底图标（256×256 透明圆角），README/文档用 |
+| `app/src/main/res/drawable/ic_launcher_adaptive_background.xml` | 品牌粉对角渐变 `#E75183 → #FB7299(0.46) → #FF9DBB` + 左上径向柔光；起止点 22→86 落在可见区 |
+| `app/src/main/res/drawable/ic_launcher_adaptive_foreground.xml` | 白色小电视，整组 0.75 缩放居中（pivot 54,54），上白下淡粉白微渐变 `#FFFFFF → #FFE1EC` |
+| `app/src/main/res/drawable/ic_launcher_adaptive_monochrome.xml` | 同几何纯黑填充，供系统主题图标按壁纸染色；evenOdd 保证播放三角镂空透明 |
+| `app/src/debug/res/drawable/ic_launcher_adaptive_*.xml` | debug 版反色：浅粉底 `#FFF3F7 → #FFD6E4` + 深玫紫字 `#D63E78 → #9C4DA6`，与正式包一眼可分 |
+| `app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml` | 已接入 background / foreground / monochrome 三层 |
+| `app/src/main/res/mipmap-*/ic_launcher.png` | 由 `docs/icon.svg` 光栅更新（mdpi…xxxhdpi） |
 
-预览：运行 `bash tools/render-adaptive-icon-preview.sh` 生成圆角矩形、圆形、Squircle 和水滴四种静态遮罩对照。
+引导页仍用 `drawable-nodpi/ic_launcher_foreground.png`，开屏/关于页仍用 `bdfun_splash.png`、`bdfun_about.png`，它们是旧品牌插画，不属于桌面图标范围。
 
-验证：检查圆形、圆角方形遮罩下文字、星光、玻璃片和星环完整；装机后检查桌面图标、长按拖动与启动动画。不同桌面的运动效果可能不同。未提供 monochrome 层，避免把彩色玻璃图案自动压成不清晰的实心轮廓。
+## 预览
+
+`docs/adaptive-icon-preview.png`：圆角矩形、圆形、Squircle、水滴四种静态遮罩对照（由同一套自适应图层几何合成）。
+
+## 验证
+
+- 检查四种遮罩下白色小电视、天线与播放三角完整，无裁切（内容在 66dp 安全圆内）。
+- 装机后检查桌面图标、长按拖动、主题图标染色；debug 与 release 两个图标能一眼分辨。
