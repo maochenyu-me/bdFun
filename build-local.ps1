@@ -9,6 +9,9 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $root
+# .local 若是 junction（Windows 260 字符长路径规避），组件路径用实际短路径并传给 Gradle。
+$localItem = Get-Item (Join-Path $root '.local') -ErrorAction SilentlyContinue
+$localRoot = if ($localItem -and $localItem.LinkType -eq 'Junction') { @($localItem.Target)[0] } else { Join-Path $root '.local' }
 
 if (-not $Target) {
     Write-Host ''
@@ -35,7 +38,7 @@ if (-not $env:ANDROID_HOME -and -not $hasLocalProps) {
 
 # 准备固定 UI 组件源码（缺失时需要联网）
 $revision = (Get-Content (Join-Path $root 'gradle\adaptive-teakui\revision') -Raw).Trim()
-$adaptive = Join-Path $root ".local\AdaptiveTeakUI-$revision"
+$adaptive = Join-Path $localRoot "AdaptiveTeakUI-$revision"
 if (-not (Test-Path (Join-Path $adaptive 'settings.gradle.kts'))) {
     Write-Host '准备 AdaptiveTeakUI 固定源码...'
     python tools/setup-adaptive-teakui.py
@@ -76,6 +79,8 @@ $gradleArgs = @($task)
 if ($Target -eq 'release' -and $Version) { $gradleArgs += "-PreleaseVersion=$Version" }
 
 Write-Host "开始构建 $Target ..."
+$env:ADAPTIVE_TEAKUI_SOURCE = $adaptive
+$env:MIUIX_SOURCE = $miuix
 & (Join-Path $root 'gradlew.bat') @gradleArgs
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
