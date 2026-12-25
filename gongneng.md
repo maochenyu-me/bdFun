@@ -40,3 +40,9 @@
   - `app/src/main/kotlin/com/aritxonly/bdfun/BackupActivity.kt`
   - `docs/SETTINGS_BACKUP.md`
 - 修改：`IndexedSettingsStateHolder.kt`（exportSettings/importSettings）、`SettingsStore.kt`（backup 持有者）、`SettingsPageContracts.kt`、`SettingsScreen.kt`、`SettingsScreenRoute.kt`、`SettingsDetailContent.kt`、`SettingsBrowserPane.kt`、`SettingsBrowser.kt`、`IndexedSettingsActions.kt`、`app/src/main/AndroidManifest.xml`、`app/src/main/assets/settings-index.json`、`docs/settings-organizer/catalog.js`、`app/src/test/.../IndexedSettingsStateHolderTest.kt`
+
+## 点唱片回视频延续播放（2026-12-25）
+- 问题：开启「退出视频页后继续播放」+ 关闭「进入视频自动播放」时，点底部唱片回视频会停住不播（新开 VideoActivity 按 `forceAutoPlay || settings.autoPlay` 判定，唱片未带续播标记）
+- 修复：后台在播同一视频（detached + 播放意图未播完）时，新视频页初始 visit 强制 `forceAutoPlay`，延续播放状态（暂停/播完或不同视频仍按原逻辑）
+- 新增：`core/domain/.../BackgroundPlaybackPolicy.kt` 的 `shouldResumeFromBackgroundPlayback`（含单测）
+- 修改：`feature/video/.../VideoBrowsingStateHolder.kt`（`start` 支持 `forceAutoPlay`）、`app/.../ui/video/VideoActivityContent.kt`（新增 `resumeAutoPlay` 参数并传给 `browsing.start`）、`app/.../VideoActivity.kt`（`stopDetached()` 前拍后台会话快照，算 `resumeAutoPlay` 传入页面）

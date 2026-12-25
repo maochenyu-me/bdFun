@@ -85,6 +85,14 @@ class VideoBrowsingStateHolderTest {
     }
 
     @Test
+    fun startWithResumeAutoPlayMarksInitialVisitForced() {
+        // 二改新增：点唱片回到后台正在播的同一视频时，初始进入应带强制续播标记。
+        val browsing = VideoBrowsingStateHolder { 0L }
+        browsing.start(video("A"), forceAutoPlay = true)
+        assertTrue(browsing.state.value.current!!.forceAutoPlay)
+    }
+
+    @Test
     fun portraitPagingKeepsOneBackEntryAndAutoplays() {
         val browsing = VideoBrowsingStateHolder()
         browsing.start(video("A"))

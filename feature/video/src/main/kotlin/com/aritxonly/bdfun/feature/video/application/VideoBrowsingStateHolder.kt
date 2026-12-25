@@ -31,8 +31,9 @@ class VideoBrowsingStateHolder(private val now: () -> Long = System::currentTime
     private val mutableState = MutableStateFlow(VideoBrowsingState())
     val state = mutableState.asStateFlow()
 
-    fun start(video: VideoItem) {
-        if (mutableState.value.current == null) open(video)
+    // 二改新增：初始进入可带续播标记（后台正在播放该视频，点回时强制起播）。
+    fun start(video: VideoItem, forceAutoPlay: Boolean = false) {
+        if (mutableState.value.current == null) open(video, forceAutoPlay)
     }
 
     fun open(video: VideoItem, forceAutoPlay: Boolean = false): Boolean {

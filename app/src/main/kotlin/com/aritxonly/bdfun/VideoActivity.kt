@@ -303,6 +303,8 @@ open class VideoActivity : VendorTransitionActivity() {
             browsing.transitionParent = it.transitionParent
             browsing.transitionChildKey = it.snapshot.current?.key
         }
+        // 二改新增：点唱片回视频时要延续后台播放状态；stopDetached 会清空会话，先拍一份快照。
+        val backgroundState = com.aritxonly.bdfun.ui.BackgroundPlayback.state.value
         // 任何方式新开视频页，都先停掉后台播放器，避免两路声音。
         com.aritxonly.bdfun.ui.BackgroundPlayback.stopDetached()
         // 同理：旧视频页若还在画中画小窗里，新视频页打开时把它关掉。
@@ -330,6 +332,13 @@ open class VideoActivity : VendorTransitionActivity() {
             finishForMissingRoute("视频标识")
             return
         }
+        // 二改新增：后台在播的正是这个视频时强制续播，不受「进入视频自动播放」开关影响。
+        val resumeAutoPlay = com.aritxonly.bdfun.core.domain.shouldResumeFromBackgroundPlayback(
+            backgroundState.detached && com.aritxonly.bdfun.core.domain.playbackIntentIsPlaying(
+                backgroundState.playback.ended, backgroundState.playback.playWhenReady),
+            backgroundState.video?.bvid, backgroundState.video?.aid ?: 0L,
+            requestedBvid, requestedAid,
+        )
         setContent {
             com.aritxonly.bdfun.ui.PhotoViewerRoot(animationsEnabled = settings.animationsEnabled) {
             val morphMenu = androidx.compose.runtime.remember {
@@ -359,7 +368,7 @@ open class VideoActivity : VendorTransitionActivity() {
                     openedFromVideoPage = { intent?.getBooleanExtra("fromVideoPage", false) == true },
                     hasWindow = { window != null },
                     isCellular = { AppGraph.networkSource.isCellular() },
-                ), browsing.stateHolder)
+                ), browsing.stateHolder, resumeAutoPlay = resumeAutoPlay)
             }
             }
             }

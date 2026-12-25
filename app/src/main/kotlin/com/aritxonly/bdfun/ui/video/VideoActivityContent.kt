@@ -35,13 +35,15 @@ internal fun VideoActivityContent(
     isLoggedIn: () -> Boolean, settings: SettingsBindings,
     route: Route.Video?, requestedBvid: String?, requestedAid: Long,
     pipMode: Boolean, host: VideoActivityHostActions, browsing: VideoBrowsingStateHolder,
+    resumeAutoPlay: Boolean = false,
 ) {
     val page = LocalVideoPageState.current
     val directFeed = rememberDirectPortraitFeed(browsing, settings)
     val initialVideo = if (directFeed != null) {
         directFeed.items.value.firstOrNull() ?: return
     } else rememberVideoActivityEntry(route?.snapshot, requestedBvid, requestedAid, host, page.dependencies.controllers) ?: return
-    LaunchedEffect(initialVideo) { browsing.start(initialVideo) }
+    // 二改新增：后台仍在播同一视频时（点唱片回来），初始进入标记续播。
+    LaunchedEffect(initialVideo) { browsing.start(initialVideo, forceAutoPlay = resumeAutoPlay) }
     val session by browsing.state.collectAsState()
     val video = session.current?.video ?: initialVideo
     val context = androidx.compose.ui.platform.LocalContext.current
